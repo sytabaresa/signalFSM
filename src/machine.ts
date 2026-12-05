@@ -10,6 +10,7 @@ import type {
   Guard,
   GuardFunction,
   ImmediateDef,
+  InterpretOptions,
   InvokeMeta,
   MachineDef,
   ReduceFunction,
@@ -39,6 +40,7 @@ export function matchTransitions(
   ctx: unknown,
   ev: unknown,
 ): CompiledTransition | undefined {
+  if (list.length === 1 && list[0]!.m.length === 0) return list[0];
   outer: for (let i = 0; i < list.length; i++) {
     const t = list[i]!;
     for (let j = 0; j < t.m.length; j++) {
@@ -69,6 +71,32 @@ export function initContext(
       : Object.assign({}, init);
   }
   return initData ?? {};
+}
+
+export function resolveInterpretOptions<M extends MachineDef<any, any, any>>(
+  optionsOrInitialContext?:
+    | InterpretOptions<M>
+    | Partial<M['_context']>
+    | Record<string, any>,
+): InterpretOptions<M> | undefined {
+  if (optionsOrInitialContext === undefined || optionsOrInitialContext === null) {
+    return undefined;
+  }
+  if (typeof optionsOrInitialContext === 'object') {
+    const keys = Object.keys(optionsOrInitialContext);
+    if (keys.length > 0) {
+      let allKnown = true;
+      for (let i = 0; i < keys.length; i++) {
+        const k = keys[i]!;
+        if (k !== 'onChange' && k !== 'initialContext' && k !== 'event') {
+          allKnown = false;
+          break;
+        }
+      }
+      if (allKnown) return optionsOrInitialContext as InterpretOptions<M>;
+    }
+  }
+  return { initialContext: optionsOrInitialContext as Partial<M['_context']> };
 }
 
 export function guard<C = any, E = any>(f: GuardFunction<C, E>): Guard<C, E> {

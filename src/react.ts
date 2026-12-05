@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 import { effect, untrack } from './signals.js';
 import { interpret } from './interpret.js';
-import { resolveInterpretOptions } from './adapter.js';
+import { resolveInterpretOptions } from './machine.js';
 import type {
   ContextOf,
   InterpretOptions,
@@ -64,12 +64,19 @@ function trackServiceTree(service: Service<any>): void {
 function createSnapshot<M extends MachineDef<any, any, any>>(
   service: Service<M>,
 ): ReactMachineSnapshot<M> {
+  const current = service.current.peek();
+  const context = service.context.peek();
+  const isFinal = service.isFinal.peek();
+  const child = service.child.peek() as ReactMachineSnapshot<M>['child'];
   return {
-    current: service.current.peek(),
-    context: service.context.peek(),
-    isFinal: service.isFinal.peek(),
-    child: service.child.peek() as ReactMachineSnapshot<M>['child'],
-    activeState: getActiveLeaf(service),
+    current,
+    context,
+    isFinal,
+    child,
+    activeState:
+      child === undefined
+        ? { current, context, isFinal, service }
+        : getActiveLeaf(child),
   };
 }
 
@@ -77,11 +84,16 @@ function isSameSnapshot<M extends MachineDef<any, any, any>>(
   a: ReactMachineSnapshot<M>,
   b: ReactMachineSnapshot<M>,
 ): boolean {
+  if (
+    !Object.is(a.current, b.current) ||
+    !Object.is(a.context, b.context) ||
+    a.isFinal !== b.isFinal ||
+    a.child !== b.child
+  ) {
+    return false;
+  }
+  if (a.child === undefined) return true;
   return (
-    Object.is(a.current, b.current) &&
-    Object.is(a.context, b.context) &&
-    a.isFinal === b.isFinal &&
-    a.child === b.child &&
     a.activeState.service === b.activeState.service &&
     Object.is(a.activeState.current, b.activeState.current) &&
     Object.is(a.activeState.context, b.activeState.context) &&
