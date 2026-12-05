@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-05T10:50:33.364Z",
+  "generatedAt": "2026-12-05T10:59:11.530Z",
   "package": "signal-fsm",
   "scenarios": [
     {
@@ -14,17 +14,17 @@
       "name": "vanilla-signals",
       "description": "Full reactive FSM with built-in micro-signals (signal-fsm)",
       "external": [],
-      "minifiedBytes": 5183,
-      "gzipBytes": 2327,
-      "brotliBytes": 2148
+      "minifiedBytes": 5187,
+      "gzipBytes": 2324,
+      "brotliBytes": 2149
     },
     {
       "name": "svelte-store",
       "description": "Svelte store contract via service.subscribe (signal-fsm)",
       "external": [],
-      "minifiedBytes": 5127,
-      "gzipBytes": 2302,
-      "brotliBytes": 2119
+      "minifiedBytes": 5131,
+      "gzipBytes": 2299,
+      "brotliBytes": 2120
     },
     {
       "name": "react-raw",
@@ -42,9 +42,9 @@
       "external": [
         "react"
       ],
-      "minifiedBytes": 7184,
-      "gzipBytes": 2919,
-      "brotliBytes": 2689
+      "minifiedBytes": 7188,
+      "gzipBytes": 2917,
+      "brotliBytes": 2688
     },
     {
       "name": "react-preact-signals",
@@ -114,9 +114,9 @@
       "name": "with-debug",
       "description": "Full reactive FSM + graph validation & logging (signal-fsm + debug)",
       "external": [],
-      "minifiedBytes": 6527,
-      "gzipBytes": 2795,
-      "brotliBytes": 2556
+      "minifiedBytes": 6553,
+      "gzipBytes": 2796,
+      "brotliBytes": 2563
     }
   ]
 }

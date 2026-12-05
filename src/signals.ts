@@ -81,7 +81,7 @@ export function signal<T>(v?: T): WritableSignal<T> {
     }
     if (active) {
       subs ??= [];
-      if (!subs.includes(active)) {
+      if (subs.indexOf(active) === -1) {
         subs.push(active);
         active.d.push(subs);
       }
@@ -109,7 +109,7 @@ export function computed<T>(get: () => T): ReadonlySignal<T> {
   const fn = (() => {
     if (active) {
       subs ??= [];
-      if (!subs.includes(active)) {
+      if (subs.indexOf(active) === -1) {
         subs.push(active);
         active.d.push(subs);
       }

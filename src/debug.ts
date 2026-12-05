@@ -15,7 +15,8 @@ function defaultValidateMachine(initial: string, states: StatesMap): void {
   }
   for (const stateName of Object.keys(states)) {
     const stateDef = states[stateName]!;
-    for (const candidates of Object.values(stateDef.transitions)) {
+    for (const evName of Object.keys(stateDef.transitions)) {
+      const candidates = stateDef.transitions[evName]!;
       for (const { to } of candidates) {
         if (!(to in states)) {
           throw new Error(`Cannot transition from ${stateName} to unknown state: ${to}`);
