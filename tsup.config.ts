@@ -3,16 +3,17 @@ import { defineConfig } from 'tsup';
 export default defineConfig({
   entry: {
     index: 'src/index.ts',
+    adapter: 'src/adapter.ts',
     react: 'src/react.ts',
     solid: 'src/solid.ts',
+    preact: 'src/preact.ts',
     debug: 'src/debug.ts',
   },
   format: ['esm'],
   dts: true,
   clean: true,
   treeshake: true,
-  splitting: true,
-  minify: false,
-  external: ['react', 'solid-js', 'solid-js/store'],
+  splitting: false,
+  minify: true,
+  external: ['react', 'solid-js', 'solid-js/store', '@preact/signals-core'],
 });
-

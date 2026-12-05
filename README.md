@@ -2,8 +2,8 @@
 
 An ultra-performant, zero-dependency, TypeScript-first Finite State Machine library inspired by `robot3` and built natively on a **push-pull Signals graph**.
 
-- **Zero runtime dependencies** (~4.0 KB min+gzip including the built-in push-pull signal engine)
-- **Signals all the way down**: `service.current()` and `service.context()` are native reactive signals (callable `sig()`, `.value`, `.peek()`, and Svelte `{ subscribe }`)
+- **Zero runtime dependencies** (compact core with built-in micro-signal engine)
+- **Signals all the way down**: `service.current()` and `service.context()` are native callable signals (`s()`, `s(next)`, `s.peek()`, and Svelte `{ subscribe }`)
 - **Signals inside `guard`, `reduce`, `action`, and `watch`**: Read live signals without leaking subscriptions, mutate external/context signals atomically inside `batch()`, and declare reactive `watch()` auto-transitions
 - **Glitch-free synchronous `immediate()` chains** & **lazy `AbortSignal` / `onCleanup` cancellation** for `invoke`
 - **Multi-framework adapters**: Raw React 18/19 (`signal-fsm/react`), SolidJS (`signal-fsm/solid`), Svelte stores (`service.subscribe`), Node/Workers/Vanilla JS, or any external reactive runtime via `createInterpreter(adapter)`
@@ -63,7 +63,7 @@ const userMachine = createMachine(
       transition(
         'NEXT',
         'loading',
-        action((ctx) => ctx.clicks.update((n) => n + 1)),
+        action((ctx) => ctx.clicks(ctx.clicks() + 1)),
         reduce((ctx) => ({ ...ctx, userId: ctx.userId + 1 })),
       ),
     ),
@@ -166,7 +166,7 @@ enableLogging();
 Plug in `@preact/signals-core`, `@vue/reactivity`, Angular Signals, or TC39 `signal-polyfill` by implementing `SignalAdapter`:
 
 ```ts
-import { createInterpreter } from 'signal-fsm';
+import { createInterpreter } from 'signal-fsm/adapter';
 
 const customInterpret = createInterpreter(mySignalAdapter);
 ```

@@ -22,11 +22,7 @@ export {
   debugHooks,
 } from './machine.js';
 
-export {
-  interpret,
-  createInterpreter,
-  coreAdapter,
-} from './interpret.js';
+export { interpret } from './interpret.js';
 
 export type {
   ReadonlySignal,
@@ -63,4 +59,3 @@ export type {
   Service,
   DebugHooks,
 } from './types.js';
-

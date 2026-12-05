@@ -57,8 +57,8 @@ describe('Action', () => {
             'BUMP',
             'active',
             action<{ count: typeof countSignal }>((ctx) => {
-              ctx.count.update((n) => n + 1);
-              externalLog.update((items) => [...items, 'bumped']);
+              ctx.count(ctx.count() + 1);
+              externalLog([...externalLog(), 'bumped']);
             }),
             reduce((ctx) => ({ ...ctx, label: 'updated' })),
           ),

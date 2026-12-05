@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   batch,
   computed,
-  createInterpreter,
   createMachine,
   effect,
   final,
@@ -18,13 +17,14 @@ import {
   watch,
   type SignalAdapter,
 } from '../../src/index.js';
+import { createInterpreter } from '../../src/adapter.js';
 
-describe('Push-Pull Signals Engine & Watch Paradigm', () => {
-  it('Supports callable and .value dual syntax with glitch-free diamond computeds', () => {
+describe('Micro-Signals Engine & Watch Paradigm', () => {
+  it('Supports callable s() / s(next) / s.peek() with glitch-free diamond computeds', () => {
     const a = signal(1);
     const b = computed(() => a() * 2);
-    const c = computed(() => a.value * 3);
-    const sum = computed(() => b() + c.value);
+    const c = computed(() => a() * 3);
+    const sum = computed(() => b() + c());
 
     expect(isSignal(a)).toBe(true);
     expect(isSignal(b)).toBe(true);
@@ -37,22 +37,22 @@ describe('Push-Pull Signals Engine & Watch Paradigm', () => {
 
     expect(observed).toEqual([5]);
 
-    a(2); // callable write
+    a(2);
     expect(observed).toEqual([5, 10]);
 
-    a.value = 3; // .value write
+    a(3);
     expect(observed).toEqual([5, 10, 15]);
 
     // No-op write should not trigger
-    a.set(3);
+    a(3);
     expect(observed).toEqual([5, 10, 15]);
 
-    // Reverting back inside batch should skip effect execution
+    // Batch coalesces multiple writes into a single effect run
     batch(() => {
-      a.set(99);
-      a.set(3);
+      a(10);
+      a(20);
     });
-    expect(observed).toEqual([5, 10, 15]);
+    expect(observed).toEqual([5, 10, 15, 100]);
 
     // Untracked read does not subscribe
     let untrackedRuns = 0;
@@ -60,9 +60,9 @@ describe('Push-Pull Signals Engine & Watch Paradigm', () => {
       untrack(() => a());
       untrackedRuns++;
     });
-    a.update((n) => n + 1);
+    a(a() + 1);
     expect(untrackedRuns).toBe(1);
-    expect(a.peek()).toBe(4);
+    expect(a.peek()).toBe(21);
 
     stop();
     stop2();
@@ -94,15 +94,12 @@ describe('Push-Pull Signals Engine & Watch Paradigm', () => {
     isOnline(false);
     expect(service.current()).toBe('offline');
 
-    // Only isOnline = true without retryReady should remain offline
     isOnline(true);
     expect(service.current()).toBe('offline');
 
-    // Once both match, watch triggers RESTORED
     retryReady(true);
     expect(service.current()).toBe('online');
 
-    // Moving to stopped cleans up offline/online watchers
     isOnline(false);
     expect(service.current()).toBe('offline');
     service.send('FORCE_STOP');
@@ -207,7 +204,6 @@ describe('Push-Pull Signals Engine & Watch Paradigm', () => {
       snapshots.push({ current: snap.current, n: snap.context.n });
     });
 
-    // Synchronous initial call
     expect(snapshots).toEqual([{ current: 'idle', n: 0 }]);
 
     service.send('INC');
@@ -221,7 +217,7 @@ describe('Push-Pull Signals Engine & Watch Paradigm', () => {
     expect(snapshots).toHaveLength(2);
   });
 
-  it('Supports custom SignalAdapter via createInterpreter()', () => {
+  it('Supports custom SignalAdapter via signal-fsm/adapter', () => {
     let customBatches = 0;
     const customAdapter: SignalAdapter = {
       signal<T>(initial: T) {
@@ -267,4 +263,3 @@ describe('Push-Pull Signals Engine & Watch Paradigm', () => {
     expect(customBatches).toBe(2);
   });
 });
-

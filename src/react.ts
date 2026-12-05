@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 import { effect, untrack } from './signals.js';
-import { interpret, resolveInterpretOptions } from './interpret.js';
+import { interpret } from './interpret.js';
+import { resolveInterpretOptions } from './adapter.js';
 import type {
   ContextOf,
   InterpretOptions,

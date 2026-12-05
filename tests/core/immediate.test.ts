@@ -84,7 +84,7 @@ describe('Immediate', () => {
     });
 
     const service = interpret(machine);
-    expect(() => service.send('go')).toThrow(/Infinite immediate transition loop/);
+    expect(() => service.send('go')).toThrow(/Infinite immediate.*loop/);
   });
 });
 

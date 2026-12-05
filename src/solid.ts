@@ -9,7 +9,7 @@ import {
   untrack,
 } from 'solid-js';
 import { createStore, reconcile, type Store } from 'solid-js/store';
-import { createInterpreter, resolveInterpretOptions } from './interpret.js';
+import { createInterpreter, resolveInterpretOptions } from './adapter.js';
 import type {
   ContextOf,
   InterpretOptions,
@@ -99,7 +99,7 @@ export interface StoreMachineService<M extends MachineDef<any, any, any>> {
   readonly current: ReadonlySignal<StateOf<M>>;
   readonly context: Store<ContextOf<M>>;
   readonly child: Service<M>['child'];
-  readonly isFinal: ReadonlySignal<boolean>;
+  readonly isFinal: { (): boolean; peek(): boolean };
   readonly isDisposed: boolean;
   matches(state: StateOf<M>): boolean;
   readonly send: Service<M>['send'];

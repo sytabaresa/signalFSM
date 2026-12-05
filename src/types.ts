@@ -46,18 +46,18 @@ export type ReduceFunction<C = any, E = any> = (context: C, event: E) => C;
 export type ActionFunction<C = any, E = any> = (context: C, event: E) => unknown;
 
 export interface Guard<C = any, E = any> {
-  readonly kind: 'guard';
-  readonly fn: GuardFunction<C, E>;
+  readonly k: 0;
+  readonly f: GuardFunction<C, E>;
 }
 
 export interface Reducer<C = any, E = any> {
-  readonly kind: 'reduce';
-  readonly fn: ReduceFunction<C, E>;
+  readonly k: 1;
+  readonly f: ReduceFunction<C, E>;
 }
 
 export interface Action<C = any, E = any> {
-  readonly kind: 'action';
-  readonly fn: ActionFunction<C, E>;
+  readonly k: 2;
+  readonly f: ActionFunction<C, E>;
 }
 
 export type TransitionModifier<C = any, E = any> =
@@ -65,22 +65,16 @@ export type TransitionModifier<C = any, E = any> =
   | Reducer<C, E>
   | Action<C, E>;
 
-export interface CompiledStep<C = any, E = any> {
-  readonly isAction: boolean;
-  readonly fn: (context: C, event: E) => unknown;
-}
-
 export interface CompiledTransition<
   Event extends string = string,
   Target extends string = string,
   C = any,
   E = any,
 > {
-  readonly kind: 'transition' | 'immediate';
+  readonly k: 3 | 4;
   readonly from: Event | null;
   readonly to: Target;
-  readonly guardCheck: ((context: C, event: E) => boolean) | null;
-  readonly stepRunner: ((context: C, event: E) => C) | null;
+  readonly m: TransitionModifier<C, E>[];
 }
 
 export type TransitionDef<
@@ -88,20 +82,20 @@ export type TransitionDef<
   Target extends string = string,
   C = any,
   E = any,
-> = CompiledTransition<Event, Target, C, E> & { readonly kind: 'transition' };
+> = CompiledTransition<Event, Target, C, E> & { readonly k: 3 };
 
 export type ImmediateDef<
   Target extends string = string,
   C = any,
   E = any,
-> = CompiledTransition<never, Target, C, E> & { readonly kind: 'immediate' };
+> = CompiledTransition<never, Target, C, E> & { readonly k: 4 };
 
 export interface CompiledWatcher<
   C = any,
   E = any,
   Target extends string = string,
 > {
-  readonly kind: 'watch';
+  readonly k: 5;
   readonly selector: (context: C) => unknown;
   readonly event: string | null;
   readonly transition: CompiledTransition<string, Target, C, E> | null;
@@ -134,8 +128,7 @@ export interface StateDef<
   readonly immediates: CompiledTransition[];
   readonly watchers: CompiledWatcher[];
   readonly invokeSource: unknown;
-  readonly invokeKind: 'none' | 'fn' | 'machine';
-  /** Phantom type carriers for TypeScript inference (undefined at runtime) */
+  readonly invokeKind: 0 | 1 | 2; // 0: none, 1: fn, 2: machine
   readonly _events?: Events;
   readonly _child?: ChildM;
 }
@@ -150,7 +143,6 @@ export interface MachineDef<
   readonly initial: K;
   readonly states: S;
   readonly contextInit: ContextInit<C> | undefined;
-  /** Phantom type carrier for context inference */
   readonly _context?: C;
 }
 
@@ -219,7 +211,7 @@ export interface Service<M extends MachineDef<any, any, any> = MachineDef<any, a
       ? undefined
       : DistributiveService<ChildMachineOf<M>> | undefined
   >;
-  readonly isFinal: ReadonlySignal<boolean>;
+  readonly isFinal: { (): boolean; peek(): boolean };
   readonly isDisposed: boolean;
   matches(state: StateOf<M>): boolean;
   readonly send: SendFunction<EventsOf<M>>;

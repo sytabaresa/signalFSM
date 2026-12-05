@@ -34,7 +34,7 @@ function defaultValidateMachine(initial: string, states: StatesMap): void {
         );
       }
     }
-    if (stateDef.invokeKind === 'fn') {
+    if (stateDef.invokeKind === 1) {
       const hasError = stateDef.transitions['error'] !== undefined;
       if (!hasError) {
         console.warn(

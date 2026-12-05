@@ -26,7 +26,7 @@ describe('States', () => {
     });
 
     expect(service.current()).toBe('one');
-    expect(service.current.value).toBe('one');
+    expect(service.current.peek()).toBe('one');
     expect(service.matches('one')).toBe(true);
 
     service.send('ping');
@@ -54,7 +54,7 @@ describe('States', () => {
     });
 
     expect(service.context().foo).toBe('bar');
-    expect(service.context.value.foo).toBe('bar');
+    expect(service.context.peek().foo).toBe('bar');
   });
 
   it('Supports plain object contextInit cloned per service instance', () => {
