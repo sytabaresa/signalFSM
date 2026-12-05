@@ -11,14 +11,14 @@ Detailed usage examples for every package in the `signalFSM` workspace and every
 
 ## Package Matrix
 
-| Package | Umbrella Subpath | Purpose | Peer / Runtime Dependencies |
-| --- | --- | --- | --- |
-| `@signal-fsm/core` | `signal-fsm` | Core FSM, micro-signals, `compat`, `minimal`, `adapter`, `debug` | None |
-| `@signal-fsm/react` | `signal-fsm/react` | `useMachine`, `useSelector` via `useSyncExternalStore` | `react >= 18` |
-| `@signal-fsm/solid` | `signal-fsm/solid` | `solidAdapter`, `interpretSolid`, `useMachine`, `useStoreMachine` | `solid-js >= 1.7` |
-| `@signal-fsm/preact` | `signal-fsm/preact` | `preactAdapter`, `interpretPreact`, `useMachine` | `@preact/signals-core >= 1.5` |
-| `@signal-fsm/vue` | `signal-fsm/vue` | `vueAdapter`, `interpretVue`, `useMachine` | `@vue/reactivity >= 3.4` |
-| `@signal-fsm/wasm` | — | Clang-compiled C99 `.wasm` core + browser expansion | `@signal-fsm/core` |
+| Package              | Umbrella Subpath    | Purpose                                                           | Peer / Runtime Dependencies   |
+| -------------------- | ------------------- | ----------------------------------------------------------------- | ----------------------------- |
+| `@signal-fsm/core`   | `signal-fsm`        | Core FSM, micro-signals, `compat`, `minimal`, `adapter`, `debug`  | None                          |
+| `@signal-fsm/react`  | `signal-fsm/react`  | `useMachine`, `useSelector` via `useSyncExternalStore`            | `react >= 18`                 |
+| `@signal-fsm/solid`  | `signal-fsm/solid`  | `solidAdapter`, `interpretSolid`, `useMachine`, `useStoreMachine` | `solid-js >= 1.7`             |
+| `@signal-fsm/preact` | `signal-fsm/preact` | `preactAdapter`, `interpretPreact`, `useMachine`                  | `@preact/signals-core >= 1.5` |
+| `@signal-fsm/vue`    | `signal-fsm/vue`    | `vueAdapter`, `interpretVue`, `useMachine`                        | `@vue/reactivity >= 3.4`      |
+| `@signal-fsm/wasm`   | —                   | Clang-compiled C99 `.wasm` core + browser expansion               | `@signal-fsm/core`            |
 
 ---
 
@@ -42,7 +42,7 @@ import {
 
 const isOnline = signal(true);
 
-const userMachine = createMachine(
+const machine = createMachine(
   {
     idle: state(
       watch(() => !isOnline(), 'OFFLINE'),
@@ -90,7 +90,7 @@ const userMachine = createMachine(
   }),
 );
 
-const service = interpret(userMachine);
+const service = interpret(machine);
 
 const stop = effect(() => {
   console.log(service.current(), service.context().userId, service.context().clicks());
@@ -109,9 +109,10 @@ Uses React 18/19 `useSyncExternalStore` with `<StrictMode>` resilience and zero 
 
 ```tsx
 import { useMachine, useSelector } from '@signal-fsm/react';
+import { machine } from './machine';
 
 export function UserProfile() {
-  const { current, context, matches, send, service } = useMachine(userMachine);
+  const { current, context, matches, send, service } = useMachine(machine);
   const clicks = useSelector(service, (s) => s.context().clicks());
 
   return (
@@ -134,14 +135,14 @@ Powered by `solid-js` primitives (`createSignal`, `createMemo`, `createComputed`
 ```tsx
 import { Switch, Match } from 'solid-js';
 import { useMachine, useStoreMachine } from '@signal-fsm/solid';
-import { userMachine } from './userMachine';
+import { machine } from './machine';
 
 export function UserProfile() {
   // Signal context: current() and context()
-  const { current, context, send } = useMachine(userMachine);
+  const { current, context, send } = useMachine(machine);
 
   // Or deep-reactive solid-js/store context via reconcile():
-  // const { current, context, send } = useStoreMachine(userMachine);
+  // const { current, context, send } = useStoreMachine(machine);
 
   return (
     <Switch>

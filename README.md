@@ -1,6 +1,6 @@
 # signalFSM (`signal-fsm` / `@signal-fsm/core`)
 
-A small (~2kB), functional, and immutable Finite State Machine (FSM)/Statecharts library powered by **push-pull Signals**. Using state machines for your components brings a declarative programming approach to application state—spanning React, Solid, Preact, and Vue in the browser down to C99 microcontrollers, WebAssembly, and MicroPython in the hardware.
+A small (~2kB), functional, and immutable Finite State Machine (FSM) / Statecharts library powered by **push-pull Signals**. Using state machines for your components brings a declarative programming approach to application state—spanning React, Solid, Preact, and Vue in the browser down to C99 microcontrollers, WebAssembly, and MicroPython in the hardware.
 
 > **Looking for package-by-package API docs and framework snippets?** See [PACKAGES.md](./PACKAGES.md).
 
@@ -43,6 +43,29 @@ service.send('STOP'); // logs: done 1
 stop();
 service.dispose();
 ```
+
+---
+
+## Why Finite State Machines / StateCharts?
+It is a robust paradigm for general purpose programming, but also recommended for high availability, performance and modeling sw/hw applications, is in use in so many applications such as software, embedded applications, hardware, electronics and many things that keep us alive. 
+From an 8-bit microcontroller to a large application, the use of FSM/StateCharts can be useful to understand, model (and implement) solutions for complex logic and interactions environments. 
+
+
+Historically StateCharts were associated with a Graphical Modeling, but StateCharts don't limit to modeling and fancy drawings, libraries like this can be used to implement fsm/statechart as it in code! Even you don’t need to draw something when you can start to program a FSM (see examples).
+
+If only the [Apollo 11 assembler programmers](https://github.com/chrislgarry/Apollo-11) (1969) had known this [paradigm](https://www.inf.ed.ac.uk/teaching/courses/seoc/2005_2006/resources/statecharts.pdf) (1984) before designing their electronic and user interface systems :smiling_face_with_tear:	
+
+### Useful resources
+
+- [Welcome to the world of StateCharts](https://statecharts.dev/)
+- Highly recommended conference (UI conference, but the explanations can be applied in general): [State of the Art Web User Interfaces with State Machines - David Khourshid](https://www.youtube.com/watch?v=OVS9cKNK00U) and his [slides](https://slides.com/davidkhourshid/statecharts-fsf)
+- Another conference from the same author, I like the analogy of Pacman: [David Khourshid - Infinitely Better UIs with Finite Automata](https://www.youtube.com/watch?v=VU1NKX6Qkxc) and his [slides](https://slides.com/davidkhourshid/finite-state-machines)
+- Wikipedia article about [StateCharts](https://en.wikipedia.org/wiki/State_diagram) and [FSMs](https://en.wikipedia.org/wiki/Finite-state_machine#Mathematical_model) (Mathematical Model)
+- Original paper: [STATECHARTS: A VISUAL FORMALISM FOR COMPLEX SYSTEMS](https://www.inf.ed.ac.uk/teaching/courses/seoc/2005_2006/resources/statecharts.pdf)
+- [StateChart Autocoding for Curiosity Rover](https://blog.nomagic.com/statechart-autocoding-curiosity-rover/)
+- Spanish conference: [This is how Apollo 11 was programmed in 1969](https://www.youtube.com/watch?v=tP0XQYC4rjI) about curiosities and complexities of Apollo 11 (and its errors), English subtitles with auto CC  
+- [Apollo Guidance Computer (AGC)](https://www.ibiblio.org/apollo/#gsc.tab=0) and [github code](https://github.com/chrislgarry/Apollo-11), will be interesting if all AGC can be programmed in StateCharts :stuck_out_tongue:
+
 
 ---
 
