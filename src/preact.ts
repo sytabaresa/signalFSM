@@ -5,13 +5,12 @@ import {
   signal,
   untracked,
 } from '@preact/signals-core';
-import { createInterpreter } from './adapter.js';
+import { createInterpreter, type StrictAdapterService } from './adapter.js';
 import type {
   ContextOf,
   InterpretOptions,
   MachineDef,
   OnChangeCallback,
-  Service,
   SignalAdapter,
 } from './types.js';
 
@@ -33,22 +32,7 @@ export const preactAdapter: SignalAdapter = {
       peek: () => c.peek(),
     };
   },
-  effect(fn: (onCleanup: (cb: () => void) => void) => void | (() => void)) {
-    return effect(() => {
-      const cleanups: (() => void)[] = [];
-      const ret = fn((cb) => cleanups.push(cb));
-      if (typeof ret === 'function') {
-        cleanups.push(ret);
-      }
-      if (cleanups.length > 0) {
-        return () => {
-          for (let i = cleanups.length - 1; i >= 0; i--) {
-            cleanups[i]!();
-          }
-        };
-      }
-    });
-  },
+  effect,
   batch,
   untrack: untracked,
 };
@@ -58,31 +42,29 @@ const baseInterpretPreact = createInterpreter(preactAdapter);
 export function interpretPreact<M extends MachineDef<any, any, any>>(
   machine: M,
   options?: InterpretOptions<M>,
-): Service<M>;
+): StrictAdapterService<M>;
 export function interpretPreact<M extends MachineDef<any, any, any>>(
   machine: M,
   onChange?: OnChangeCallback<M>,
   initialContext?: Partial<ContextOf<M>> | Record<string, any>,
   event?: unknown,
-): Service<M>;
+): StrictAdapterService<M>;
 export function interpretPreact<M extends MachineDef<any, any, any>>(
   machine: M,
   optionsOrOnChange?: InterpretOptions<M> | OnChangeCallback<M>,
   initialContext?: Partial<ContextOf<M>> | Record<string, any>,
   event?: unknown,
-): Service<M> {
-  return baseInterpretPreact(
-    machine,
-    optionsOrOnChange as any,
-    initialContext,
-    event,
-  );
+): StrictAdapterService<M> {
+  const opts =
+    typeof optionsOrOnChange === 'function'
+      ? { onChange: optionsOrOnChange, initialContext, event }
+      : optionsOrOnChange;
+  return baseInterpretPreact(machine, opts);
 }
 
 export function useMachine<M extends MachineDef<any, any, any>>(
   machine: M,
   options?: InterpretOptions<M>,
-): Service<M> {
+): StrictAdapterService<M> {
   return interpretPreact(machine, options);
 }
-

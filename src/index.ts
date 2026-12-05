@@ -4,25 +4,27 @@ export {
   effect,
   batch,
   untrack,
-  isSignal,
 } from './signals.js';
 
 export {
-  createMachine,
-  state,
   final,
   transition,
   immediate,
-  watch,
   guard,
   reduce,
   action,
-  invoke,
   isMachine,
   debugHooks,
 } from './machine.js';
 
-export { interpret } from './interpret.js';
+export {
+  createMachine,
+  state,
+  watch,
+  invoke,
+  interpret,
+  isSignal,
+} from './compat.js';
 
 export type {
   ReadonlySignal,
@@ -53,6 +55,7 @@ export type {
   ChildMachineOf,
   SendEvent,
   SendFunction,
+  StrictSendFunction,
   ServiceSnapshot,
   OnChangeCallback,
   InterpretOptions,

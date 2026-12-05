@@ -1,6 +1,6 @@
 /**
  * Ultra-compact, glitch-free, zero-Set micro-signal engine.
- * Uses flat arrays + queued flags for C/Wasm/MicroPython portability.
+ * Return-only effect cleanups and flat arrays for C/Wasm/MicroPython portability.
  */
 
 export interface ReadonlySignal<T> {
@@ -131,35 +131,27 @@ export function computed<T>(get: () => T): ReadonlySignal<T> {
   return fn;
 }
 
-export function effect(
-  fn: (onCleanup: (cb: () => void) => void) => void | (() => void),
-): () => void {
+export function effect(fn: () => void | (() => void)): () => void {
   let off = 0;
-  let clean: (() => void)[] | null = null;
-  const cleanup = () => {
-    if (clean) {
-      const c = clean;
-      clean = null;
-      for (let i = c.length; i--; ) c[i]!();
-    }
-  };
+  let clean: (() => void) | undefined;
   const exec = () => {
     if (off) return;
     unlink(sub);
-    cleanup();
+    if (clean) {
+      const c = clean;
+      clean = undefined;
+      c();
+    }
     const prev = active;
     active = sub;
-    let local: (() => void)[] | null = null;
+    let ret: void | (() => void) = undefined;
     try {
-      const ret = fn((cb) => {
-        (local ??= []).push(cb);
-      });
-      if (typeof ret === 'function') (local ??= []).push(ret);
+      ret = fn();
     } finally {
       active = prev;
-      if (local) {
-        if (off) for (let i = local.length; i--; ) local[i]!();
-        else clean = local;
+      if (typeof ret === 'function') {
+        if (off) ret();
+        else clean = ret;
       }
     }
   };
@@ -180,7 +172,11 @@ export function effect(
       off = 1;
       sub.q = 0;
       unlink(sub);
-      cleanup();
+      if (clean) {
+        const c = clean;
+        clean = undefined;
+        c();
+      }
     }
   };
 }
@@ -202,8 +198,4 @@ export function untrack<T>(fn: () => T): T {
   } finally {
     active = prev;
   }
-}
-
-export function isSignal(v: unknown): v is ReadonlySignal<unknown> {
-  return typeof v === 'function' && 'peek' in v;
 }

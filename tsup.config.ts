@@ -4,6 +4,7 @@ export default defineConfig({
   entry: {
     index: 'src/index.ts',
     minimal: 'src/minimal.ts',
+    compat: 'src/compat.ts',
     adapter: 'src/adapter.ts',
     react: 'src/react.ts',
     solid: 'src/solid.ts',

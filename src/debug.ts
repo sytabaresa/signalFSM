@@ -27,13 +27,6 @@ function defaultValidateMachine(initial: string, states: StatesMap): void {
         throw new Error(`Cannot transition from ${stateName} to unknown state: ${imm.to}`);
       }
     }
-    for (const w of stateDef.watchers) {
-      if (w.transition !== null && !(w.transition.to in states)) {
-        throw new Error(
-          `Cannot transition from ${stateName} to unknown state: ${w.transition.to}`,
-        );
-      }
-    }
     if (stateDef.invokeKind === 1) {
       const hasError = stateDef.transitions['error'] !== undefined;
       if (!hasError) {

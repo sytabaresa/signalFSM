@@ -1,28 +1,30 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   action,
-  createMachine,
+  createMachineStrict,
   final,
   guard,
   immediate,
   interpret,
-  invoke,
+  invokeFn,
+  invokeMachine,
   reduce,
   state,
   transition,
 } from '../../src/minimal.js';
 
-describe('signal-fsm/minimal (zero-signal minimal runtime)', () => {
+describe('signal-fsm/minimal (strict zero-signal core)', () => {
   it('Handles transitions, guards, reducers, actions, and onChange callbacks', () => {
     const sideEffects: number[] = [];
-    const machine = createMachine(
+    const machine = createMachineStrict(
+      'idle',
       {
         idle: state(
           transition(
             'INC',
             'active',
-            guard((ctx, ev: { step?: number }) => (ev.step ?? 1) > 0),
-            reduce((ctx, ev: { step?: number }) => ({ count: ctx.count + (ev.step ?? 1) })),
+            guard((_ctx, ev?: { step?: number }) => (ev?.step ?? 1) > 0),
+            reduce((ctx, ev?: { step?: number }) => ({ count: ctx.count + (ev?.step ?? 1) })),
             action((ctx) => sideEffects.push(ctx.count)),
           ),
         ),
@@ -32,11 +34,11 @@ describe('signal-fsm/minimal (zero-signal minimal runtime)', () => {
         ),
         finished: final(),
       },
-      { count: 0 },
+      () => ({ count: 0 }),
     );
 
     const onChange = vi.fn();
-    const svc = interpret(machine, onChange);
+    const svc = interpret(machine, { onChange });
 
     expect(svc.current()).toBe('idle');
     expect(svc.context()).toEqual({ count: 0 });
@@ -60,14 +62,14 @@ describe('signal-fsm/minimal (zero-signal minimal runtime)', () => {
 
   it('Evaluates synchronous immediate chains without intermediate glitches', () => {
     const seen: string[] = [];
-    const machine = createMachine({
+    const machine = createMachineStrict('start', {
       start: state(transition('GO', 'hop1')),
       hop1: state(immediate('hop2')),
       hop2: state(immediate('end')),
       end: final(),
     });
 
-    const svc = interpret(machine, (s) => seen.push(s.current()));
+    const svc = interpret(machine, { onChange: (s) => seen.push(s.current()) });
     svc.send('GO');
 
     expect(svc.current()).toBe('end');
@@ -75,22 +77,23 @@ describe('signal-fsm/minimal (zero-signal minimal runtime)', () => {
     expect(seen).toEqual(['end']);
   });
 
-  it('Handles async Promise invoke and stale-epoch cancellation', async () => {
-    const machine = createMachine(
+  it('Handles async Promise invokeFn and stale-epoch cancellation', async () => {
+    const machine = createMachineStrict(
+      'idle',
       {
         idle: state(transition('FETCH', 'loading')),
-        loading: invoke(
+        loading: invokeFn(
           () => Promise.resolve(42),
           transition(
             'done',
             'loaded',
-            reduce((ctx, ev: { data: number }) => ({ value: ev.data })),
+            reduce((_ctx, ev: { data: number }) => ({ value: ev.data })),
           ),
           transition('CANCEL', 'idle'),
         ),
         loaded: final(),
       },
-      { value: 0 },
+      () => ({ value: 0 }),
     );
 
     const svc = interpret(machine);
@@ -106,14 +109,14 @@ describe('signal-fsm/minimal (zero-signal minimal runtime)', () => {
     expect(svc.context().value).toBe(42);
   });
 
-  it('Handles nested child machines and dispose()', () => {
-    const child = createMachine({
+  it('Handles nested child machines via invokeMachine and dispose()', () => {
+    const child = createMachineStrict('step1', {
       step1: state(transition('NEXT', 'done')),
       done: final(),
     });
-    const parent = createMachine({
+    const parent = createMachineStrict('idle', {
       idle: state(transition('START', 'running')),
-      running: invoke(child, transition('done', 'complete')),
+      running: invokeMachine(child, transition('done', 'complete')),
       complete: final(),
     });
 
@@ -130,4 +133,3 @@ describe('signal-fsm/minimal (zero-signal minimal runtime)', () => {
     expect(svc.isDisposed).toBe(true);
   });
 });
-

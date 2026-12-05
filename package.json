@@ -16,6 +16,10 @@
       "types": "./dist/minimal.d.ts",
       "import": "./dist/minimal.js"
     },
+    "./compat": {
+      "types": "./dist/compat.d.ts",
+      "import": "./dist/compat.js"
+    },
     "./adapter": {
       "types": "./dist/adapter.d.ts",
       "import": "./dist/adapter.js"

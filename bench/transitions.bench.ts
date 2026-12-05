@@ -13,7 +13,7 @@ import {
   transition as signalTransition,
 } from '../src/index.js';
 import {
-  createMachine as createCoreMachine,
+  createMachineStrict as createCoreMachine,
   final as coreFinal,
   interpret as interpretCore,
   state as coreState,
@@ -45,7 +45,7 @@ describe('1. Ping-pong transition throughput (no modifiers)', () => {
   });
   const robService = interpretRobot(robMachine, () => {});
 
-  const coreMachine = createCoreMachine({
+  const coreMachine = createCoreMachine('ping', {
     ping: coreState(coreTransition('NEXT', 'pong')),
     pong: coreState(coreTransition('NEXT', 'ping')),
   });
@@ -332,6 +332,7 @@ describe('9. Service instantiation + initial transition', () => {
   );
 
   const coreMachine = createCoreMachine(
+    'idle',
     {
       idle: coreState(coreTransition('GO', 'done')),
       done: coreFinal(),

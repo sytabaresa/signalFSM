@@ -1,21 +1,20 @@
 import {
   debugHooks,
-  initContext,
   isMachine,
   matchTransitions,
   runModifiers,
 } from './machine.js';
 import type {
+  ContextFactory,
   InterpretOptions,
   InvokeMeta,
   MachineDef,
-  OnChangeCallback,
   ReadonlySignal,
-  SendEvent,
   Service,
   ServiceSnapshot,
   SignalAdapter,
   StateDef,
+  StrictSendFunction,
 } from './types.js';
 
 function toReadonlySignal<T>(handle: { get(): T; peek(): T }): ReadonlySignal<T> {
@@ -24,42 +23,29 @@ function toReadonlySignal<T>(handle: { get(): T; peek(): T }): ReadonlySignal<T>
   return fn;
 }
 
-export interface InterpreterFn {
-  <M extends MachineDef<any, any, any>>(
+export type StrictAdapterService<
+  M extends MachineDef<any, any, any> = MachineDef<any, any, any>,
+> = Omit<Service<M>, 'send'> & {
+  readonly send: StrictSendFunction<
+    M extends MachineDef<any, any, any> ? Parameters<Service<M>['send']>[0] & string : string
+  >;
+};
+
+export function createInterpreter(adapter: SignalAdapter) {
+  return function interpretStrictAdapter<M extends MachineDef<any, any, any>>(
     machine: M,
     options?: InterpretOptions<M>,
-  ): Service<M>;
-  <M extends MachineDef<any, any, any>>(
-    machine: M,
-    onChange?: OnChangeCallback<M>,
-    initialContext?: Partial<M['_context']> | Record<string, any>,
-    event?: unknown,
-  ): Service<M>;
-}
-
-export function createInterpreter(adapter: SignalAdapter): InterpreterFn {
-  function interpretImpl<M extends MachineDef<any, any, any>>(
-    machine: M,
-    optionsOrOnChange?: InterpretOptions<M> | OnChangeCallback<M>,
-    maybeInitial?: Partial<M['_context']> | Record<string, any>,
-    maybeEvent?: unknown,
-  ): Service<M> {
-    let onChange: OnChangeCallback<M> | undefined;
-    let initialContext: unknown;
-    let initialEvent: unknown;
-
-    if (typeof optionsOrOnChange === 'function') {
-      onChange = optionsOrOnChange;
-      initialContext = maybeInitial;
-      initialEvent = maybeEvent;
-    } else if (optionsOrOnChange !== undefined) {
-      onChange = optionsOrOnChange.onChange;
-      initialContext = optionsOrOnChange.initialContext;
-      initialEvent = optionsOrOnChange.event;
-    }
+  ): StrictAdapterService<M> {
+    const onChange = options?.onChange;
+    const initialContext = options?.initialContext;
+    const initialEvent = options?.event;
 
     const currentHandle = adapter.signal<string>(machine.initial);
-    const initialCtx = adapter.untrack(() => initContext(machine, initialContext, initialEvent));
+    const initialCtx = adapter.untrack(() =>
+      machine.contextInit
+        ? (machine.contextInit as ContextFactory<any>)(initialContext, initialEvent)
+        : (initialContext ?? {}),
+    );
     const contextHandle = adapter.signal<any>(initialCtx);
     const childHandle = adapter.signal<Service<any> | undefined>(undefined);
     const isFinalHandle = adapter.computed<boolean>(
@@ -75,7 +61,7 @@ export function createInterpreter(adapter: SignalAdapter): InterpreterFn {
     let epoch = 0;
     let ac: AbortController | null = null;
     let cleanups: (() => void)[] | null = null;
-    let activeChild: Service<any> | undefined;
+    let activeChild: StrictAdapterService<any> | undefined;
 
     function cleanupEntry(): void {
       if (ac !== null) {
@@ -147,23 +133,7 @@ export function createInterpreter(adapter: SignalAdapter): InterpreterFn {
             const stop = adapter.effect(() => {
               const val = w.selector(contextHandle.peek());
               if (val && !disposed && epoch === myEpoch) {
-                if (w.event !== null) {
-                  send({ type: w.event, value: val });
-                } else if (w.transition !== null) {
-                  const t = w.transition;
-                  const watchEv = { type: '__WATCH__', value: val };
-                  adapter.batch(() =>
-                    adapter.untrack(() => {
-                      if (disposed || epoch !== myEpoch) return;
-                      const curCtx = contextHandle.peek();
-                      const hit = matchTransitions([t], curCtx, watchEv);
-                      if (hit !== undefined) {
-                        const next = hit.m.length > 0 ? runModifiers(hit.m, curCtx, watchEv) : curCtx;
-                        enter(hit.to, next, curCtx, watchEv, false, true);
-                      }
-                    }),
-                  );
-                }
+                send(w.event, { type: w.event, value: val });
               }
             });
             if (disposed || epoch !== myEpoch) {
@@ -201,9 +171,8 @@ export function createInterpreter(adapter: SignalAdapter): InterpreterFn {
 
           if (isMachine(res)) {
             let initing = true;
-            const childSvc = interpretImpl(
-              res,
-              (changed) => {
+            const childSvc = interpretStrictAdapter(res, {
+              onChange: (changed) => {
                 if (disposed || epoch !== myEpoch) return;
                 onChange?.(changed);
                 if (!initing && activeChild === childSvc && childSvc.isFinal.peek()) {
@@ -211,12 +180,12 @@ export function createInterpreter(adapter: SignalAdapter): InterpreterFn {
                   activeChild = undefined;
                   childHandle.set(undefined);
                   childSvc.dispose();
-                  send({ type: 'done', data });
+                  send('done', { type: 'done', data });
                 }
               },
-              ctx as Record<string, any>,
-              eventArg,
-            );
+              initialContext: ctx as Record<string, any>,
+              event: eventArg,
+            });
 
             if (disposed || epoch !== myEpoch) {
               childSvc.dispose();
@@ -244,15 +213,15 @@ export function createInterpreter(adapter: SignalAdapter): InterpreterFn {
 
             initing = false;
             activeChild = childSvc;
-            childHandle.set(childSvc);
+            childHandle.set(childSvc as unknown as Service<any>);
             break;
           } else {
             Promise.resolve(res)
               .then((data) => {
-                if (!disposed && epoch === myEpoch) send({ type: 'done', data });
+                if (!disposed && epoch === myEpoch) send('done', { type: 'done', data });
               })
               .catch((error) => {
-                if (!disposed && epoch === myEpoch) send({ type: 'error', error });
+                if (!disposed && epoch === myEpoch) send('error', { type: 'error', error });
               });
           }
         }
@@ -260,25 +229,19 @@ export function createInterpreter(adapter: SignalAdapter): InterpreterFn {
         break;
       }
 
-      if (notify && !disposed) onChange?.(service);
+      if (notify && !disposed) onChange?.(service as unknown as Service<M>);
     }
 
-    function send(rawEvent: SendEvent<string>, payload?: Record<string, any>): void {
+    function send(type: string, payload?: unknown): void {
       if (disposed) return;
-
-      const eventName = typeof rawEvent === 'string' ? rawEvent : rawEvent.type;
-      const eventArg =
-        typeof rawEvent === 'string' && payload !== undefined
-          ? { type: rawEvent, ...payload }
-          : rawEvent;
 
       const active = currentHandle.peek();
       const def = machine.states[active];
       if (def === undefined) return;
 
-      const list = def.transitions[eventName];
+      const list = def.transitions[type];
       if (list === undefined) {
-        debugHooks.onUnhandledEvent?.(eventName, active);
+        debugHooks.onUnhandledEvent?.(type, active);
         return;
       }
 
@@ -286,20 +249,20 @@ export function createInterpreter(adapter: SignalAdapter): InterpreterFn {
         adapter.untrack(() => {
           if (disposed) return;
           const ctx = contextHandle.peek();
-          const t = matchTransitions(list, ctx, eventArg);
+          const t = matchTransitions(list, ctx, payload);
           if (t !== undefined) {
-            const next = t.m.length > 0 ? runModifiers(t.m, ctx, eventArg) : ctx;
-            enter(t.to, next, ctx, eventArg, false, true);
+            const next = t.m.length > 0 ? runModifiers(t.m, ctx, payload) : ctx;
+            enter(t.to, next, ctx, payload, false, true);
           }
         });
       });
     }
 
-    const service: Service<M> = {
+    const service: StrictAdapterService<M> = {
       machine,
-      current: currentSignal as Service<M>['current'],
-      context: contextSignal as Service<M>['context'],
-      child: childSignal as Service<M>['child'],
+      current: currentSignal as StrictAdapterService<M>['current'],
+      context: contextSignal as StrictAdapterService<M>['context'],
+      child: childSignal as StrictAdapterService<M>['child'],
       isFinal: isFinalSignal,
       get isDisposed() {
         return disposed;
@@ -307,7 +270,7 @@ export function createInterpreter(adapter: SignalAdapter): InterpreterFn {
       matches(name) {
         return currentSignal() === name;
       },
-      send: send as Service<M>['send'],
+      send: send as StrictAdapterService<M>['send'],
       subscribe(listener: (snapshot: ServiceSnapshot<M>) => void): () => void {
         return adapter.effect(() => {
           const snap: ServiceSnapshot<M> = {
@@ -334,7 +297,5 @@ export function createInterpreter(adapter: SignalAdapter): InterpreterFn {
     });
 
     return service;
-  }
-
-  return interpretImpl;
+  };
 }

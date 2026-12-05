@@ -1,21 +1,20 @@
 import {
   debugHooks,
-  initContext,
   isMachine,
   matchTransitions,
   runModifiers,
 } from './machine.js';
 import type {
+  ContextFactory,
   InterpretOptions,
   InvokeMeta,
   MachineDef,
-  OnChangeCallback,
-  SendEvent,
   Service,
+  StrictSendFunction,
 } from './types.js';
 
 export {
-  createMachine,
+  createMachineStrict,
   state,
   final,
   transition,
@@ -23,7 +22,8 @@ export {
   guard,
   reduce,
   action,
-  invoke,
+  invokeFn,
+  invokeMachine,
   isMachine,
   debugHooks,
 } from './machine.js';
@@ -49,8 +49,7 @@ export type {
   ContextOf,
   EventsOf,
   ChildMachineOf,
-  SendEvent,
-  SendFunction,
+  StrictSendFunction,
   OnChangeCallback,
   InterpretOptions,
   Service,
@@ -59,32 +58,25 @@ export type {
 
 export type CoreService<M extends MachineDef<any, any, any> = MachineDef<any, any, any>> = Omit<
   Service<M>,
-  'subscribe'
->;
+  'subscribe' | 'send'
+> & {
+  readonly send: StrictSendFunction<
+    M extends MachineDef<any, any, any> ? Parameters<Service<M>['send']>[0] & string : string
+  >;
+};
 
 export function interpret<M extends MachineDef<any, any, any>>(
   machine: M,
   options?: InterpretOptions<M>,
-): CoreService<M>;
-export function interpret<M extends MachineDef<any, any, any>>(
-  machine: M,
-  onChange?: OnChangeCallback<M>,
-  initialContext?: Partial<M['_context']> | Record<string, any>,
-  event?: unknown,
-): CoreService<M>;
-export function interpret<M extends MachineDef<any, any, any>>(
-  machine: M,
-  optsOrCb?: InterpretOptions<M> | OnChangeCallback<M>,
-  maybeInit?: Partial<M['_context']> | Record<string, any>,
-  maybeEv?: unknown,
 ): CoreService<M> {
-  const isFn = typeof optsOrCb === 'function';
-  const onChange = isFn ? optsOrCb : optsOrCb?.onChange;
-  const initData = isFn ? maybeInit : optsOrCb?.initialContext;
-  const initEv = isFn ? maybeEv : optsOrCb?.event;
+  const onChange = options?.onChange;
+  const initData = options?.initialContext;
+  const initEv = options?.event;
 
   let cur: string = machine.initial;
-  let ctx: any = initContext(machine, initData, initEv);
+  let ctx: any = machine.contextInit
+    ? (machine.contextInit as ContextFactory<any>)(initData, initEv)
+    : (initData ?? {});
 
   let disposed = 0;
   let epoch = 0;
@@ -162,21 +154,20 @@ export function interpret<M extends MachineDef<any, any, any>>(
 
         if (isMachine(res)) {
           let initing = 1;
-          const cSvc = interpret(
-            res,
-            (changed) => {
+          const cSvc = interpret(res, {
+            onChange: (changed) => {
               if (disposed || epoch !== myEpoch) return;
               onChange?.(changed as Service<any>);
               if (!initing && activeChild === cSvc && cSvc.isFinal()) {
                 const data = cSvc.context();
                 activeChild = undefined;
                 cSvc.dispose();
-                send({ type: 'done', data });
+                send('done', { type: 'done', data });
               }
             },
-            nextCtx as Record<string, any>,
-            ev,
-          );
+            initialContext: nextCtx as Record<string, any>,
+            event: ev,
+          });
           if (disposed || epoch !== myEpoch) {
             cSvc.dispose();
             break;
@@ -185,7 +176,9 @@ export function interpret<M extends MachineDef<any, any, any>>(
             const data = cSvc.context();
             cSvc.dispose();
             const dEv = { type: 'done', data };
-            const dT = def.transitions['done'] && matchTransitions(def.transitions['done'], nextCtx, dEv);
+            const dT =
+              def.transitions['done'] &&
+              matchTransitions(def.transitions['done'], nextCtx, dEv);
             if (dT) {
               if (++steps > max) throw new Error(`Infinite invoke loop at "${name}"`);
               prev = nextCtx;
@@ -201,8 +194,8 @@ export function interpret<M extends MachineDef<any, any, any>>(
           break;
         } else {
           Promise.resolve(res).then(
-            (data) => !disposed && epoch === myEpoch && send({ type: 'done', data }),
-            (error) => !disposed && epoch === myEpoch && send({ type: 'error', error }),
+            (data) => !disposed && epoch === myEpoch && send('done', { type: 'done', data }),
+            (error) => !disposed && epoch === myEpoch && send('error', { type: 'error', error }),
           );
         }
       }
@@ -212,18 +205,15 @@ export function interpret<M extends MachineDef<any, any, any>>(
     if (notify && !disposed) onChange?.(service as unknown as Service<M>);
   };
 
-  function send(raw: SendEvent<string>, payload?: Record<string, any>): void {
+  function send(type: string, payload?: unknown): void {
     if (disposed) return;
-    const isStr = typeof raw === 'string';
-    const name = isStr ? raw : raw.type;
-    const ev = isStr && payload !== undefined ? { type: raw, ...payload } : raw;
-    const list = machine.states[cur]?.transitions[name];
+    const list = machine.states[cur]?.transitions[type];
     if (!list) {
-      debugHooks.onUnhandledEvent?.(name, cur);
+      debugHooks.onUnhandledEvent?.(type, cur);
       return;
     }
-    const t = matchTransitions(list, ctx, ev);
-    if (t) enter(t.to, t.m.length ? runModifiers(t.m, ctx, ev) : ctx, ctx, ev, 0, 1);
+    const t = matchTransitions(list, ctx, payload);
+    if (t) enter(t.to, t.m.length ? runModifiers(t.m, ctx, payload) : ctx, ctx, payload, 0, 1);
   }
 
   const service: CoreService<M> = {
@@ -249,4 +239,3 @@ export function interpret<M extends MachineDef<any, any, any>>(
   enter(machine.initial, ctx, ctx, initEv, 1, 0);
   return service;
 }
-

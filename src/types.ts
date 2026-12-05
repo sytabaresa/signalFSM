@@ -18,7 +18,7 @@ export interface ComputedHandle<T> {
 export interface SignalAdapter {
   signal<T>(initial: T): SignalHandle<T>;
   computed<T>(fn: () => T): ComputedHandle<T>;
-  effect(fn: (onCleanup: (cb: () => void) => void) => void | (() => void)): () => void;
+  effect(fn: () => void | (() => void)): () => void;
   batch<T>(fn: () => T): T;
   untrack<T>(fn: () => T): T;
 }
@@ -90,22 +90,13 @@ export type ImmediateDef<
   E = any,
 > = CompiledTransition<never, Target, C, E> & { readonly k: 4 };
 
-export interface CompiledWatcher<
-  C = any,
-  E = any,
-  Target extends string = string,
-> {
+export interface CompiledWatcher<C = any> {
   readonly k: 5;
   readonly selector: (context: C) => unknown;
-  readonly event: string | null;
-  readonly transition: CompiledTransition<string, Target, C, E> | null;
+  readonly event: string;
 }
 
-export type WatchDef<
-  C = any,
-  E = any,
-  Target extends string = string,
-> = CompiledWatcher<C, E, Target>;
+export type WatchDef<C = any> = CompiledWatcher<C>;
 
 export type StateItem<
   Event extends string = string,
@@ -115,7 +106,7 @@ export type StateItem<
 > =
   | TransitionDef<Event, Target, C, E>
   | ImmediateDef<Target, C, E>
-  | WatchDef<C, E, Target>;
+  | WatchDef<C>;
 
 // --- State & Machine Definitions ---
 
@@ -173,6 +164,11 @@ export type ChildMachineOf<M extends MachineDef<any, any, any>> = {
 }[keyof M['states']];
 
 // --- Events, Service & Options ---
+
+export type StrictSendFunction<E extends string = string> = (
+  event: E,
+  payload?: any,
+) => void;
 
 export type SendEvent<E extends string = string> =
   | E

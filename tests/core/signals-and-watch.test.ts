@@ -237,7 +237,7 @@ describe('Micro-Signals Engine & Watch Paradigm', () => {
         };
       },
       effect(fn) {
-        const cleanup = fn(() => {});
+        const cleanup = fn();
         return typeof cleanup === 'function' ? cleanup : () => {};
       },
       batch<T>(fn: () => T) {

@@ -1,44 +1,43 @@
 import { _stepEnter, _stepExit, effect, signal, untrack } from './signals.js';
 import {
   debugHooks,
-  initContext,
   isMachine,
   matchTransitions,
   runModifiers,
 } from './machine.js';
 import type {
+  ContextFactory,
   InterpretOptions,
   InvokeMeta,
   MachineDef,
-  OnChangeCallback,
-  SendEvent,
   Service,
   ServiceSnapshot,
+  StrictSendFunction,
 } from './types.js';
 
-export function interpret<M extends MachineDef<any, any, any>>(
+export type StrictService<M extends MachineDef<any, any, any> = MachineDef<any, any, any>> = Omit<
+  Service<M>,
+  'send'
+> & {
+  readonly send: StrictSendFunction<
+    M extends MachineDef<any, any, any> ? Parameters<Service<M>['send']>[0] & string : string
+  >;
+};
+
+export function interpretStrict<M extends MachineDef<any, any, any>>(
   machine: M,
   options?: InterpretOptions<M>,
-): Service<M>;
-export function interpret<M extends MachineDef<any, any, any>>(
-  machine: M,
-  onChange?: OnChangeCallback<M>,
-  initialContext?: Partial<M['_context']> | Record<string, any>,
-  event?: unknown,
-): Service<M>;
-export function interpret<M extends MachineDef<any, any, any>>(
-  machine: M,
-  optsOrCb?: InterpretOptions<M> | OnChangeCallback<M>,
-  maybeInit?: Partial<M['_context']> | Record<string, any>,
-  maybeEv?: unknown,
-): Service<M> {
-  const isFn = typeof optsOrCb === 'function';
-  const onChange = isFn ? optsOrCb : optsOrCb?.onChange;
-  const initData = isFn ? maybeInit : optsOrCb?.initialContext;
-  const initEv = isFn ? maybeEv : optsOrCb?.event;
+): StrictService<M> {
+  const onChange = options?.onChange;
+  const initData = options?.initialContext;
+  const initEv = options?.event;
 
   const current = signal<string>(machine.initial);
-  const initialCtx = untrack(() => initContext(machine, initData, initEv));
+  const initialCtx = untrack(() =>
+    machine.contextInit
+      ? (machine.contextInit as ContextFactory<any>)(initData, initEv)
+      : (initData ?? {}),
+  );
   const context = signal<any>(initialCtx);
   const child = signal<Service<any> | undefined>(undefined);
   const isFinal = (() => !!machine.states[current()]?.final) as {
@@ -50,7 +49,7 @@ export function interpret<M extends MachineDef<any, any, any>>(
   let disposed = 0;
   let epoch = 0;
   let cleanups: (() => void)[] | null = null;
-  let activeChild: Service<any> | undefined;
+  let activeChild: StrictService<any> | undefined;
 
   const clear = () => {
     if (activeChild) {
@@ -104,29 +103,7 @@ export function interpret<M extends MachineDef<any, any, any>>(
         const stop = effect(() => {
           const val = w.selector(context.peek());
           if (val && !disposed && epoch === myEpoch) {
-            if (w.event !== null) send({ type: w.event, value: val });
-            else if (w.transition) {
-              const wEv = { type: '__WATCH__', value: val };
-              const prevSub = _stepEnter();
-              try {
-                if (!disposed && epoch === myEpoch) {
-                  const c = context.peek();
-                  const hit = matchTransitions([w.transition!], c, wEv);
-                  if (hit) {
-                    enter(
-                      hit.to,
-                      hit.m.length ? runModifiers(hit.m, c, wEv) : c,
-                      c,
-                      wEv,
-                      0,
-                      1,
-                    );
-                  }
-                }
-              } finally {
-                _stepExit(prevSub);
-              }
-            }
+            send(w.event, { type: w.event, value: val });
           }
         });
         if (disposed || epoch !== myEpoch) {
@@ -168,9 +145,8 @@ export function interpret<M extends MachineDef<any, any, any>>(
 
         if (isMachine(res)) {
           let initing = 1;
-          const cSvc = interpret(
-            res,
-            (changed) => {
+          const cSvc = interpretStrict(res, {
+            onChange: (changed) => {
               if (disposed || epoch !== myEpoch) return;
               onChange?.(changed);
               if (!initing && activeChild === cSvc && cSvc.isFinal.peek()) {
@@ -178,12 +154,12 @@ export function interpret<M extends MachineDef<any, any, any>>(
                 activeChild = undefined;
                 child(undefined);
                 cSvc.dispose();
-                send({ type: 'done', data });
+                send('done', { type: 'done', data });
               }
             },
-            ctx as Record<string, any>,
-            ev,
-          );
+            initialContext: ctx as Record<string, any>,
+            event: ev,
+          });
           if (disposed || epoch !== myEpoch) {
             cSvc.dispose();
             break;
@@ -208,56 +184,53 @@ export function interpret<M extends MachineDef<any, any, any>>(
           initing = 0;
           activeChild = cSvc;
           (cleanups ??= []).push(() => cSvc.dispose());
-          child(cSvc);
+          child(cSvc as unknown as Service<any>);
           break;
         } else {
           Promise.resolve(res).then(
-            (data) => !disposed && epoch === myEpoch && send({ type: 'done', data }),
-            (error) => !disposed && epoch === myEpoch && send({ type: 'error', error }),
+            (data) => !disposed && epoch === myEpoch && send('done', { type: 'done', data }),
+            (error) => !disposed && epoch === myEpoch && send('error', { type: 'error', error }),
           );
         }
       }
       break;
     }
 
-    if (notify && !disposed) onChange?.(service);
+    if (notify && !disposed) onChange?.(service as unknown as Service<M>);
   };
 
-  function send(raw: SendEvent<string>, payload?: Record<string, any>): void {
+  function send(type: string, payload?: unknown): void {
     if (disposed) return;
-    const isStr = typeof raw === 'string';
-    const name = isStr ? raw : raw.type;
-    const ev = isStr && payload !== undefined ? { type: raw, ...payload } : raw;
     const activeName = current.peek();
-    const list = machine.states[activeName]?.transitions[name];
+    const list = machine.states[activeName]?.transitions[type];
     if (!list) {
-      debugHooks.onUnhandledEvent?.(name, activeName);
+      debugHooks.onUnhandledEvent?.(type, activeName);
       return;
     }
     const prevSub = _stepEnter();
     try {
       if (disposed) return;
       const ctx = context.peek();
-      const t = matchTransitions(list, ctx, ev);
+      const t = matchTransitions(list, ctx, payload);
       if (t) {
-        enter(t.to, t.m.length ? runModifiers(t.m, ctx, ev) : ctx, ctx, ev, 0, 1);
+        enter(t.to, t.m.length ? runModifiers(t.m, ctx, payload) : ctx, ctx, payload, 0, 1);
       }
     } finally {
       _stepExit(prevSub);
     }
   }
 
-  const service: Service<M> = {
+  const service: StrictService<M> = {
     machine,
-    current: current as Service<M>['current'],
-    context: context as Service<M>['context'],
-    child: child as Service<M>['child'],
+    current: current as StrictService<M>['current'],
+    context: context as StrictService<M>['context'],
+    child: child as StrictService<M>['child'],
     isFinal,
     get isDisposed() {
       return !!disposed;
     },
     matches: (s) => current() === s,
-    send: send as Service<M>['send'],
+    send: send as StrictService<M>['send'],
     subscribe: (fn) =>
       effect(() => {
         const snap: ServiceSnapshot<M> = {

@@ -9,7 +9,7 @@ import {
   untrack,
 } from 'solid-js';
 import { createStore, reconcile, type Store } from 'solid-js/store';
-import { createInterpreter } from './adapter.js';
+import { createInterpreter, type StrictAdapterService } from './adapter.js';
 import type {
   ContextOf,
   InterpretOptions,
@@ -39,10 +39,10 @@ export const solidAdapter: SignalAdapter = {
       peek: () => untrack(memo),
     };
   },
-  effect(fn: (registerCleanup: (cb: () => void) => void) => void | (() => void)) {
+  effect(fn: () => void | (() => void)) {
     return createRoot((dispose) => {
       createComputed(() => {
-        const ret = fn(onCleanup);
+        const ret = fn();
         if (typeof ret === 'function') {
           onCleanup(ret);
         }
@@ -59,25 +59,24 @@ const baseInterpretSolid = createInterpreter(solidAdapter);
 export function interpretSolid<M extends MachineDef<any, any, any>>(
   machine: M,
   options?: InterpretOptions<M>,
-): Service<M>;
+): StrictAdapterService<M>;
 export function interpretSolid<M extends MachineDef<any, any, any>>(
   machine: M,
   onChange?: OnChangeCallback<M>,
   initialContext?: Partial<ContextOf<M>> | Record<string, any>,
   event?: unknown,
-): Service<M>;
+): StrictAdapterService<M>;
 export function interpretSolid<M extends MachineDef<any, any, any>>(
   machine: M,
   optionsOrOnChange?: InterpretOptions<M> | OnChangeCallback<M>,
   initialContext?: Partial<ContextOf<M>> | Record<string, any>,
   event?: unknown,
-): Service<M> {
-  const service = baseInterpretSolid(
-    machine,
-    optionsOrOnChange as any,
-    initialContext,
-    event,
-  );
+): StrictAdapterService<M> {
+  const opts =
+    typeof optionsOrOnChange === 'function'
+      ? { onChange: optionsOrOnChange, initialContext, event }
+      : optionsOrOnChange;
+  const service = baseInterpretSolid(machine, opts);
   if (getOwner() !== null) {
     onCleanup(() => service.dispose());
   }
@@ -87,7 +86,7 @@ export function interpretSolid<M extends MachineDef<any, any, any>>(
 export function useMachine<M extends MachineDef<any, any, any>>(
   machine: M,
   options?: InterpretOptions<M>,
-): Service<M> {
+): StrictAdapterService<M> {
   return interpretSolid(machine, options);
 }
 
@@ -95,11 +94,11 @@ export interface StoreMachineService<M extends MachineDef<any, any, any>> {
   readonly machine: M;
   readonly current: ReadonlySignal<StateOf<M>>;
   readonly context: Store<ContextOf<M>>;
-  readonly child: Service<M>['child'];
+  readonly child: StrictAdapterService<M>['child'];
   readonly isFinal: { (): boolean; peek(): boolean };
   readonly isDisposed: boolean;
   matches(state: StateOf<M>): boolean;
-  readonly send: Service<M>['send'];
+  readonly send: StrictAdapterService<M>['send'];
   dispose(): void;
 }
 
