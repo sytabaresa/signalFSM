@@ -129,9 +129,10 @@ Measured in `pnpm run bench` ([bench/transitions.bench.ts](./bench/transitions.b
 ## 🛠️ Verification
 
 ```bash
-pnpm run typecheck                                                   # TypeScript across all 6 workspace packages + root
-pnpm test                                                            # Vitest (core, React, Solid, Preact, Vue, Wasm, types)
-pnpm run build                                                       # ESM + CJS + DTS + signalfsm.wasm
-make -C targets/c test                                               # C99 (-std=c99 -Wall -Wextra -Werror)
-PYTHONPATH=targets/micropython python3 -m unittest targets/micropython/test_signalfsm.py -v  # Python / MicroPython
+pnpm run typecheck     # TypeScript across all 6 workspace packages + root
+pnpm test              # Vitest (core, Preact, React, Solid, Vue, Wasm, types)
+pnpm run test:c        # C99 native tests (tests/c, -std=c99 -Wall -Wextra -Werror)
+pnpm run test:py       # Python / MicroPython native tests (tests/micropython)
+pnpm run test:all      # All JS/TS, C99, and Python/MicroPython test suites
+pnpm run build         # ESM + CJS + DTS + signalfsm.wasm
 ```

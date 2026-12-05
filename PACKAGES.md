@@ -271,7 +271,9 @@ enableLogging();
 Standalone C99 (`signalfsm.h`, `signalfsm.c`) with zero `malloc`, Flash-friendly CSR tables (`SfsmState`, `SfsmTransition`), `uint16_t epoch` async guards (`sfsm_resolve`), pre-allocated child slots, and multi-word bitset signals (`SfsmRuntime`, `SfsmSignal`, `__builtin_ctz`).
 
 ```bash
-make -C targets/c test
+pnpm run test:c
+# or directly:
+make -C tests/c test
 ```
 
 ---
@@ -281,6 +283,8 @@ make -C targets/c test
 Single-file `signalfsm.py` compatible with both MicroPython and CPython 3.8+, using `__slots__`, zero `set()` allocations, arbitrary-precision `int` bitmask signals (`mask & -mask`), CSR `MachineDef`, and in-place `ctx` mutation.
 
 ```bash
-PYTHONPATH=targets/micropython python3 -m unittest targets/micropython/test_signalfsm.py -v
+pnpm run test:py
+# or directly:
+python3 -m unittest discover -s tests/micropython -p "test_*.py" -v
 ```
 

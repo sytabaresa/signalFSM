@@ -576,7 +576,11 @@ export function interpretWasm<M extends MachineDef<any, any, any>>(
 
     const evId = compiled.eventIndexByName[evName];
     if (evId === undefined) {
-      debugHooks.onUnhandledEvent?.(evName, current.peek());
+      if (activeChild) {
+        (activeChild.send as (e: any, p?: any) => void)(raw, payload);
+      } else {
+        debugHooks.onUnhandledEvent?.(evName, current.peek());
+      }
       return;
     }
 

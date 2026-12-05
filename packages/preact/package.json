@@ -16,7 +16,8 @@
   "files": ["dist"],
   "scripts": {
     "build": "../../node_modules/.bin/tsup",
-    "typecheck": "../../node_modules/.bin/tsc --noEmit"
+    "typecheck": "../../node_modules/.bin/tsc --noEmit",
+    "test": "pnpm --dir ../.. vitest run --project preact"
   },
   "dependencies": {
     "@signal-fsm/core": "workspace:*"

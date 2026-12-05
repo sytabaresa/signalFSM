@@ -18,7 +18,8 @@
   "scripts": {
     "build:wasm": "node scripts/build-wasm.mjs",
     "build": "node scripts/build-wasm.mjs && ../../node_modules/.bin/tsup",
-    "typecheck": "../../node_modules/.bin/tsc --noEmit"
+    "typecheck": "../../node_modules/.bin/tsc --noEmit",
+    "test": "pnpm --dir ../.. vitest run --project wasm"
   },
   "dependencies": {
     "@signal-fsm/core": "workspace:*"

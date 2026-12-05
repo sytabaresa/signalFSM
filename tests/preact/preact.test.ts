@@ -135,5 +135,27 @@ describe('signal-fsm/preact', () => {
     expect(svc.context().user?.name).toBe('Grace');
     svc.dispose();
   });
+
+  it('Delegates unhandled parent events to active child machine via AdapterService', () => {
+    const child = createMachine({
+      step1: state(transition('NEXT', 'done')),
+      done: final(),
+    });
+    const parent = createMachine({
+      idle: state(transition('START', 'running')),
+      running: invoke(child, transition('done', 'complete')),
+      complete: final(),
+    });
+
+    const svc = interpretPreact(parent);
+    svc.send('START');
+    expect(svc.current()).toBe('running');
+    expect(svc.child()?.current()).toBe('step1');
+
+    (svc.send as (ev: string) => void)('NEXT');
+    expect(svc.child()).toBeUndefined();
+    expect(svc.current()).toBe('complete');
+    svc.dispose();
+  });
 });
 

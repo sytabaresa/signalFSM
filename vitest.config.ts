@@ -37,9 +37,41 @@ export default defineConfig({
       {
         extends: true,
         test: {
-          name: 'dom',
-          include: ['tests/react/**/*.test.tsx', 'tests/solid/**/*.test.ts'],
+          name: 'preact',
+          include: ['tests/preact/**/*.test.ts'],
+          environment: 'node',
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: 'react',
+          include: ['tests/react/**/*.test.tsx'],
           environment: 'jsdom',
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: 'solid',
+          include: ['tests/solid/**/*.test.ts'],
+          environment: 'jsdom',
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: 'vue',
+          include: ['tests/vue/**/*.test.ts'],
+          environment: 'node',
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: 'wasm',
+          include: ['tests/wasm/**/*.test.ts'],
+          environment: 'node',
         },
       },
       {
