@@ -13,7 +13,7 @@ import {
   transition as signalTransition,
 } from '../src/index.js';
 import {
-  createMachineStrict as createCoreMachine,
+  createMachine as createCoreMachine,
   final as coreFinal,
   interpret as interpretCore,
   state as coreState,

@@ -12,22 +12,22 @@ import type {
   MachineDef,
   Service,
   ServiceSnapshot,
-  StrictSendFunction,
+  DirectSendFunction,
 } from './types.js';
 
-export type StrictService<M extends MachineDef<any, any, any> = MachineDef<any, any, any>> = Omit<
+export type SignalService<M extends MachineDef<any, any, any> = MachineDef<any, any, any>> = Omit<
   Service<M>,
   'send'
 > & {
-  readonly send: StrictSendFunction<
+  readonly send: DirectSendFunction<
     M extends MachineDef<any, any, any> ? Parameters<Service<M>['send']>[0] & string : string
   >;
 };
 
-export function interpretStrict<M extends MachineDef<any, any, any>>(
+export function interpret<M extends MachineDef<any, any, any>>(
   machine: M,
   options?: InterpretOptions<M>,
-): StrictService<M> {
+): SignalService<M> {
   const onChange = options?.onChange;
   const initData = options?.initialContext;
   const initEv = options?.event;
@@ -49,7 +49,7 @@ export function interpretStrict<M extends MachineDef<any, any, any>>(
   let disposed = 0;
   let epoch = 0;
   let cleanups: (() => void)[] | null = null;
-  let activeChild: StrictService<any> | undefined;
+  let activeChild: SignalService<any> | undefined;
 
   const clear = () => {
     if (activeChild) {
@@ -145,7 +145,7 @@ export function interpretStrict<M extends MachineDef<any, any, any>>(
 
         if (isMachine(res)) {
           let initing = 1;
-          const cSvc = interpretStrict(res, {
+          const cSvc = interpret(res, {
             onChange: (changed) => {
               if (disposed || epoch !== myEpoch) return;
               onChange?.(changed);
@@ -220,17 +220,17 @@ export function interpretStrict<M extends MachineDef<any, any, any>>(
     }
   }
 
-  const service: StrictService<M> = {
+  const service: SignalService<M> = {
     machine,
-    current: current as StrictService<M>['current'],
-    context: context as StrictService<M>['context'],
-    child: child as StrictService<M>['child'],
+    current: current as SignalService<M>['current'],
+    context: context as SignalService<M>['context'],
+    child: child as SignalService<M>['child'],
     isFinal,
     get isDisposed() {
       return !!disposed;
     },
     matches: (s) => current() === s,
-    send: send as StrictService<M>['send'],
+    send: send as SignalService<M>['send'],
     subscribe: (fn) =>
       effect(() => {
         const snap: ServiceSnapshot<M> = {

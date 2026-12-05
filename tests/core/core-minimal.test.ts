@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   action,
-  createMachineStrict,
+  createMachine,
   final,
   guard,
   immediate,
@@ -16,7 +16,7 @@ import {
 describe('signal-fsm/minimal (strict zero-signal core)', () => {
   it('Handles transitions, guards, reducers, actions, and onChange callbacks', () => {
     const sideEffects: number[] = [];
-    const machine = createMachineStrict(
+    const machine = createMachine(
       'idle',
       {
         idle: state(
@@ -62,7 +62,7 @@ describe('signal-fsm/minimal (strict zero-signal core)', () => {
 
   it('Evaluates synchronous immediate chains without intermediate glitches', () => {
     const seen: string[] = [];
-    const machine = createMachineStrict('start', {
+    const machine = createMachine('start', {
       start: state(transition('GO', 'hop1')),
       hop1: state(immediate('hop2')),
       hop2: state(immediate('end')),
@@ -78,7 +78,7 @@ describe('signal-fsm/minimal (strict zero-signal core)', () => {
   });
 
   it('Handles async Promise invokeFn and stale-epoch cancellation', async () => {
-    const machine = createMachineStrict(
+    const machine = createMachine(
       'idle',
       {
         idle: state(transition('FETCH', 'loading')),
@@ -110,11 +110,11 @@ describe('signal-fsm/minimal (strict zero-signal core)', () => {
   });
 
   it('Handles nested child machines via invokeMachine and dispose()', () => {
-    const child = createMachineStrict('step1', {
+    const child = createMachine('step1', {
       step1: state(transition('NEXT', 'done')),
       done: final(),
     });
-    const parent = createMachineStrict('idle', {
+    const parent = createMachine('idle', {
       idle: state(transition('START', 'running')),
       running: invokeMachine(child, transition('done', 'complete')),
       complete: final(),

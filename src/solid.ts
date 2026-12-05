@@ -9,7 +9,7 @@ import {
   untrack,
 } from 'solid-js';
 import { createStore, reconcile, type Store } from 'solid-js/store';
-import { createInterpreter, type StrictAdapterService } from './adapter.js';
+import { createInterpreter, type AdapterService } from './adapter.js';
 import type {
   ContextOf,
   InterpretOptions,
@@ -59,19 +59,19 @@ const baseInterpretSolid = createInterpreter(solidAdapter);
 export function interpretSolid<M extends MachineDef<any, any, any>>(
   machine: M,
   options?: InterpretOptions<M>,
-): StrictAdapterService<M>;
+): AdapterService<M>;
 export function interpretSolid<M extends MachineDef<any, any, any>>(
   machine: M,
   onChange?: OnChangeCallback<M>,
   initialContext?: Partial<ContextOf<M>> | Record<string, any>,
   event?: unknown,
-): StrictAdapterService<M>;
+): AdapterService<M>;
 export function interpretSolid<M extends MachineDef<any, any, any>>(
   machine: M,
   optionsOrOnChange?: InterpretOptions<M> | OnChangeCallback<M>,
   initialContext?: Partial<ContextOf<M>> | Record<string, any>,
   event?: unknown,
-): StrictAdapterService<M> {
+): AdapterService<M> {
   const opts =
     typeof optionsOrOnChange === 'function'
       ? { onChange: optionsOrOnChange, initialContext, event }
@@ -86,7 +86,7 @@ export function interpretSolid<M extends MachineDef<any, any, any>>(
 export function useMachine<M extends MachineDef<any, any, any>>(
   machine: M,
   options?: InterpretOptions<M>,
-): StrictAdapterService<M> {
+): AdapterService<M> {
   return interpretSolid(machine, options);
 }
 
@@ -94,11 +94,11 @@ export interface StoreMachineService<M extends MachineDef<any, any, any>> {
   readonly machine: M;
   readonly current: ReadonlySignal<StateOf<M>>;
   readonly context: Store<ContextOf<M>>;
-  readonly child: StrictAdapterService<M>['child'];
+  readonly child: AdapterService<M>['child'];
   readonly isFinal: { (): boolean; peek(): boolean };
   readonly isDisposed: boolean;
   matches(state: StateOf<M>): boolean;
-  readonly send: StrictAdapterService<M>['send'];
+  readonly send: AdapterService<M>['send'];
   dispose(): void;
 }
 

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-05T10:34:31.581Z",
+  "generatedAt": "2026-12-05T10:50:33.364Z",
   "package": "signal-fsm",
   "scenarios": [
     {
@@ -8,14 +8,14 @@
       "external": [],
       "minifiedBytes": 2689,
       "gzipBytes": 1298,
-      "brotliBytes": 1203
+      "brotliBytes": 1196
     },
     {
       "name": "vanilla-signals",
       "description": "Full reactive FSM with built-in micro-signals (signal-fsm)",
       "external": [],
       "minifiedBytes": 5183,
-      "gzipBytes": 2326,
+      "gzipBytes": 2327,
       "brotliBytes": 2148
     },
     {
@@ -23,8 +23,8 @@
       "description": "Svelte store contract via service.subscribe (signal-fsm)",
       "external": [],
       "minifiedBytes": 5127,
-      "gzipBytes": 2301,
-      "brotliBytes": 2121
+      "gzipBytes": 2302,
+      "brotliBytes": 2119
     },
     {
       "name": "react-raw",
@@ -34,7 +34,7 @@
       ],
       "minifiedBytes": 2769,
       "gzipBytes": 1347,
-      "brotliBytes": 1238
+      "brotliBytes": 1236
     },
     {
       "name": "react-signals",
@@ -67,7 +67,7 @@
       ],
       "minifiedBytes": 4334,
       "gzipBytes": 1969,
-      "brotliBytes": 1823
+      "brotliBytes": 1824
     },
     {
       "name": "solid-store",
@@ -78,7 +78,7 @@
       ],
       "minifiedBytes": 4756,
       "gzipBytes": 2126,
-      "brotliBytes": 1970
+      "brotliBytes": 1972
     },
     {
       "name": "preact-signals",
@@ -88,7 +88,7 @@
       ],
       "minifiedBytes": 4057,
       "gzipBytes": 1837,
-      "brotliBytes": 1695
+      "brotliBytes": 1697
     },
     {
       "name": "preact-raw",
@@ -98,7 +98,7 @@
       ],
       "minifiedBytes": 2777,
       "gzipBytes": 1353,
-      "brotliBytes": 1253
+      "brotliBytes": 1247
     },
     {
       "name": "vue-reactivity",
@@ -107,16 +107,16 @@
         "@vue/reactivity"
       ],
       "minifiedBytes": 3943,
-      "gzipBytes": 1793,
-      "brotliBytes": 1661
+      "gzipBytes": 1796,
+      "brotliBytes": 1664
     },
     {
       "name": "with-debug",
       "description": "Full reactive FSM + graph validation & logging (signal-fsm + debug)",
       "external": [],
       "minifiedBytes": 6527,
-      "gzipBytes": 2793,
-      "brotliBytes": 2561
+      "gzipBytes": 2795,
+      "brotliBytes": 2556
     }
   ]
 }

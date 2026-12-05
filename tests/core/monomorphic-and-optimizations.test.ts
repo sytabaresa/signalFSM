@@ -18,21 +18,21 @@ import {
   type WritableSignal,
 } from '../../src/index.js';
 import {
-  createMachineStrict,
+  createMachine as createMinimalMachine,
   interpret as interpretMinimal,
   isMachine,
   state as minimalState,
   transition as minimalTransition,
 } from '../../src/minimal.js';
-import { interpretStrict } from '../../src/interpret.js';
+import { interpret as interpretSignals } from '../../src/interpret.js';
 import { watchEvent } from '../../src/machine.js';
 
 describe('Monomorphic invariants & applied optimizations', () => {
-  it('Passes raw payload directly in strict send(type, payload) with zero wrapper allocation', () => {
+  it('Passes raw payload directly in direct send(type, payload) with zero wrapper allocation', () => {
     const received: unknown[] = [];
     const rawPayload = { id: 99, nested: { ok: true } };
 
-    const machine = createMachineStrict('idle', {
+    const machine = createMinimalMachine('idle', {
       idle: minimalState(
         minimalTransition(
           'PING',
@@ -67,7 +67,7 @@ describe('Monomorphic invariants & applied optimizations', () => {
   });
 
   it('Identifies machines via portable _m tag without Symbol.for', () => {
-    const m = createMachineStrict('a', { a: final() });
+    const m = createMinimalMachine('a', { a: final() });
     expect(isMachine(m)).toBe(true);
     expect((m as unknown as { _m: number })._m).toBe(1);
     expect(Object.getOwnPropertySymbols(m)).toHaveLength(0);
@@ -75,8 +75,8 @@ describe('Monomorphic invariants & applied optimizations', () => {
     expect(isMachine(null)).toBe(false);
   });
 
-  it('createMachineStrict honors explicit initial state even when not first key', () => {
-    const m = createMachineStrict('second', {
+  it('createMachine (minimal) honors explicit initial state even when not first key', () => {
+    const m = createMinimalMachine('second', {
       first: minimalState(minimalTransition('GO', 'second')),
       second: minimalState(minimalTransition('GO', 'third')),
       third: final(),
@@ -89,9 +89,9 @@ describe('Monomorphic invariants & applied optimizations', () => {
     expect(svc.isFinal()).toBe(true);
   });
 
-  it('watchEvent triggers strictly through state transitions table in interpretStrict', () => {
+  it('watchEvent triggers directly through state transitions table in interpret', () => {
     const trigger = signal(false);
-    const m = createMachineStrict('waiting', {
+    const m = createMinimalMachine('waiting', {
       waiting: minimalState(
         watchEvent(() => trigger(), 'GO'),
         minimalTransition('GO', 'done'),
@@ -99,15 +99,15 @@ describe('Monomorphic invariants & applied optimizations', () => {
       done: final(),
     });
 
-    const svc = interpretStrict(m);
+    const svc = interpretSignals(m);
     expect(svc.current()).toBe('waiting');
     trigger(true);
     expect(svc.current()).toBe('done');
     svc.dispose();
   });
 
-  it('Preserves raw context containing { event } key via strict InterpretOptions', () => {
-    const m = createMachineStrict(
+  it('Preserves raw context containing { event } key via InterpretOptions', () => {
+    const m = createMinimalMachine(
       'idle',
       { idle: final() },
       (initial: { event: string }) => ({ event: initial.event }),
@@ -335,7 +335,7 @@ describe('Monomorphic source diagnostics', () => {
   it('Core minimal and signal functions contain zero Set, Symbol.for, or AbortController references', () => {
     const sources = [
       interpretMinimal.toString(),
-      createMachineStrict.toString(),
+      createMinimalMachine.toString(),
       minimalState.toString(),
       signal.toString(),
       effect.toString(),

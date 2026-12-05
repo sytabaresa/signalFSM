@@ -156,7 +156,7 @@ export function invokeMachine<
   return buildState(2, machine, items);
 }
 
-export function createMachineStrict<
+export function createMachine<
   const S extends StatesMap,
   K extends keyof S & string = keyof S & string,
   C = Record<string, any>,

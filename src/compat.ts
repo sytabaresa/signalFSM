@@ -1,11 +1,11 @@
 import {
   buildState,
-  createMachineStrict,
+  createMachine as baseCreateMachine,
   isMachine,
   transition,
   watchEvent,
 } from './machine.js';
-import { interpretStrict, type StrictService } from './interpret.js';
+import { interpret as baseInterpret, type SignalService } from './interpret.js';
 import type {
   CompiledTransition,
   ContextFactory,
@@ -143,11 +143,11 @@ export function createMachine(
         : Object.assign({}, template);
   }
 
-  return createMachineStrict(initial, states, factory);
+  return baseCreateMachine(initial, states, factory);
 }
 
 export function wrapCompatService<M extends MachineDef<any, any, any>>(
-  rawSvc: StrictService<M>,
+  rawSvc: SignalService<M>,
 ): Service<M> {
   const send = ((raw: SendEvent<string>, payload?: Record<string, any>) => {
     if (typeof raw === 'string') {
@@ -195,7 +195,7 @@ export function interpret<M extends MachineDef<any, any, any>>(
   const event = isFn ? maybeEv : optsOrCb?.event;
 
   let compatSvc: Service<M>;
-  const rawSvc = interpretStrict(machine, {
+  const rawSvc = baseInterpret(machine, {
     initialContext,
     event,
     onChange: userOnChange

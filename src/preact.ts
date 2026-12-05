@@ -5,7 +5,7 @@ import {
   signal,
   untracked,
 } from '@preact/signals-core';
-import { createInterpreter, type StrictAdapterService } from './adapter.js';
+import { createInterpreter, type AdapterService } from './adapter.js';
 import type {
   ContextOf,
   InterpretOptions,
@@ -42,19 +42,19 @@ const baseInterpretPreact = createInterpreter(preactAdapter);
 export function interpretPreact<M extends MachineDef<any, any, any>>(
   machine: M,
   options?: InterpretOptions<M>,
-): StrictAdapterService<M>;
+): AdapterService<M>;
 export function interpretPreact<M extends MachineDef<any, any, any>>(
   machine: M,
   onChange?: OnChangeCallback<M>,
   initialContext?: Partial<ContextOf<M>> | Record<string, any>,
   event?: unknown,
-): StrictAdapterService<M>;
+): AdapterService<M>;
 export function interpretPreact<M extends MachineDef<any, any, any>>(
   machine: M,
   optionsOrOnChange?: InterpretOptions<M> | OnChangeCallback<M>,
   initialContext?: Partial<ContextOf<M>> | Record<string, any>,
   event?: unknown,
-): StrictAdapterService<M> {
+): AdapterService<M> {
   const opts =
     typeof optionsOrOnChange === 'function'
       ? { onChange: optionsOrOnChange, initialContext, event }
@@ -65,6 +65,6 @@ export function interpretPreact<M extends MachineDef<any, any, any>>(
 export function useMachine<M extends MachineDef<any, any, any>>(
   machine: M,
   options?: InterpretOptions<M>,
-): StrictAdapterService<M> {
+): AdapterService<M> {
   return interpretPreact(machine, options);
 }

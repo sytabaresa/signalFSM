@@ -14,7 +14,7 @@ import type {
   ServiceSnapshot,
   SignalAdapter,
   StateDef,
-  StrictSendFunction,
+  DirectSendFunction,
 } from './types.js';
 
 function toReadonlySignal<T>(handle: { get(): T; peek(): T }): ReadonlySignal<T> {
@@ -23,19 +23,19 @@ function toReadonlySignal<T>(handle: { get(): T; peek(): T }): ReadonlySignal<T>
   return fn;
 }
 
-export type StrictAdapterService<
+export type AdapterService<
   M extends MachineDef<any, any, any> = MachineDef<any, any, any>,
 > = Omit<Service<M>, 'send'> & {
-  readonly send: StrictSendFunction<
+  readonly send: DirectSendFunction<
     M extends MachineDef<any, any, any> ? Parameters<Service<M>['send']>[0] & string : string
   >;
 };
 
 export function createInterpreter(adapter: SignalAdapter) {
-  return function interpretStrictAdapter<M extends MachineDef<any, any, any>>(
+  return function interpretAdapter<M extends MachineDef<any, any, any>>(
     machine: M,
     options?: InterpretOptions<M>,
-  ): StrictAdapterService<M> {
+  ): AdapterService<M> {
     const onChange = options?.onChange;
     const initialContext = options?.initialContext;
     const initialEvent = options?.event;
@@ -61,7 +61,7 @@ export function createInterpreter(adapter: SignalAdapter) {
     let epoch = 0;
     let ac: AbortController | null = null;
     let cleanups: (() => void)[] | null = null;
-    let activeChild: StrictAdapterService<any> | undefined;
+    let activeChild: AdapterService<any> | undefined;
 
     function cleanupEntry(): void {
       if (ac !== null) {
@@ -171,7 +171,7 @@ export function createInterpreter(adapter: SignalAdapter) {
 
           if (isMachine(res)) {
             let initing = true;
-            const childSvc = interpretStrictAdapter(res, {
+            const childSvc = interpretAdapter(res, {
               onChange: (changed) => {
                 if (disposed || epoch !== myEpoch) return;
                 onChange?.(changed);
@@ -258,11 +258,11 @@ export function createInterpreter(adapter: SignalAdapter) {
       });
     }
 
-    const service: StrictAdapterService<M> = {
+    const service: AdapterService<M> = {
       machine,
-      current: currentSignal as StrictAdapterService<M>['current'],
-      context: contextSignal as StrictAdapterService<M>['context'],
-      child: childSignal as StrictAdapterService<M>['child'],
+      current: currentSignal as AdapterService<M>['current'],
+      context: contextSignal as AdapterService<M>['context'],
+      child: childSignal as AdapterService<M>['child'],
       isFinal: isFinalSignal,
       get isDisposed() {
         return disposed;
@@ -270,7 +270,7 @@ export function createInterpreter(adapter: SignalAdapter) {
       matches(name) {
         return currentSignal() === name;
       },
-      send: send as StrictAdapterService<M>['send'],
+      send: send as AdapterService<M>['send'],
       subscribe(listener: (snapshot: ServiceSnapshot<M>) => void): () => void {
         return adapter.effect(() => {
           const snap: ServiceSnapshot<M> = {

@@ -10,11 +10,11 @@ import type {
   InvokeMeta,
   MachineDef,
   Service,
-  StrictSendFunction,
+  DirectSendFunction,
 } from './types.js';
 
 export {
-  createMachineStrict,
+  createMachine,
   state,
   final,
   transition,
@@ -49,7 +49,7 @@ export type {
   ContextOf,
   EventsOf,
   ChildMachineOf,
-  StrictSendFunction,
+  DirectSendFunction,
   OnChangeCallback,
   InterpretOptions,
   Service,
@@ -60,7 +60,7 @@ export type CoreService<M extends MachineDef<any, any, any> = MachineDef<any, an
   Service<M>,
   'subscribe' | 'send'
 > & {
-  readonly send: StrictSendFunction<
+  readonly send: DirectSendFunction<
     M extends MachineDef<any, any, any> ? Parameters<Service<M>['send']>[0] & string : string
   >;
 };

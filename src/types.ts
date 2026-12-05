@@ -165,7 +165,7 @@ export type ChildMachineOf<M extends MachineDef<any, any, any>> = {
 
 // --- Events, Service & Options ---
 
-export type StrictSendFunction<E extends string = string> = (
+export type DirectSendFunction<E extends string = string> = (
   event: E,
   payload?: any,
 ) => void;

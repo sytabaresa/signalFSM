@@ -55,7 +55,7 @@ export type {
   ChildMachineOf,
   SendEvent,
   SendFunction,
-  StrictSendFunction,
+  DirectSendFunction,
   ServiceSnapshot,
   OnChangeCallback,
   InterpretOptions,
