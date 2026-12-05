@@ -4,7 +4,8 @@
   "description": "Ultra-performant, zero-dependency, TypeScript-first finite state machine powered by push-pull Signals",
   "type": "module",
   "sideEffects": [
-    "./dist/debug.js"
+    "./dist/debug.js",
+    "./src/debug.ts"
   ],
   "exports": {
     ".": {
@@ -45,7 +46,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "bench": "vitest bench --run",
-    "size": "node -e \"import('fs').then(fs=>import('zlib').then(zlib=>{for(const f of ['dist/index.js','dist/core.js']){const b=fs.readFileSync(f);console.log(f+':',b.length,'B min,',zlib.gzipSync(b).length,'B gzip');}}))\""
+    "size": "node -e \"import('fs').then(fs=>import('zlib').then(zlib=>{for(const f of ['dist/index.js','dist/core.js']){const b=fs.readFileSync(f);console.log(f+':',b.length,'B min,',zlib.gzipSync(b).length,'B gzip');}}))\"",
+    "size:report": "node scripts/measure-sizes.mjs"
   },
   "peerDependencies": {
     "@preact/signals-core": ">=1.5.0",

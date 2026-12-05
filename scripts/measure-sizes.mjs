@@ -1,0 +1,246 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import zlib from 'node:zlib';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const rootDir = path.resolve(__dirname, '..');
+
+const require = createRequire(import.meta.url);
+const tsupEntry = require.resolve('tsup', { paths: [rootDir] });
+const esbuild = require(createRequire(tsupEntry).resolve('esbuild'));
+
+const scenarios = [
+  {
+    name: 'vanilla-core-callback',
+    description: 'Zero-signal embedded/callback-only FSM (signal-fsm/core)',
+    external: [],
+    code: `
+      import { createMachine, state, final, transition, reduce, interpret } from './src/core.ts';
+      const m = createMachine({
+        idle: state(transition('GO', 'done', reduce((c) => ({ n: c.n + 1 })))),
+        done: final(),
+      }, { n: 0 });
+      const s = interpret(m, (svc) => console.log(svc.current()));
+      s.send('GO');
+    `,
+  },
+  {
+    name: 'vanilla-signals',
+    description: 'Full reactive FSM with built-in micro-signals (signal-fsm)',
+    external: [],
+    code: `
+      import { createMachine, state, final, transition, reduce, interpret, effect } from './src/index.ts';
+      const m = createMachine({
+        idle: state(transition('GO', 'done', reduce((c) => ({ n: c.n + 1 })))),
+        done: final(),
+      }, { n: 0 });
+      const s = interpret(m);
+      effect(() => console.log(s.current(), s.context().n));
+      s.send('GO');
+    `,
+  },
+  {
+    name: 'svelte-store',
+    description: 'Svelte store contract via service.subscribe (signal-fsm)',
+    external: [],
+    code: `
+      import { createMachine, state, final, transition, interpret } from './src/index.ts';
+      const m = createMachine({ idle: state(transition('GO', 'done')), done: final() });
+      const s = interpret(m);
+      const unsub = s.subscribe((snap) => console.log(snap.current));
+      s.send('GO');
+      unsub();
+    `,
+  },
+  {
+    name: 'react-raw',
+    description: 'Raw React useState/useEffect over zero-signal core (react external)',
+    external: ['react'],
+    code: `
+      import { useState, useEffect } from 'react';
+      import { createMachine, state, final, transition, interpret } from './src/core.ts';
+      const m = createMachine({ idle: state(transition('GO', 'done')), done: final() });
+      export function useRawMachine() {
+        const [svc] = useState(() => interpret(m, () => setTick((t) => t + 1)));
+        const [, setTick] = useState(0);
+        useEffect(() => () => svc.dispose(), [svc]);
+        return [svc.current(), svc.send];
+      }
+    `,
+  },
+  {
+    name: 'react-signals',
+    description: 'React useMachine + useSelector via signal-fsm/react (react external)',
+    external: ['react'],
+    code: `
+      import { createMachine, state, final, transition } from './src/core.ts';
+      import { useMachine, useSelector } from './src/react.ts';
+      const m = createMachine({ idle: state(transition('GO', 'done')), done: final() });
+      export function App() {
+        const { current, send, service } = useMachine(m);
+        const isDone = useSelector(service, (s) => s.isFinal());
+        return [current, isDone, send];
+      }
+    `,
+  },
+  {
+    name: 'react-preact-signals',
+    description: 'React + @preact/signals-react over signal-fsm/preact (react, @preact/signals-core, @preact/signals-react/runtime external)',
+    external: ['react', '@preact/signals-core', '@preact/signals-react/runtime'],
+    code: `
+      import { useRef, useEffect } from 'react';
+      import { useSignals } from '@preact/signals-react/runtime';
+      import { createMachine, state, final, transition } from './src/core.ts';
+      import { interpretPreact } from './src/preact.ts';
+      const m = createMachine({ idle: state(transition('GO', 'done')), done: final() });
+      export function App() {
+        useSignals();
+        const ref = useRef(null);
+        if (!ref.current) ref.current = interpretPreact(m);
+        useEffect(() => () => ref.current.dispose(), []);
+        return [ref.current.current(), ref.current.send];
+      }
+    `,
+  },
+  {
+    name: 'solid',
+    description: 'SolidJS native signals via solidAdapter (solid-js external)',
+    external: ['solid-js', 'solid-js/store'],
+    code: `
+      import { createMachine, state, final, transition } from './src/core.ts';
+      import { useMachine } from './src/solid.ts';
+      const m = createMachine({ idle: state(transition('GO', 'done')), done: final() });
+      export function App() {
+        const { current, context, send } = useMachine(m);
+        return [current(), context(), send];
+      }
+    `,
+  },
+  {
+    name: 'solid-store',
+    description: 'SolidJS fine-grained store context (solid-js, solid-js/store external)',
+    external: ['solid-js', 'solid-js/store'],
+    code: `
+      import { createMachine, state, final, transition } from './src/core.ts';
+      import { useStoreMachine } from './src/solid.ts';
+      const m = createMachine({ idle: state(transition('GO', 'done')), done: final() }, { n: 0 });
+      export function App() {
+        const { current, context, send } = useStoreMachine(m);
+        return [current(), context.n, send];
+      }
+    `,
+  },
+  {
+    name: 'preact-signals',
+    description: 'Preact Signals via preactAdapter (@preact/signals-core external)',
+    external: ['@preact/signals-core'],
+    code: `
+      import { createMachine, state, final, transition } from './src/core.ts';
+      import { useMachine } from './src/preact.ts';
+      const m = createMachine({ idle: state(transition('GO', 'done')), done: final() });
+      export const s = useMachine(m);
+    `,
+  },
+  {
+    name: 'preact-raw',
+    description: 'Raw Preact hooks over zero-signal core (preact/hooks external)',
+    external: ['preact/hooks'],
+    code: `
+      import { useState, useEffect } from 'preact/hooks';
+      import { createMachine, state, final, transition, interpret } from './src/core.ts';
+      const m = createMachine({ idle: state(transition('GO', 'done')), done: final() });
+      export function useCoreMachine() {
+        const [svc] = useState(() => interpret(m, () => setTick((t) => t + 1)));
+        const [, setTick] = useState(0);
+        useEffect(() => () => svc.dispose(), [svc]);
+        return [svc.current(), svc.send];
+      }
+    `,
+  },
+  {
+    name: 'vue-reactivity',
+    description: 'Vue 3 reactivity adapter via signal-fsm/adapter (@vue/reactivity external)',
+    external: ['@vue/reactivity'],
+    code: `
+      import { shallowRef, computed, effect, stop } from '@vue/reactivity';
+      import { createMachine, state, final, transition } from './src/core.ts';
+      import { createInterpreter } from './src/adapter.ts';
+      const interpretVue = createInterpreter({
+        signal(v) { const r = shallowRef(v); return { get: () => r.value, peek: () => r.value, set: (n) => { r.value = n; } }; },
+        computed(fn) { const c = computed(fn); return { get: () => c.value, peek: () => c.value }; },
+        effect(fn) { const runner = effect(() => fn(() => {})); return () => stop(runner); },
+        batch: (fn) => fn(),
+        untrack: (fn) => fn(),
+      });
+      const m = createMachine({ idle: state(transition('GO', 'done')), done: final() });
+      export const s = interpretVue(m);
+    `,
+  },
+  {
+    name: 'with-debug',
+    description: 'Full reactive FSM + graph validation & logging (signal-fsm + debug)',
+    external: [],
+    code: `
+      import './src/debug.ts';
+      import { createMachine, state, final, transition, interpret } from './src/index.ts';
+      const m = createMachine({ idle: state(transition('GO', 'done')), done: final() });
+      export const s = interpret(m);
+    `,
+  },
+];
+
+const results = [];
+
+for (const scenario of scenarios) {
+  const res = esbuild.buildSync({
+    stdin: {
+      contents: scenario.code,
+      resolveDir: rootDir,
+      loader: 'ts',
+    },
+    bundle: true,
+    minify: true,
+    treeShaking: true,
+    format: 'esm',
+    target: 'es2022',
+    write: false,
+    external: scenario.external,
+  });
+
+  const buf = res.outputFiles[0].contents;
+  const minBytes = buf.length;
+  const gzipBytes = zlib.gzipSync(buf).length;
+  const brotliBytes = zlib.brotliCompressSync(buf).length;
+
+  results.push({
+    name: scenario.name,
+    description: scenario.description,
+    external: scenario.external,
+    minifiedBytes: minBytes,
+    gzipBytes,
+    brotliBytes,
+  });
+}
+
+const report = {
+  generatedAt: new Date().toISOString(),
+  package: 'signal-fsm',
+  scenarios: results,
+};
+
+const outPath = path.join(rootDir, 'sizes.json');
+fs.writeFileSync(outPath, JSON.stringify(report, null, 2) + '\n');
+
+console.table(
+  results.map((r) => ({
+    Scenario: r.name,
+    'Minified (B)': r.minifiedBytes,
+    'Gzip (B)': r.gzipBytes,
+    'Brotli (B)': r.brotliBytes,
+    External: r.external.join(', ') || 'none',
+  })),
+);
+console.log(`Wrote ${outPath}`);
+

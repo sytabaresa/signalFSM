@@ -1,0 +1,122 @@
+{
+  "generatedAt": "2026-12-05T09:11:16.130Z",
+  "package": "signal-fsm",
+  "scenarios": [
+    {
+      "name": "vanilla-core-callback",
+      "description": "Zero-signal embedded/callback-only FSM (signal-fsm/core)",
+      "external": [],
+      "minifiedBytes": 2844,
+      "gzipBytes": 1420,
+      "brotliBytes": 1305
+    },
+    {
+      "name": "vanilla-signals",
+      "description": "Full reactive FSM with built-in micro-signals (signal-fsm)",
+      "external": [],
+      "minifiedBytes": 4375,
+      "gzipBytes": 2068,
+      "brotliBytes": 1920
+    },
+    {
+      "name": "svelte-store",
+      "description": "Svelte store contract via service.subscribe (signal-fsm)",
+      "external": [],
+      "minifiedBytes": 4318,
+      "gzipBytes": 2045,
+      "brotliBytes": 1898
+    },
+    {
+      "name": "react-raw",
+      "description": "Raw React useState/useEffect over zero-signal core (react external)",
+      "external": [
+        "react"
+      ],
+      "minifiedBytes": 2930,
+      "gzipBytes": 1471,
+      "brotliBytes": 1356
+    },
+    {
+      "name": "react-signals",
+      "description": "React useMachine + useSelector via signal-fsm/react (react external)",
+      "external": [
+        "react"
+      ],
+      "minifiedBytes": 6994,
+      "gzipBytes": 2899,
+      "brotliBytes": 2667
+    },
+    {
+      "name": "react-preact-signals",
+      "description": "React + @preact/signals-react over signal-fsm/preact (react, @preact/signals-core, @preact/signals-react/runtime external)",
+      "external": [
+        "react",
+        "@preact/signals-core",
+        "@preact/signals-react/runtime"
+      ],
+      "minifiedBytes": 4985,
+      "gzipBytes": 2199,
+      "brotliBytes": 2037
+    },
+    {
+      "name": "solid",
+      "description": "SolidJS native signals via solidAdapter (solid-js external)",
+      "external": [
+        "solid-js",
+        "solid-js/store"
+      ],
+      "minifiedBytes": 5157,
+      "gzipBytes": 2273,
+      "brotliBytes": 2108
+    },
+    {
+      "name": "solid-store",
+      "description": "SolidJS fine-grained store context (solid-js, solid-js/store external)",
+      "external": [
+        "solid-js",
+        "solid-js/store"
+      ],
+      "minifiedBytes": 5572,
+      "gzipBytes": 2423,
+      "brotliBytes": 2249
+    },
+    {
+      "name": "preact-signals",
+      "description": "Preact Signals via preactAdapter (@preact/signals-core external)",
+      "external": [
+        "@preact/signals-core"
+      ],
+      "minifiedBytes": 5019,
+      "gzipBytes": 2197,
+      "brotliBytes": 2032
+    },
+    {
+      "name": "preact-raw",
+      "description": "Raw Preact hooks over zero-signal core (preact/hooks external)",
+      "external": [
+        "preact/hooks"
+      ],
+      "minifiedBytes": 2938,
+      "gzipBytes": 1478,
+      "brotliBytes": 1363
+    },
+    {
+      "name": "vue-reactivity",
+      "description": "Vue 3 reactivity adapter via signal-fsm/adapter (@vue/reactivity external)",
+      "external": [
+        "@vue/reactivity"
+      ],
+      "minifiedBytes": 4581,
+      "gzipBytes": 2049,
+      "brotliBytes": 1898
+    },
+    {
+      "name": "with-debug",
+      "description": "Full reactive FSM + graph validation & logging (signal-fsm + debug)",
+      "external": [],
+      "minifiedBytes": 5874,
+      "gzipBytes": 2553,
+      "brotliBytes": 2346
+    }
+  ]
+}
