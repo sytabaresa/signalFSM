@@ -601,32 +601,32 @@ class Service:
         if self._disposed:
             return False
         ev_id = self.machine.event_ids.get(event_name)
-        if ev_id is None:
-            return False
-        st = self.machine.states[self._cur_id]
-        for i in range(st.edge_start, st.edge_start + st.edge_count):
-            edge = self.machine.edges[i]
-            if edge.event_id == ev_id:
-                if self._use_signals:
-                    global _depth, _active_sub
-                    _depth += 1
-                    prev = _active_sub
-                    _active_sub = None
-                    try:
+        if ev_id is not None:
+            st = self.machine.states[self._cur_id]
+            for i in range(st.edge_start, st.edge_start + st.edge_count):
+                edge = self.machine.edges[i]
+                if edge.event_id == ev_id:
+                    if self._use_signals:
+                        global _depth, _active_sub
+                        _depth += 1
+                        prev = _active_sub
+                        _active_sub = None
+                        try:
+                            if self._run_edge(edge, payload):
+                                self._enter(edge.target_id, payload, is_init=False, notify=True)
+                                return True
+                        finally:
+                            _active_sub = prev
+                            _depth -= 1
+                            if _depth == 0 and _dirty_mask:
+                                _flush()
+                    else:
                         if self._run_edge(edge, payload):
                             self._enter(edge.target_id, payload, is_init=False, notify=True)
                             return True
-                        return False
-                    finally:
-                        _active_sub = prev
-                        _depth -= 1
-                        if _depth == 0 and _dirty_mask:
-                            _flush()
-                else:
-                    if self._run_edge(edge, payload):
-                        self._enter(edge.target_id, payload, is_init=False, notify=True)
-                        return True
-                    return False
+        c = self.child() if self._use_signals else self.child
+        if c is not None:
+            return c.send(event_name, payload)
         return False
 
     def resolve(self, expected_epoch, event_name, payload=None):

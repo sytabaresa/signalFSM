@@ -132,4 +132,25 @@ describe('signal-fsm/minimal (strict zero-signal core)', () => {
     svc.dispose();
     expect(svc.isDisposed).toBe(true);
   });
+
+  it('Delegates unhandled parent events to active child machine', () => {
+    const child = createMachine('step1', {
+      step1: state(transition('NEXT', 'done')),
+      done: final(),
+    });
+    const parent = createMachine('idle', {
+      idle: state(transition('START', 'running')),
+      running: invokeMachine(child, transition('done', 'complete')),
+      complete: final(),
+    });
+
+    const svc = interpret(parent);
+    svc.send('START');
+    expect(svc.current()).toBe('running');
+    expect(svc.child()?.current()).toBe('step1');
+
+    (svc.send as (ev: string) => void)('NEXT');
+    expect(svc.child()).toBeUndefined();
+    expect(svc.current()).toBe('complete');
+  });
 });

@@ -235,20 +235,25 @@ export function interpret<M extends MachineDef<any, any, any>>(
     if (disposed) return;
     const activeName = current.peek();
     const list = machine.states[activeName]?.transitions[type];
-    if (!list) {
-      debugHooks.onUnhandledEvent?.(type, activeName);
-      return;
-    }
-    const prevSub = _stepEnter();
-    try {
-      if (disposed) return;
-      const ctx = context.peek();
-      const t = matchTransitions(list, ctx, payload);
-      if (t) {
-        enter(t.to, t.m.length ? runModifiers(t.m, ctx, payload) : ctx, ctx, payload, 0, 1);
+    if (list) {
+      const prevSub = _stepEnter();
+      try {
+        if (disposed) return;
+        const ctx = context.peek();
+        const t = matchTransitions(list, ctx, payload);
+        if (t) {
+          enter(t.to, t.m.length ? runModifiers(t.m, ctx, payload) : ctx, ctx, payload, 0, 1);
+          return;
+        }
+      } finally {
+        _stepExit(prevSub);
       }
-    } finally {
-      _stepExit(prevSub);
+    }
+    const activeChild = child.peek();
+    if (activeChild) {
+      (activeChild.send as (type: string, payload?: unknown) => void)(type, payload);
+    } else if (!list) {
+      debugHooks.onUnhandledEvent?.(type, activeName);
     }
   }
 

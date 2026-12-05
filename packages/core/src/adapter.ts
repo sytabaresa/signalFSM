@@ -275,22 +275,30 @@ export function createInterpreter(adapter: SignalAdapter) {
       if (def === undefined) return;
 
       const list = def.transitions[type];
-      if (list === undefined) {
-        debugHooks.onUnhandledEvent?.(type, active);
-        return;
+      let handled = false;
+      if (list !== undefined) {
+        adapter.batch(() => {
+          adapter.untrack(() => {
+            if (disposed) return;
+            const ctx = contextHandle.peek();
+            const t = matchTransitions(list, ctx, payload);
+            if (t !== undefined) {
+              handled = true;
+              const next = t.m.length > 0 ? runModifiers(t.m, ctx, payload) : ctx;
+              enter(t.to, next, ctx, payload, false, true);
+            }
+          });
+        });
       }
 
-      adapter.batch(() => {
-        adapter.untrack(() => {
-          if (disposed) return;
-          const ctx = contextHandle.peek();
-          const t = matchTransitions(list, ctx, payload);
-          if (t !== undefined) {
-            const next = t.m.length > 0 ? runModifiers(t.m, ctx, payload) : ctx;
-            enter(t.to, next, ctx, payload, false, true);
-          }
-        });
-      });
+      if (!handled && !disposed) {
+        const activeChild = childHandle.peek();
+        if (activeChild !== undefined) {
+          (activeChild.send as DirectSendFunction)(type, payload);
+        } else if (list === undefined) {
+          debugHooks.onUnhandledEvent?.(type, active);
+        }
+      }
     }
 
     const service: AdapterService<M> = {

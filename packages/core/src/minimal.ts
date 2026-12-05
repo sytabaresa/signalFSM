@@ -238,12 +238,18 @@ export function interpret<M extends MachineDef<any, any, any>>(
   function send(type: string, payload?: unknown): void {
     if (disposed) return;
     const list = machine.states[cur]?.transitions[type];
-    if (!list) {
-      debugHooks.onUnhandledEvent?.(type, cur);
-      return;
+    if (list) {
+      const t = matchTransitions(list, ctx, payload);
+      if (t) {
+        enter(t.to, t.m.length ? runModifiers(t.m, ctx, payload) : ctx, ctx, payload, 0, 1);
+        return;
+      }
     }
-    const t = matchTransitions(list, ctx, payload);
-    if (t) enter(t.to, t.m.length ? runModifiers(t.m, ctx, payload) : ctx, ctx, payload, 0, 1);
+    if (activeChild) {
+      activeChild.send(type, payload);
+    } else if (!list) {
+      debugHooks.onUnhandledEvent?.(type, cur);
+    }
   }
 
   const service: CoreService<M> = {

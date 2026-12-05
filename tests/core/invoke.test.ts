@@ -1,8 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   action,
   createMachine,
+  debugHooks,
   final,
+  guard,
   immediate,
   interpret,
   invoke,
@@ -416,6 +418,103 @@ describe('Invoke', () => {
       expect(service.current()).toBe('three');
       expect(service.child()).toBeUndefined();
       expect(onChangeStates).toEqual(['three']);
+    });
+  });
+
+  describe('Parent-to-child fallback delegation', () => {
+    afterEach(() => {
+      debugHooks.onUnhandledEvent = undefined;
+    });
+
+    it('Acts on parent when parent handles the event, and delegates to child when parent does not', () => {
+      const child = createMachine({
+        cOne: state(transition('CHILD_ONLY', 'cTwo'), transition('SHARED', 'cTwo')),
+        cTwo: final(),
+      });
+
+      const parent = createMachine({
+        pIdle: state(transition('START', 'pRunning')),
+        pRunning: invoke(
+          child,
+          transition('SHARED', 'pAborted'),
+          transition('done', 'pDone'),
+        ),
+        pAborted: final(),
+        pDone: final(),
+      });
+
+      // 1. Parent handles SHARED directly without delegating to child
+      const s1 = interpret(parent);
+      s1.send('START');
+      expect(s1.current()).toBe('pRunning');
+      expect(s1.child()?.current()).toBe('cOne');
+      s1.send('SHARED');
+      expect(s1.current()).toBe('pAborted');
+      expect(s1.child()).toBeUndefined();
+
+      // 2. Parent delegates CHILD_ONLY to child, which finishes and triggers parent 'done'
+      const s2 = interpret(parent);
+      s2.send('START');
+      (s2.send as (ev: string) => void)('CHILD_ONLY');
+      expect(s2.current()).toBe('pDone');
+      expect(s2.child()).toBeUndefined();
+    });
+
+    it('Delegates through multiple nested levels and falls back when parent guard fails', () => {
+      const grandchild = createMachine({
+        gcOne: state(transition('PING', 'gcDone')),
+        gcDone: final(),
+      });
+      const child = createMachine({
+        cActive: invoke(grandchild, transition('done', 'cDone')),
+        cDone: final(),
+      });
+      const parent = createMachine(
+        {
+          pActive: invoke(
+            child,
+            transition(
+              'PING',
+              'pHandled',
+              guard((ctx: { intercept: boolean }) => ctx.intercept),
+            ),
+            transition('done', 'pDone'),
+          ),
+          pHandled: final(),
+          pDone: final(),
+        },
+        { intercept: false },
+      );
+
+      const svc = interpret(parent);
+      // Parent's PING guard is false -> delegates to child -> delegates to grandchild
+      svc.send('PING');
+      expect(svc.current()).toBe('pDone');
+      expect(svc.child()).toBeUndefined();
+    });
+
+    it('Only fires onUnhandledEvent when neither parent nor child handles the event', () => {
+      const unhandled = vi.fn();
+      debugHooks.onUnhandledEvent = unhandled;
+
+      const child = createMachine({
+        cOne: state(transition('CHILD_EV', 'cTwo')),
+        cTwo: final(),
+      });
+      const parent = createMachine({
+        pActive: invoke(child, transition('done', 'pDone')),
+        pDone: final(),
+      });
+
+      const svc = interpret(parent);
+      (svc.send as (ev: string) => void)('UNKNOWN_EV');
+      expect(unhandled).toHaveBeenCalledTimes(1);
+      expect(unhandled).toHaveBeenCalledWith('UNKNOWN_EV', 'cOne');
+
+      unhandled.mockClear();
+      (svc.send as (ev: string) => void)('CHILD_EV');
+      expect(unhandled).not.toHaveBeenCalled();
+      expect(svc.current()).toBe('pDone');
     });
   });
 });

@@ -257,6 +257,9 @@ bool sfsm_send(Sfsm *fsm, SfsmEventId ev, uintptr_t arg) {
       return ok;
     }
   }
+  if (fsm->child) {
+    return sfsm_send(fsm->child, ev, arg);
+  }
   return false;
 }
 
