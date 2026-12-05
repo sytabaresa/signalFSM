@@ -1,0 +1,15 @@
+# C / C99 / Wasm build artifacts
+*.o
+*.obj
+*.d
+*.a
+*.lib
+*.so
+*.dylib
+*.dll
+*.exe
+*.out
+*.wasm
+build/
+test_signalfsm
+

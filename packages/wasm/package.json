@@ -1,0 +1,28 @@
+{
+  "name": "@signal-fsm/wasm",
+  "version": "0.1.0",
+  "description": "Clang-compiled C99 WebAssembly core + full Browser expansion (unlimited subscribers, Promise/AbortController invoke, watch, CSR compiler)",
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    },
+    "./signalfsm.wasm": "./dist/signalfsm.wasm"
+  },
+  "files": ["dist"],
+  "scripts": {
+    "build:wasm": "node scripts/build-wasm.mjs",
+    "build": "node scripts/build-wasm.mjs && ../../node_modules/.bin/tsup",
+    "typecheck": "../../node_modules/.bin/tsc --noEmit"
+  },
+  "dependencies": {
+    "@signal-fsm/core": "workspace:*"
+  },
+  "license": "MIT"
+}
+

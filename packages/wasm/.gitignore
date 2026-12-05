@@ -1,0 +1,5 @@
+# Generated Wasm & TypeScript bundle outputs
+dist/
+*.wasm
+src/wasm-bytes.ts
+
