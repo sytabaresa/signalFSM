@@ -13,6 +13,13 @@ import {
   transition as signalTransition,
 } from '../src/index.js';
 import {
+  createMachine as createCoreMachine,
+  final as coreFinal,
+  interpret as interpretCore,
+  state as coreState,
+  transition as coreTransition,
+} from '../src/core.js';
+import {
   action as robotAction,
   createMachine as createRobotMachine,
   guard as robotGuard,
@@ -38,8 +45,18 @@ describe('1. Ping-pong transition throughput (no modifiers)', () => {
   });
   const robService = interpretRobot(robMachine, () => {});
 
+  const coreMachine = createCoreMachine({
+    ping: coreState(coreTransition('NEXT', 'pong')),
+    pong: coreState(coreTransition('NEXT', 'ping')),
+  });
+  const coreService = interpretCore(coreMachine);
+
   bench('signalFSM: send("NEXT")', () => {
     sigService.send('NEXT');
+  });
+
+  bench('signalFSM/core: send("NEXT")', () => {
+    coreService.send('NEXT');
   });
 
   bench('robot3: send("NEXT")', () => {
@@ -314,8 +331,21 @@ describe('9. Service instantiation + initial transition', () => {
     () => ({ value: 1 }),
   );
 
+  const coreMachine = createCoreMachine(
+    {
+      idle: coreState(coreTransition('GO', 'done')),
+      done: coreFinal(),
+    },
+    () => ({ value: 1 }),
+  );
+
   bench('signalFSM: interpret() + send("GO")', () => {
     const s = interpretSignal(sigMachine);
+    s.send('GO');
+  });
+
+  bench('signalFSM/core: interpret() + send("GO")', () => {
+    const s = interpretCore(coreMachine);
     s.send('GO');
   });
 

@@ -98,7 +98,6 @@ Uses React 18/19 `useSyncExternalStore` with `<StrictMode>` resilience and zero 
 
 ```tsx
 import { useMachine, useSelector } from 'signal-fsm/react';
-import { userMachine } from './userMachine';
 
 export function UserProfile() {
   const { current, context, matches, send, service } = useMachine(userMachine);
@@ -157,6 +156,27 @@ import 'signal-fsm/debug';
 import { enableLogging } from 'signal-fsm/debug';
 
 enableLogging();
+```
+
+---
+
+## Minimal Zero-Signal Runtime (`signal-fsm/core`)
+
+For embedded JS runtimes, callback-only usage, or when pairing with SolidJS/Preact without bundling the built-in micro-signals engine (`3,077 B` min / `1,488 B` gzip):
+
+```ts
+import { createMachine, state, final, transition, interpret } from 'signal-fsm/core';
+
+const machine = createMachine({
+  idle: state(transition('NEXT', 'done')),
+  done: final(),
+});
+
+const service = interpret(machine, (svc) => {
+  console.log('State:', svc.current());
+});
+
+service.send('NEXT');
 ```
 
 ---
