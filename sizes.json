@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-05T10:59:11.530Z",
+  "generatedAt": "2026-12-05T11:15:06.031Z",
   "package": "signal-fsm",
   "scenarios": [
     {
@@ -42,9 +42,9 @@
       "external": [
         "react"
       ],
-      "minifiedBytes": 7188,
-      "gzipBytes": 2917,
-      "brotliBytes": 2688
+      "minifiedBytes": 7728,
+      "gzipBytes": 3158,
+      "brotliBytes": 2905
     },
     {
       "name": "react-preact-signals",
@@ -54,9 +54,9 @@
         "@preact/signals-core",
         "@preact/signals-react/runtime"
       ],
-      "minifiedBytes": 4268,
-      "gzipBytes": 1913,
-      "brotliBytes": 1774
+      "minifiedBytes": 4411,
+      "gzipBytes": 1987,
+      "brotliBytes": 1854
     },
     {
       "name": "solid",
@@ -65,9 +65,9 @@
         "solid-js",
         "solid-js/store"
       ],
-      "minifiedBytes": 4334,
-      "gzipBytes": 1969,
-      "brotliBytes": 1824
+      "minifiedBytes": 4463,
+      "gzipBytes": 2043,
+      "brotliBytes": 1907
     },
     {
       "name": "solid-store",
@@ -76,9 +76,9 @@
         "solid-js",
         "solid-js/store"
       ],
-      "minifiedBytes": 4756,
-      "gzipBytes": 2126,
-      "brotliBytes": 1972
+      "minifiedBytes": 4885,
+      "gzipBytes": 2200,
+      "brotliBytes": 2051
     },
     {
       "name": "preact-signals",
@@ -86,9 +86,9 @@
       "external": [
         "@preact/signals-core"
       ],
-      "minifiedBytes": 4057,
-      "gzipBytes": 1837,
-      "brotliBytes": 1697
+      "minifiedBytes": 4200,
+      "gzipBytes": 1914,
+      "brotliBytes": 1779
     },
     {
       "name": "preact-raw",

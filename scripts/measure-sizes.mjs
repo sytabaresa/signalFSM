@@ -17,7 +17,7 @@ const scenarios = [
     description: 'Zero-signal embedded/callback-only FSM (signal-fsm/minimal)',
     external: [],
     code: `
-      import { createMachine, state, final, transition, reduce, interpret } from './src/minimal.ts';
+      import { createMachine, state, final, transition, reduce, interpret } from './packages/core/src/minimal.ts';
       const m = createMachine('idle', {
         idle: state(transition('GO', 'done', reduce((c) => ({ n: c.n + 1 })))),
         done: final(),
@@ -31,7 +31,7 @@ const scenarios = [
     description: 'Full reactive FSM with built-in micro-signals (signal-fsm)',
     external: [],
     code: `
-      import { createMachine, state, final, transition, reduce, interpret, effect } from './src/index.ts';
+      import { createMachine, state, final, transition, reduce, interpret, effect } from './packages/core/src/index.ts';
       const m = createMachine({
         idle: state(transition('GO', 'done', reduce((c) => ({ n: c.n + 1 })))),
         done: final(),
@@ -46,7 +46,7 @@ const scenarios = [
     description: 'Svelte store contract via service.subscribe (signal-fsm)',
     external: [],
     code: `
-      import { createMachine, state, final, transition, interpret } from './src/index.ts';
+      import { createMachine, state, final, transition, interpret } from './packages/core/src/index.ts';
       const m = createMachine({ idle: state(transition('GO', 'done')), done: final() });
       const s = interpret(m);
       const unsub = s.subscribe((snap) => console.log(snap.current));
@@ -60,7 +60,7 @@ const scenarios = [
     external: ['react'],
     code: `
       import { useState, useEffect } from 'react';
-      import { createMachine, state, final, transition, interpret } from './src/minimal.ts';
+      import { createMachine, state, final, transition, interpret } from './packages/core/src/minimal.ts';
       const m = createMachine('idle', { idle: state(transition('GO', 'done')), done: final() });
       export function useRawMachine() {
         const [svc] = useState(() => interpret(m, { onChange: () => setTick((t) => t + 1) }));
@@ -75,8 +75,8 @@ const scenarios = [
     description: 'React useMachine + useSelector via signal-fsm/react (react external)',
     external: ['react'],
     code: `
-      import { createMachine, state, final, transition } from './src/minimal.ts';
-      import { useMachine, useSelector } from './src/react.ts';
+      import { createMachine, state, final, transition } from './packages/core/src/minimal.ts';
+      import { useMachine, useSelector } from './packages/react/src/index.ts';
       const m = createMachine('idle', { idle: state(transition('GO', 'done')), done: final() });
       export function App() {
         const { current, send, service } = useMachine(m);
@@ -92,8 +92,8 @@ const scenarios = [
     code: `
       import { useRef, useEffect } from 'react';
       import { useSignals } from '@preact/signals-react/runtime';
-      import { createMachine, state, final, transition } from './src/minimal.ts';
-      import { interpretPreact } from './src/preact.ts';
+      import { createMachine, state, final, transition } from './packages/core/src/minimal.ts';
+      import { interpretPreact } from './packages/preact/src/index.ts';
       const m = createMachine('idle', { idle: state(transition('GO', 'done')), done: final() });
       export function App() {
         useSignals();
@@ -109,8 +109,8 @@ const scenarios = [
     description: 'SolidJS native signals via solidAdapter (solid-js external)',
     external: ['solid-js', 'solid-js/store'],
     code: `
-      import { createMachine, state, final, transition } from './src/minimal.ts';
-      import { useMachine } from './src/solid.ts';
+      import { createMachine, state, final, transition } from './packages/core/src/minimal.ts';
+      import { useMachine } from './packages/solid/src/index.ts';
       const m = createMachine('idle', { idle: state(transition('GO', 'done')), done: final() });
       export function App() {
         const { current, context, send } = useMachine(m);
@@ -123,8 +123,8 @@ const scenarios = [
     description: 'SolidJS fine-grained store context (solid-js, solid-js/store external)',
     external: ['solid-js', 'solid-js/store'],
     code: `
-      import { createMachine, state, final, transition } from './src/minimal.ts';
-      import { useStoreMachine } from './src/solid.ts';
+      import { createMachine, state, final, transition } from './packages/core/src/minimal.ts';
+      import { useStoreMachine } from './packages/solid/src/index.ts';
       const m = createMachine('idle', { idle: state(transition('GO', 'done')), done: final() }, () => ({ n: 0 }));
       export function App() {
         const { current, context, send } = useStoreMachine(m);
@@ -137,8 +137,8 @@ const scenarios = [
     description: 'Preact Signals via preactAdapter (@preact/signals-core external)',
     external: ['@preact/signals-core'],
     code: `
-      import { createMachine, state, final, transition } from './src/minimal.ts';
-      import { useMachine } from './src/preact.ts';
+      import { createMachine, state, final, transition } from './packages/core/src/minimal.ts';
+      import { useMachine } from './packages/preact/src/index.ts';
       const m = createMachine('idle', { idle: state(transition('GO', 'done')), done: final() });
       export const s = useMachine(m);
     `,
@@ -149,7 +149,7 @@ const scenarios = [
     external: ['preact/hooks'],
     code: `
       import { useState, useEffect } from 'preact/hooks';
-      import { createMachine, state, final, transition, interpret } from './src/minimal.ts';
+      import { createMachine, state, final, transition, interpret } from './packages/core/src/minimal.ts';
       const m = createMachine('idle', { idle: state(transition('GO', 'done')), done: final() });
       export function useCoreMachine() {
         const [svc] = useState(() => interpret(m, { onChange: () => setTick((t) => t + 1) }));
@@ -165,8 +165,8 @@ const scenarios = [
     external: ['@vue/reactivity'],
     code: `
       import { shallowRef, computed, effect, stop } from '@vue/reactivity';
-      import { createMachine, state, final, transition } from './src/minimal.ts';
-      import { createInterpreter } from './src/adapter.ts';
+      import { createMachine, state, final, transition } from './packages/core/src/minimal.ts';
+      import { createInterpreter } from './packages/core/src/adapter.ts';
       const interpretVue = createInterpreter({
         signal(v) { const r = shallowRef(v); return { get: () => r.value, peek: () => r.value, set: (n) => { r.value = n; } }; },
         computed(fn) { const c = computed(fn); return { get: () => c.value, peek: () => c.value }; },
@@ -183,8 +183,8 @@ const scenarios = [
     description: 'Full reactive FSM + graph validation & logging (signal-fsm + debug)',
     external: [],
     code: `
-      import './src/debug.ts';
-      import { createMachine, state, final, transition, interpret } from './src/index.ts';
+      import './packages/core/src/debug.ts';
+      import { createMachine, state, final, transition, interpret } from './packages/core/src/index.ts';
       const m = createMachine({ idle: state(transition('GO', 'done')), done: final() });
       export const s = interpret(m);
     `,

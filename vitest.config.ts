@@ -1,8 +1,21 @@
 import { defineConfig } from 'vitest/config';
 
+const r = (p: string) => new URL(p, import.meta.url).pathname;
+
 export default defineConfig({
   resolve: {
     conditions: ['browser', 'development'],
+    alias: {
+      '@signal-fsm/core/minimal': r('./packages/core/src/minimal.ts'),
+      '@signal-fsm/core/compat': r('./packages/core/src/compat.ts'),
+      '@signal-fsm/core/adapter': r('./packages/core/src/adapter.ts'),
+      '@signal-fsm/core/debug': r('./packages/core/src/debug.ts'),
+      '@signal-fsm/core': r('./packages/core/src/index.ts'),
+      '@signal-fsm/react': r('./packages/react/src/index.ts'),
+      '@signal-fsm/preact': r('./packages/preact/src/index.ts'),
+      '@signal-fsm/solid': r('./packages/solid/src/index.ts'),
+      '@signal-fsm/vue': r('./packages/vue/src/index.ts'),
+    },
   },
   test: {
     exclude: ['**/node_modules/**', '**/dist/**', 'robot/**'],

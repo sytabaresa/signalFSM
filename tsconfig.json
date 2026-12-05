@@ -1,33 +1,5 @@
 {
-  "compilerOptions": {
-    "target": "ES2015",
-    "module": "ESNext",
-    "moduleResolution": "bundler",
-    "lib": [
-      "ES2015",
-      "DOM",
-      "DOM.Iterable"
-    ],
-    "jsx": "react-jsx",
-    "strict": true,
-    "noUncheckedIndexedAccess": true,
-    "verbatimModuleSyntax": true,
-    "isolatedModules": true,
-    "skipLibCheck": true,
-    "declaration": true,
-    "declarationMap": true,
-    "noEmit": true
-  },
-  "include": [
-    "src",
-    "tests",
-    "bench",
-    "tsup.config.ts",
-    "vitest.config.ts"
-  ],
-  "exclude": [
-    "robot",
-    "dist",
-    "node_modules"
-  ]
+  "extends": "./tsconfig.base.json",
+  "include": ["src", "tests", "bench", "tsup.config.ts", "vitest.config.ts"],
+  "exclude": ["robot", "dist", "node_modules", "packages"]
 }

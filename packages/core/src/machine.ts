@@ -23,8 +23,15 @@ import type {
 
 const EMPTY: any[] = [];
 
+/** Global mutable debug hooks registry consumed by machine creation and interpreters. */
 export const debugHooks: DebugHooks = {};
 
+/**
+ * Type guard checking whether an unknown value is a compiled {@link MachineDef}.
+ * Uses the portable `_m === 1` tag rather than `Symbol.for`.
+ * @param value - Value to inspect.
+ * @returns `true` if `value` is a compiled machine definition.
+ */
 export function isMachine(value: unknown): value is MachineDef<any, any, any> {
   return (
     typeof value === 'object' &&
@@ -33,6 +40,13 @@ export function isMachine(value: unknown): value is MachineDef<any, any, any> {
   );
 }
 
+/**
+ * Find the first transition in `list` whose guard modifiers all return truthy.
+ * @param list - Candidate transitions for an event or immediate step.
+ * @param ctx - Current machine context.
+ * @param ev - Event payload (or `undefined` for immediate transitions).
+ * @returns The first matching {@link CompiledTransition}, or `undefined` if all guards fail.
+ */
 export function matchTransitions(
   list: CompiledTransition[],
   ctx: unknown,
@@ -47,6 +61,13 @@ export function matchTransitions(
   }
 }
 
+/**
+ * Execute all reducer (`k: 1`) and action (`k: 2`) modifiers on a matched transition in declaration order.
+ * @param m - Transition modifiers array.
+ * @param ctx - Current machine context.
+ * @param ev - Triggering event payload.
+ * @returns The resulting context after all reducers have run.
+ */
 export function runModifiers(m: TransitionModifier[], ctx: unknown, ev: unknown): unknown {
   for (let i = 0; i < m.length; i++) {
     if (m[i]!.k === 1) ctx = m[i]!.f(ctx, ev);
@@ -55,18 +76,40 @@ export function runModifiers(m: TransitionModifier[], ctx: unknown, ev: unknown)
   return ctx;
 }
 
+/**
+ * Create a guard modifier that blocks a transition unless `f(context, event)` returns `true`.
+ * @param f - Predicate function.
+ * @returns A compiled {@link Guard}.
+ */
 export function guard<C = any, E = any>(f: GuardFunction<C, E>): Guard<C, E> {
   return { k: 0, f };
 }
 
+/**
+ * Create a reducer modifier that transforms machine context during a transition.
+ * @param f - Pure reducer returning the next context.
+ * @returns A compiled {@link Reducer}.
+ */
 export function reduce<C = any, E = any>(f: ReduceFunction<C, E>): Reducer<C, E> {
   return { k: 1, f };
 }
 
+/**
+ * Create a side-effect action modifier executed when a transition fires.
+ * @param f - Action callback receiving `(context, event)`.
+ * @returns A compiled {@link Action}.
+ */
 export function action<C = any, E = any>(f: ActionFunction<C, E>): Action<C, E> {
   return { k: 2, f };
 }
 
+/**
+ * Define an event-driven transition from the current state to `to`.
+ * @param from - Event name that triggers this transition.
+ * @param to - Target state name.
+ * @param m - Optional guards, reducers, and actions.
+ * @returns A {@link TransitionDef}.
+ */
 export function transition<Event extends string, Target extends string = string>(
   from: Event,
   to: Target,
@@ -75,6 +118,12 @@ export function transition<Event extends string, Target extends string = string>
   return { k: 3, from, to, m };
 }
 
+/**
+ * Define an eventless (immediate) transition evaluated automatically upon entering a state.
+ * @param to - Target state name.
+ * @param m - Optional guards, reducers, and actions.
+ * @returns An {@link ImmediateDef}.
+ */
 export function immediate<Target extends string = string>(
   to: Target,
   ...m: TransitionModifier<any, any>[]
@@ -82,6 +131,12 @@ export function immediate<Target extends string = string>(
   return { k: 4, from: null, to, m };
 }
 
+/**
+ * Create a reactive watcher descriptor that dispatches `event` when `selector(context)` changes.
+ * @param selector - Signal/context selector tracked inside reactive interpreters.
+ * @param event - Event name dispatched when the selected value changes.
+ * @returns A {@link WatchDef}.
+ */
 export function watchEvent<C = any>(
   selector: (context: C) => unknown,
   event: string,
@@ -89,6 +144,13 @@ export function watchEvent<C = any>(
   return { k: 5, selector, event };
 }
 
+/**
+ * Compile a flat list of state items into a monomorphic {@link StateDef} lookup structure.
+ * @param invokeKind - `0` for plain/final state, `1` for async/function invoke, `2` for child machine invoke.
+ * @param invokeSource - Invoked function or child machine definition, if any.
+ * @param items - Transitions, immediates, and watchers belonging to the state.
+ * @returns A compiled {@link StateDef}.
+ */
 export function buildState<
   Items extends ReadonlyArray<StateItem<any, any, any, any>>,
   ChildM extends MachineDef<any, any, any> | never = never,
@@ -123,16 +185,32 @@ export function buildState<
   };
 }
 
+/**
+ * Define a standard (non-invoking) state from transitions, immediates, and watchers.
+ * @param items - State items.
+ * @returns A compiled {@link StateDef}.
+ */
 export function state<const Items extends ReadonlyArray<StateItem<any, any, any, any>>>(
   ...items: Items
 ): StateDef<ExtractItemsEvents<Items>, never> {
   return buildState(0, undefined, items);
 }
 
+/**
+ * Define a terminal final state with no outgoing transitions.
+ * @returns A final {@link StateDef}.
+ */
 export function final(): StateDef<never, never> {
   return buildState(0, undefined, []);
 }
 
+/**
+ * Define a state that invokes an async function or child-machine factory on entry.
+ * Dispatches `'done'` with `{ type: 'done', data }` on resolution or `'error'` with `{ type: 'error', error }` on rejection.
+ * @param fn - Invoked function receiving `(context, event, meta)`.
+ * @param items - Transitions, immediates, and watchers active while in this state.
+ * @returns A compiled {@link StateDef}.
+ */
 export function invokeFn<
   R extends Promise<any> | MachineDef<any, any, any> = Promise<any>,
   const Items extends ReadonlyArray<StateItem<any, any, any, any>> = [],
@@ -149,6 +227,13 @@ export function invokeFn<
   >;
 }
 
+/**
+ * Define a state that spawns and supervises a child state machine on entry.
+ * Automatically transitions on `'done'` when the child reaches a final state.
+ * @param machine - Child {@link MachineDef} to interpret.
+ * @param items - Transitions, immediates, and watchers active while in this state.
+ * @returns A compiled {@link StateDef}.
+ */
 export function invokeMachine<
   M extends MachineDef<any, any, any>,
   const Items extends ReadonlyArray<StateItem<any, any, any, any>> = [],
@@ -156,6 +241,13 @@ export function invokeMachine<
   return buildState(2, machine, items);
 }
 
+/**
+ * Create a compiled {@link MachineDef} with an explicit initial state and optional context factory.
+ * @param initial - Name of the initial state.
+ * @param states - Map of state names to {@link StateDef} definitions.
+ * @param contextFactory - Optional factory producing initial context from `(initialContext, event)`.
+ * @returns A compiled {@link MachineDef}.
+ */
 export function createMachine<
   const S extends StatesMap,
   K extends keyof S & string = keyof S & string,
@@ -173,3 +265,4 @@ export function createMachine<
     contextInit: contextFactory,
   } as MachineDef<S, C, K>;
 }
+

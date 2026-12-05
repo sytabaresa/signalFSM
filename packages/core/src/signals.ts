@@ -1,21 +1,31 @@
 /**
  * Ultra-compact, glitch-free, zero-Set micro-signal engine.
- * Return-only effect cleanups and flat arrays for C/Wasm/MicroPython portability.
+ * Uses return-only effect cleanups and flat arrays for C/Wasm/MicroPython portability.
  */
 
+/** A reactive read-only signal that tracks subscribers when invoked inside an effect or computed. */
 export interface ReadonlySignal<T> {
+  /** Read the current value and subscribe if inside a tracking scope. */
   (): T;
+  /** Read the current value without subscribing to updates. */
   peek(): T;
 }
 
+/** A reactive writable signal that reads when called with 0 arguments and writes when called with 1 argument. */
 export interface WritableSignal<T> extends ReadonlySignal<T> {
+  /** Update the signal value and notify subscribers if changed (`!Object.is`). */
   (value: T): void;
 }
 
+/** Internal subscriber node representing a computed or effect computation. */
 export interface Sub {
+  /** Dependency subscriber arrays this node is currently registered in. */
   d: Sub[][];
+  /** Queued flag (`1` when scheduled in the flush queue, `0` otherwise). */
   q: number;
+  /** Re-run / invalidate callback invoked when a dependency changes. */
   r(): void;
+  /** Effect execution callback (only present on `effect` subscribers). */
   e?: () => void;
 }
 
@@ -23,6 +33,10 @@ let active: Sub | null = null;
 let depth = 0;
 const queue: Sub[] = [];
 
+/**
+ * Detach a subscriber node from all dependency lists using O(1) swap-and-pop.
+ * @param s - Subscriber node to unlink.
+ */
 const unlink = (s: Sub) => {
   const deps = s.d;
   for (let i = 0; i < deps.length; i++) {
@@ -37,6 +51,9 @@ const unlink = (s: Sub) => {
   deps.length = 0;
 };
 
+/**
+ * Flush all queued effect executions after the outermost batch or notification completes.
+ */
 const flush = () => {
   for (let i = 0; i < queue.length; i++) {
     const s = queue[i]!;
@@ -46,6 +63,10 @@ const flush = () => {
   queue.length = 0;
 };
 
+/**
+ * Notify all direct subscribers of a signal or computed within a batching depth frame.
+ * @param subs - Array of subscribers to invalidate.
+ */
 const notify = (subs: Sub[]) => {
   depth++;
   try {
@@ -55,6 +76,10 @@ const notify = (subs: Sub[]) => {
   }
 };
 
+/**
+ * Enter a non-tracking, batched interpreter step.
+ * @returns The previous active subscriber to restore in {@link _stepExit}.
+ */
 export function _stepEnter(): Sub | null {
   depth++;
   const prev = active;
@@ -62,12 +87,25 @@ export function _stepEnter(): Sub | null {
   return prev;
 }
 
+/**
+ * Exit an interpreter step, restoring the previous subscriber and flushing queued effects if at depth 0.
+ * @param prev - Subscriber returned by {@link _stepEnter}.
+ */
 export function _stepExit(prev: Sub | null): void {
   active = prev;
   if (!--depth && queue.length) flush();
 }
 
+/**
+ * Create a reactive writable signal.
+ * @param v - Initial value of the signal.
+ * @returns A callable {@link WritableSignal} with a `.peek()` helper.
+ */
 export function signal<T>(v: T): WritableSignal<T>;
+/**
+ * Create an uninitialized reactive writable signal (`undefined` initial value).
+ * @returns A callable {@link WritableSignal} holding `T | undefined`.
+ */
 export function signal<T = undefined>(): WritableSignal<T | undefined>;
 export function signal<T>(v?: T): WritableSignal<T> {
   let subs: Sub[] | null = null;
@@ -92,6 +130,11 @@ export function signal<T>(v?: T): WritableSignal<T> {
   return fn;
 }
 
+/**
+ * Create a lazy derived signal that recomputes only when its tracked dependencies change.
+ * @param get - Pure derivation function evaluated inside a tracked scope.
+ * @returns A {@link ReadonlySignal} exposing the cached derived value.
+ */
 export function computed<T>(get: () => T): ReadonlySignal<T> {
   let v: T;
   let dirty = 1;
@@ -131,6 +174,11 @@ export function computed<T>(get: () => T): ReadonlySignal<T> {
   return fn;
 }
 
+/**
+ * Run a reactive side effect immediately and re-run it whenever tracked dependencies update.
+ * @param fn - Effect callback; may return a cleanup function run before the next execution or on dispose.
+ * @returns A disposal function that stops tracking and runs any pending cleanup.
+ */
 export function effect(fn: () => void | (() => void)): () => void {
   let off = 0;
   let clean: (() => void) | undefined;
@@ -181,6 +229,11 @@ export function effect(fn: () => void | (() => void)): () => void {
   };
 }
 
+/**
+ * Group multiple signal writes into a single flush at the end of the outermost batch.
+ * @param fn - Callback performing batched writes.
+ * @returns The value returned by `fn`.
+ */
 export function batch<T>(fn: () => T): T {
   depth++;
   try {
@@ -190,6 +243,11 @@ export function batch<T>(fn: () => T): T {
   }
 }
 
+/**
+ * Execute a callback without subscribing the current reactive scope to any signals read inside it.
+ * @param fn - Callback to execute untracked.
+ * @returns The value returned by `fn`.
+ */
 export function untrack<T>(fn: () => T): T {
   const prev = active;
   active = null;
@@ -199,3 +257,4 @@ export function untrack<T>(fn: () => T): T {
     active = prev;
   }
 }
+

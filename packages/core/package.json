@@ -1,0 +1,56 @@
+{
+  "name": "@signal-fsm/core",
+  "version": "0.1.0",
+  "description": "Zero-dependency, TypeScript-first finite state machine core powered by push-pull Signals",
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "sideEffects": [
+    "./dist/debug.js",
+    "./dist/debug.cjs",
+    "./src/debug.ts"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    },
+    "./minimal": {
+      "types": "./dist/minimal.d.ts",
+      "import": "./dist/minimal.js",
+      "require": "./dist/minimal.cjs"
+    },
+    "./compat": {
+      "types": "./dist/compat.d.ts",
+      "import": "./dist/compat.js",
+      "require": "./dist/compat.cjs"
+    },
+    "./adapter": {
+      "types": "./dist/adapter.d.ts",
+      "import": "./dist/adapter.js",
+      "require": "./dist/adapter.cjs"
+    },
+    "./debug": {
+      "types": "./dist/debug.d.ts",
+      "import": "./dist/debug.js",
+      "require": "./dist/debug.cjs"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "../../node_modules/.bin/tsup",
+    "typecheck": "../../node_modules/.bin/tsc --noEmit"
+  },
+  "keywords": [
+    "fsm",
+    "state-machine",
+    "signals",
+    "typescript"
+  ],
+  "license": "MIT"
+}

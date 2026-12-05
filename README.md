@@ -1,16 +1,46 @@
-# signalFSM (`signal-fsm`)
+# signalFSM (`signal-fsm` / `@signal-fsm/core`)
 
 An ultra-performant, zero-dependency, TypeScript-first Finite State Machine library inspired by `robot3` and built natively on a **push-pull Signals graph**.
 
-- **Zero runtime dependencies** (compact core with built-in micro-signal engine)
+- **Zero runtime dependencies** & **ES2015 ESM + CJS** builds (`Set`, `Symbol.for`, and `AbortController` excluded from core)
 - **Signals all the way down**: `service.current()` and `service.context()` are native callable signals (`s()`, `s(next)`, `s.peek()`, and Svelte `{ subscribe }`)
 - **Signals inside `guard`, `reduce`, `action`, and `watch`**: Read live signals without leaking subscriptions, mutate external/context signals atomically inside `batch()`, and declare reactive `watch()` auto-transitions
 - **Glitch-free synchronous `immediate()` chains** & **lazy `AbortSignal` / `onCleanup` cancellation** for `invoke`
-- **Multi-framework adapters**: Raw React 18/19 (`signal-fsm/react`), SolidJS (`signal-fsm/solid`), Svelte stores (`service.subscribe`), Node/Workers/Vanilla JS, or any external reactive runtime via `createInterpreter(adapter)`
+- **Modular packages + umbrella `signal-fsm`**:
+  - Core: `@signal-fsm/core` (or `signal-fsm` — with `./minimal`, `./compat`, `./adapter`, `./debug`)
+  - React 18/19: `@signal-fsm/react` (`signal-fsm/react`)
+  - SolidJS: `@signal-fsm/solid` (`signal-fsm/solid`)
+  - Preact Signals: `@signal-fsm/preact` (`signal-fsm/preact`)
+  - Vue 3 Reactivity: `@signal-fsm/vue` (`signal-fsm/vue`)
+  - Custom runtimes: `createInterpreter(adapter)` via `@signal-fsm/core/adapter` (`signal-fsm/adapter`)
 
 ---
 
-## Core & Vanilla Usage
+## Packages
+
+| Package              | Umbrella Subpath    | Purpose                                                           |
+| -------------------- | ------------------- | ----------------------------------------------------------------- |
+| `@signal-fsm/core`   | `signal-fsm`        | Core FSM, micro-signals, `compat`, `minimal`, `adapter`, `debug`  |
+| `@signal-fsm/react`  | `signal-fsm/react`  | `useMachine`, `useSelector` via `useSyncExternalStore`            |
+| `@signal-fsm/solid`  | `signal-fsm/solid`  | `solidAdapter`, `interpretSolid`, `useMachine`, `useStoreMachine` |
+| `@signal-fsm/preact` | `signal-fsm/preact` | `preactAdapter`, `interpretPreact`, `useMachine`                  |
+| `@signal-fsm/vue`    | `signal-fsm/vue`    | `vueAdapter`, `interpretVue`, `useMachine` (`@vue/reactivity`)    |
+
+---
+
+## Core & Vanilla Usage (`signal-fsm` / `@signal-fsm/core`)
+
+| Package              | Umbrella Subpath    | Purpose                                                           |
+| -------------------- | ------------------- | ----------------------------------------------------------------- |
+| `@signal-fsm/core`   | `signal-fsm`        | Core FSM, micro-signals, `compat`, `minimal`, `adapter`, `debug`  |
+| `@signal-fsm/react`  | `signal-fsm/react`  | `useMachine`, `useSelector` via `useSyncExternalStore`            |
+| `@signal-fsm/solid`  | `signal-fsm/solid`  | `solidAdapter`, `interpretSolid`, `useMachine`, `useStoreMachine` |
+| `@signal-fsm/preact` | `signal-fsm/preact` | `preactAdapter`, `interpretPreact`, `useMachine`                  |
+| `@signal-fsm/vue`    | `signal-fsm/vue`    | `vueAdapter`, `interpretVue`, `useMachine` (`@vue/reactivity`)    |
+
+---
+
+## Core & Vanilla Usage (`signal-fsm` / `@signal-fsm/core`)
 
 ```ts
 import {
@@ -92,12 +122,12 @@ stop();
 
 ---
 
-## Raw React (`signal-fsm/react`)
+## React (`@signal-fsm/react` / `signal-fsm/react`)
 
 Uses React 18/19 `useSyncExternalStore` with `<StrictMode>` resilience and zero extra signal plugins:
 
 ```tsx
-import { useMachine, useSelector } from 'signal-fsm/react';
+import { useMachine, useSelector } from '@signal-fsm/react';
 
 export function UserProfile() {
   const { current, context, matches, send, service } = useMachine(userMachine);
@@ -116,13 +146,13 @@ export function UserProfile() {
 
 ---
 
-## SolidJS (`signal-fsm/solid`)
+## SolidJS (`@signal-fsm/solid` / `signal-fsm/solid`)
 
 Powered directly by `solid-js` primitives (`createSignal`, `createMemo`, `createComputed`, `batch`, `onCleanup`) with automatic owner disposal and optional `solid-js/store` deep reactivity:
 
 ```tsx
 import { Switch, Match } from 'solid-js';
-import { useMachine, useStoreMachine } from 'signal-fsm/solid';
+import { useMachine, useStoreMachine } from '@signal-fsm/solid';
 import { userMachine } from './userMachine';
 
 export function UserProfile() {
@@ -147,9 +177,47 @@ export function UserProfile() {
 
 ---
 
-## Debug & Validation (`signal-fsm/debug`)
+## Preact Signals (`@signal-fsm/preact` / `signal-fsm/preact`)
 
-Import `'signal-fsm/debug'` for development-time machine graph validation (unknown target states, invalid initial states, missing `'error'` handlers on Promise `invoke`) and strict unhandled-event checks, or use `configureDebug` / `enableLogging`:
+```ts
+import { createMachine, state, final, transition } from '@signal-fsm/core/minimal';
+import { useMachine } from '@signal-fsm/preact';
+
+const machine = createMachine('idle', {
+  idle: state(transition('GO', 'done')),
+  done: final(),
+});
+
+const service = useMachine(machine);
+service.send('GO');
+```
+
+---
+
+## Vue 3 Reactivity (`@signal-fsm/vue` / `signal-fsm/vue`)
+
+Backed by `@vue/reactivity` (`shallowRef`, `computed`, `effect`, `stop`) with automatic `onScopeDispose` cleanup:
+
+```ts
+import { effect } from '@vue/reactivity';
+import { createMachine, state, final, transition } from '@signal-fsm/core/minimal';
+import { useMachine } from '@signal-fsm/vue';
+
+const machine = createMachine('idle', {
+  idle: state(transition('GO', 'done')),
+  done: final(),
+});
+
+const service = useMachine(machine);
+effect(() => console.log(service.current(), service.isFinal()));
+service.send('GO');
+```
+
+---
+
+## Debug & Validation (`@signal-fsm/core/debug` / `signal-fsm/debug`)
+
+Import `'@signal-fsm/core/debug'` (or `'signal-fsm/debug'`) for development-time machine graph validation (unknown target states, invalid initial states, missing `'error'` handlers on Promise `invoke`) and unhandled-event checks, or use `configureDebug` / `enableLogging`:
 
 ```ts
 import 'signal-fsm/debug';
@@ -160,20 +228,20 @@ enableLogging();
 
 ---
 
-## Minimal Zero-Signal Runtime (`signal-fsm/minimal`)
+## Minimal Zero-Signal Runtime (`@signal-fsm/core/minimal` / `signal-fsm/minimal`)
 
-For embedded JS runtimes, callback-only usage, or when pairing with SolidJS/Preact without bundling the built-in micro-signals engine (`3,077 B` min / `1,488 B` gzip):
+For embedded JS runtimes, callback-only usage, or pairing with external adapters without bundling the built-in micro-signals engine (`2,689 B` min / `1,298 B` gzip):
 
 ```ts
-import { createMachine, state, final, transition, interpret } from 'signal-fsm/minimal';
+import { createMachine, state, final, transition, interpret } from '@signal-fsm/core/minimal';
 
-const machine = createMachine({
+const machine = createMachine('idle', {
   idle: state(transition('NEXT', 'done')),
   done: final(),
 });
 
-const service = interpret(machine, (svc) => {
-  console.log('State:', svc.current());
+const service = interpret(machine, {
+  onChange: (svc) => console.log('State:', svc.current()),
 });
 
 service.send('NEXT');
@@ -183,13 +251,29 @@ service.send('NEXT');
 
 ## Custom Signal Engines (`createInterpreter`)
 
-Plug in `@preact/signals-core`, `@vue/reactivity`, Angular Signals, or TC39 `signal-polyfill` by implementing `SignalAdapter`:
+Plug in any reactive library by implementing `SignalAdapter`:
 
 ```ts
-import { createInterpreter } from 'signal-fsm/adapter';
+import { createInterpreter } from '@signal-fsm/core/adapter';
 
 const customInterpret = createInterpreter(mySignalAdapter);
 ```
+
+---
+
+## Bundle Sizes (`pnpm run size:report`)
+
+Measured with `esbuild` minification (see [sizes.json](./sizes.json)):
+
+| Scenario                            | Minified |    Gzip |  Brotli | External                     |
+| ----------------------------------- | -------: | ------: | ------: | ---------------------------- |
+| `vanilla-core-callback` (`minimal`) |  2,689 B | 1,298 B | 1,196 B | none                         |
+| `vanilla-signals` (`signal-fsm`)    |  5,187 B | 2,324 B | 2,149 B | none                         |
+| `svelte-store`                      |  5,131 B | 2,299 B | 2,120 B | none                         |
+| `vue-reactivity`                    |  3,943 B | 1,796 B | 1,664 B | `@vue/reactivity`            |
+| `preact-signals`                    |  4,200 B | 1,914 B | 1,779 B | `@preact/signals-core`       |
+| `solid`                             |  4,463 B | 2,043 B | 1,907 B | `solid-js`, `solid-js/store` |
+| `react-signals`                     |  7,728 B | 3,158 B | 2,905 B | `react`                      |
 
 ---
 
@@ -200,5 +284,5 @@ pnpm run typecheck
 pnpm test
 pnpm run build
 pnpm run bench
+pnpm run size:report
 ```
-

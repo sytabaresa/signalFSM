@@ -7,6 +7,10 @@ settings:
 importers:
 
   .:
+    dependencies:
+      '@signal-fsm/core':
+        specifier: workspace:*
+        version: link:packages/core
     devDependencies:
       '@preact/signals-core':
         specifier: '>=1.5.0'
@@ -17,6 +21,9 @@ importers:
       '@types/react-dom':
         specifier: ^19.0.0
         version: 19.3.0(@types/react@19.3.3)
+      '@vue/reactivity':
+        specifier: ^3.5.13
+        version: 3.5.47
       expect-type:
         specifier: ^1.1.0
         version: 1.4.0
@@ -41,6 +48,44 @@ importers:
       vitest:
         specifier: ^3.0.5
         version: 3.2.7(jsdom@26.1.0)
+
+  packages/core: {}
+
+  packages/preact:
+    dependencies:
+      '@preact/signals-core':
+        specifier: '>=1.5.0'
+        version: 1.14.5
+      '@signal-fsm/core':
+        specifier: workspace:*
+        version: link:../core
+
+  packages/react:
+    dependencies:
+      '@signal-fsm/core':
+        specifier: workspace:*
+        version: link:../core
+      react:
+        specifier: '>=18.0.0'
+        version: 19.3.1
+
+  packages/solid:
+    dependencies:
+      '@signal-fsm/core':
+        specifier: workspace:*
+        version: link:../core
+      solid-js:
+        specifier: '>=1.7.0'
+        version: 1.9.20
+
+  packages/vue:
+    dependencies:
+      '@signal-fsm/core':
+        specifier: workspace:*
+        version: link:../core
+      '@vue/reactivity':
+        specifier: '>=3.4.0'
+        version: 3.5.47
 
 packages:
 
@@ -591,6 +636,12 @@ packages:
 
   '@vitest/utils@3.2.7':
     resolution: {integrity: sha512-x6BDOd7dyo3PFLY3I9/HJ25X/6OurhGXk2/B9gOZNPF7XDVjeBK4k01lQE5uvDpbuheErh91qYuE1E2OEjK3Rw==}
+
+  '@vue/reactivity@3.5.47':
+    resolution: {integrity: sha512-6iuspHOyn9yenqhwELQiOeBa+JX3bpLVadwg8cwNkslqcOJZHuSUsbF7EUw92nV4ifKjZzF78EQnLThHwOnfAA==}
+
+  '@vue/shared@3.5.47':
+    resolution: {integrity: sha512-MrIBiAoWPEs9NBg2ZElTghaUMDfpVL+Zbogw31saY9vmHXShBncOAUzuYkAVASRWB3AsDhgCcn8L9LDG7Lez2Q==}
 
   acorn@8.19.0:
     resolution: {integrity: sha512-oJlA3XiRm7Cyk6qFD2Jn8ak9B7jSy0qy00ADO3+8dpT0LSjFihQYv4C02LFCSYJV3Q37xYwwRy5m+IpIiUzqWw==}
@@ -1445,6 +1496,12 @@ snapshots:
       '@vitest/pretty-format': 3.2.7
       loupe: 3.2.1
       tinyrainbow: 2.0.0
+
+  '@vue/reactivity@3.5.47':
+    dependencies:
+      '@vue/shared': 3.5.47
+
+  '@vue/shared@3.5.47': {}
 
   acorn@8.19.0: {}
 

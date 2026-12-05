@@ -1,4 +1,10 @@
-import { _stepEnter, _stepExit, effect, signal, untrack } from './signals.js';
+import {
+  _stepEnter,
+  _stepExit,
+  effect,
+  signal,
+  untrack,
+} from './signals.js';
 import {
   debugHooks,
   isMachine,
@@ -15,6 +21,9 @@ import type {
   DirectSendFunction,
 } from './types.js';
 
+/**
+ * Reactive state machine service backed by built-in micro-signals, using direct `send(type, payload?)`.
+ */
 export type SignalService<M extends MachineDef<any, any, any> = MachineDef<any, any, any>> = Omit<
   Service<M>,
   'send'
@@ -24,6 +33,13 @@ export type SignalService<M extends MachineDef<any, any, any> = MachineDef<any, 
   >;
 };
 
+/**
+ * Interpret a compiled {@link MachineDef} using the built-in micro-signal engine.
+ * Supports reactive `current()`, `context()`, `child()`, `isFinal()`, `subscribe()`, watchers, and invocations.
+ * @param machine - Compiled machine definition.
+ * @param options - Optional `{ onChange, initialContext, event }` configuration.
+ * @returns A reactive {@link SignalService}.
+ */
 export function interpret<M extends MachineDef<any, any, any>>(
   machine: M,
   options?: InterpretOptions<M>,
@@ -40,6 +56,7 @@ export function interpret<M extends MachineDef<any, any, any>>(
   );
   const context = signal<any>(initialCtx);
   const child = signal<Service<any> | undefined>(undefined);
+  /** Derived reactive check indicating whether the active state is final. */
   const isFinal = (() => !!machine.states[current()]?.final) as {
     (): boolean;
     peek(): boolean;
@@ -51,6 +68,7 @@ export function interpret<M extends MachineDef<any, any, any>>(
   let cleanups: (() => void)[] | null = null;
   let activeChild: SignalService<any> | undefined;
 
+  /** Run all state-scoped cleanups (watchers, abort controllers, child disposal) in reverse order. */
   const clear = () => {
     if (activeChild) {
       activeChild = undefined;
@@ -63,6 +81,15 @@ export function interpret<M extends MachineDef<any, any, any>>(
     }
   };
 
+  /**
+   * Enter `name`, update reactive signals, resolve immediate transitions, start watchers, and run invocations.
+   * @param name - Target state name.
+   * @param ctx - Context entering the state.
+   * @param prev - Previous context before the transition.
+   * @param ev - Event payload that caused entry.
+   * @param isInit - `1` during initial startup, `0` on subsequent transitions.
+   * @param notify - `1` to invoke `onChange` after settling, `0` to suppress.
+   */
   const enter = (
     name: string,
     ctx: unknown,
@@ -199,6 +226,11 @@ export function interpret<M extends MachineDef<any, any, any>>(
     if (notify && !disposed) onChange?.(service as unknown as Service<M>);
   };
 
+  /**
+   * Dispatch an event name and optional raw payload inside a batched, untracked interpreter step.
+   * @param type - Event name.
+   * @param payload - Optional raw event payload.
+   */
   function send(type: string, payload?: unknown): void {
     if (disposed) return;
     const activeName = current.peek();
@@ -258,3 +290,4 @@ export function interpret<M extends MachineDef<any, any, any>>(
   }
   return service;
 }
+
