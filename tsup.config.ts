@@ -3,7 +3,7 @@ import { defineConfig } from 'tsup';
 export default defineConfig({
   entry: {
     index: 'src/index.ts',
-    core: 'src/core.ts',
+    minimal: 'src/minimal.ts',
     adapter: 'src/adapter.ts',
     react: 'src/react.ts',
     solid: 'src/solid.ts',

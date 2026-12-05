@@ -10,7 +10,7 @@
 flowchart TD
   subgraph EntryPoints["Package Subpath Exports"]
     IDX["signal-fsm (src/index.ts)"]
-    CORE["signal-fsm/core (src/core.ts)"]
+    MIN["signal-fsm/minimal (src/minimal.ts)"]
     ADP["signal-fsm/adapter (src/adapter.ts)"]
     RCT["signal-fsm/react (src/react.ts)"]
     SLD["signal-fsm/solid (src/solid.ts)"]
@@ -30,7 +30,7 @@ flowchart TD
   INT --> SIG
   INT --> DSL
 
-  CORE --> DSL
+  MIN --> DSL
   ADP --> DSL
   RCT --> IDX
   RCT --> ADP
@@ -42,7 +42,7 @@ flowchart TD
 1. **Micro-Signals Engine ([src/signals.ts](file:///home/syta/Documents/repos/signalFSM/src/signals.ts))**: Provides glitch-free `signal`, `computed`, `effect`, `batch`, and `untrack`.
 2. **Declarative Machine DSL ([src/machine.ts](file:///home/syta/Documents/repos/signalFSM/src/machine.ts))**: Pure, immutable state-graph builders (`createMachine`, `state`, `final`, `transition`, `immediate`, `watch`, `guard`, `reduce`, `action`, `invoke`) that pre-index transitions into prototype-less lookup tables.
 3. **Fast-Path Interpreter ([src/interpret.ts](file:///home/syta/Documents/repos/signalFSM/src/interpret.ts))**: Binds directly to the built-in micro-signals with zero adapter indirection for maximum transition and instantiation speed.
-4. **Zero-Signal Core ([src/core.ts](file:///home/syta/Documents/repos/signalFSM/src/core.ts))**: Re-exports the DSL (`createMachine`, `state`, `final`, `transition`, `immediate`, `guard`, `reduce`, `action`, `invoke`) plus a minimal callback-only `interpret()` (`3,077 B` min / `1,488 B` gzip) with zero imports from `src/signals.ts`. Ideal for embedded JS runtimes, callback-only usage, and avoiding `signals.ts` in Solid/Preact/custom-adapter bundles.
+4. **Zero-Signal Minimal ([src/minimal.ts](file:///home/syta/Documents/repos/signalFSM/src/minimal.ts))**: Re-exports the DSL (`createMachine`, `state`, `final`, `transition`, `immediate`, `guard`, `reduce`, `action`, `invoke`) plus a minimal callback-only `interpret()` (`3,077 B` min / `1,488 B` gzip) with zero imports from `src/signals.ts`. Ideal for embedded JS runtimes, callback-only usage, and avoiding `signals.ts` in Solid/Preact/custom-adapter bundles.
 5. **Adapter & Framework Layers ([src/adapter.ts](file:///home/syta/Documents/repos/signalFSM/src/adapter.ts), [src/react.ts](file:///home/syta/Documents/repos/signalFSM/src/react.ts), [src/solid.ts](file:///home/syta/Documents/repos/signalFSM/src/solid.ts), [src/preact.ts](file:///home/syta/Documents/repos/signalFSM/src/preact.ts))**: Isolate `createInterpreter(SignalAdapter)` and framework bindings (`useSyncExternalStore` for React, native `solid-js` signals/stores for SolidJS, `@preact/signals-core` for Preact) so unused runtimes add zero bytes to the core bundle.
 6. **Opt-in Debug & Validation ([src/debug.ts](file:///home/syta/Documents/repos/signalFSM/src/debug.ts))**: Tree-shakeable hooks (`debugHooks.onCreate`, `onEnter`, `onUnhandledEvent`) that validate machine graphs and log transitions only when imported.
 
@@ -109,13 +109,13 @@ Key guarantees of this design:
 
 ## 5. Framework & External Signal Integration
 
-| Target | Entry Point | Mechanism |
-| :--- | :--- | :--- |
-| **Vanilla / Node / Workers** | `signal-fsm` | Direct micro-signals: `service.current()`, `service.context()`, `service.dispose()`. |
-| **Embedded / Callback-Only** | `signal-fsm/core` | Zero-signal DSL + callback `interpret(machine, onChange)` (`1,488 B` gzip). |
-| **Svelte Stores** | `signal-fsm` | `service.subscribe(fn)` implements the Svelte `{ subscribe }` store contract (`$service`). |
-| **Raw React 18/19** | `signal-fsm/react` | `useMachine` & `useSelector` built on `useSyncExternalStore` with cached snapshots, dynamic `machine` prop swapping, `<StrictMode>` re-mount recovery, and leaf `activeState` tracking. |
-| **SolidJS** | `signal-fsm/solid` | `solidAdapter` bridges `createSignal`, `createMemo`, `createComputed` (inside `createRoot`), `batch`, and `untrack`, plus `useStoreMachine` (`solid-js/store` + `reconcile`). |
-| **Preact Signals** | `signal-fsm/preact` | `preactAdapter` bridges `@preact/signals-core` (`signal`, `computed`, `effect`, `batch`, `untracked`). |
-| **Custom Signal Runtimes** | `signal-fsm/adapter` | `createInterpreter(SignalAdapter)` runs the exact same state-entry & transition semantics over `@vue/reactivity`, Angular Signals, `signal-polyfill`, or callback-only adapters. |
+| Target                       | Entry Point          | Mechanism                                                                                                                                                                               |
+| :--------------------------- | :------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Vanilla / Node / Workers** | `signal-fsm`         | Direct micro-signals: `service.current()`, `service.context()`, `service.dispose()`.                                                                                                    |
+| **Embedded / Callback-Only** | `signal-fsm/minimal` | Zero-signal DSL + callback `interpret(machine, onChange)` (`1,488 B` gzip).                                                                                                             |
+| **Svelte Stores**            | `signal-fsm`         | `service.subscribe(fn)` implements the Svelte `{ subscribe }` store contract (`$service`).                                                                                              |
+| **Raw React 18/19**          | `signal-fsm/react`   | `useMachine` & `useSelector` built on `useSyncExternalStore` with cached snapshots, dynamic `machine` prop swapping, `<StrictMode>` re-mount recovery, and leaf `activeState` tracking. |
+| **SolidJS**                  | `signal-fsm/solid`   | `solidAdapter` bridges `createSignal`, `createMemo`, `createComputed` (inside `createRoot`), `batch`, and `untrack`, plus `useStoreMachine` (`solid-js/store` + `reconcile`).           |
+| **Preact Signals**           | `signal-fsm/preact`  | `preactAdapter` bridges `@preact/signals-core` (`signal`, `computed`, `effect`, `batch`, `untracked`).                                                                                  |
+| **Custom Signal Runtimes**   | `signal-fsm/adapter` | `createInterpreter(SignalAdapter)` runs the exact same state-entry & transition semantics over `@vue/reactivity`, Angular Signals, `signal-polyfill`, or callback-only adapters.        |
 

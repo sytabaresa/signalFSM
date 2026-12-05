@@ -10,9 +10,9 @@ import {
   reduce,
   state,
   transition,
-} from '../../src/core.js';
+} from '../../src/minimal.js';
 
-describe('signal-fsm/core (zero-signal minimal runtime)', () => {
+describe('signal-fsm/minimal (zero-signal minimal runtime)', () => {
   it('Handles transitions, guards, reducers, actions, and onChange callbacks', () => {
     const sideEffects: number[] = [];
     const machine = createMachine(

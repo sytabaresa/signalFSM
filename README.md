@@ -160,12 +160,12 @@ enableLogging();
 
 ---
 
-## Minimal Zero-Signal Runtime (`signal-fsm/core`)
+## Minimal Zero-Signal Runtime (`signal-fsm/minimal`)
 
 For embedded JS runtimes, callback-only usage, or when pairing with SolidJS/Preact without bundling the built-in micro-signals engine (`3,077 B` min / `1,488 B` gzip):
 
 ```ts
-import { createMachine, state, final, transition, interpret } from 'signal-fsm/core';
+import { createMachine, state, final, transition, interpret } from 'signal-fsm/minimal';
 
 const machine = createMachine({
   idle: state(transition('NEXT', 'done')),
