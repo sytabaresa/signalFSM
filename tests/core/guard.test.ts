@@ -52,17 +52,17 @@ describe('Guards', () => {
         transition(
           'ping',
           'two',
-          guard((_ctx, ev: { canProceed?: boolean }) => Boolean(ev.canProceed)),
+          guard((_ctx, ev?: { canProceed?: boolean }) => Boolean(ev?.canProceed)),
         ),
       ),
       two: final(),
     });
 
     const service = interpret(machine);
-    service.send({ type: 'ping' });
+    service.send('ping');
     expect(service.current()).toBe('one');
 
-    service.send({ type: 'ping', canProceed: true });
+    service.send('ping', { canProceed: true });
     expect(service.current()).toBe('two');
   });
 

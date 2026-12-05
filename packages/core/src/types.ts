@@ -203,22 +203,11 @@ export type ChildMachineOf<M extends MachineDef<any, any, any>> = {
 
 // --- Events, Service & Options ---
 
-/** Monomorphic direct send signature taking `(eventName, rawPayload?)` without wrapper allocation. */
-export type DirectSendFunction<E extends string = string> = (
+/** Unified send signature taking `(event, payload?)` where `payload` can be any value. */
+export type SendFunction<E extends string = string> = (
   event: E,
   payload?: any,
 ) => void;
-
-/** Polymorphic event accepted by {@link SendFunction}: either an event name string or `{ type, ... }`. */
-export type SendEvent<E extends string = string> =
-  | E
-  | { readonly type: E; [key: string]: any };
-
-/** Polymorphic send function supporting `send('EV')`, `send('EV', payload)`, and `send({ type: 'EV', ... })`. */
-export type SendFunction<E extends string = string> = {
-  (event: E, payload: Record<string, any>): void;
-  (event: SendEvent<E>): void;
-};
 
 /** Reactive snapshot emitted by `service.subscribe(...)`. */
 export interface ServiceSnapshot<M extends MachineDef<any, any, any>> {
@@ -249,8 +238,8 @@ export interface Service<M extends MachineDef<any, any, any> = MachineDef<any, a
   readonly context: ReadonlySignal<ContextOf<M>>;
   readonly child: ReadonlySignal<
     [ChildMachineOf<M>] extends [never]
-      ? undefined
-      : DistributiveService<ChildMachineOf<M>> | undefined
+    ? undefined
+    : DistributiveService<ChildMachineOf<M>> | undefined
   >;
   readonly isFinal: { (): boolean; peek(): boolean };
   readonly isDisposed: boolean;

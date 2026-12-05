@@ -5,7 +5,7 @@ import {
   transition,
   watchEvent,
 } from './machine.js';
-import { interpret as baseInterpret, type SignalService } from './interpret.js';
+import { interpret as baseInterpret } from './interpret.js';
 import type {
   CompiledTransition,
   ContextFactory,
@@ -16,7 +16,6 @@ import type {
   MachineDef,
   OnChangeCallback,
   ReadonlySignal,
-  SendEvent,
   Service,
   StateDef,
   StateItem,
@@ -184,39 +183,6 @@ export function createMachine(
 }
 
 /**
- * Wrap a direct {@link SignalService} with a polymorphic `send(...)` adapter supporting
- * `send('EVENT')`, `send('EVENT', payload)`, and `send({ type: 'EVENT', ... })`.
- * @param rawSvc - Underlying {@link SignalService}.
- * @returns A polymorphic {@link Service}.
- */
-export function wrapCompatService<M extends MachineDef<any, any, any>>(
-  rawSvc: SignalService<M>,
-): Service<M> {
-  const send = ((raw: SendEvent<string>, payload?: Record<string, any>) => {
-    if (typeof raw === 'string') {
-      rawSvc.send(raw as any, payload !== undefined ? { type: raw, ...payload } : raw);
-    } else {
-      rawSvc.send(raw.type as any, raw);
-    }
-  }) as Service<M>['send'];
-
-  return {
-    machine: rawSvc.machine,
-    current: rawSvc.current,
-    context: rawSvc.context,
-    child: rawSvc.child,
-    isFinal: rawSvc.isFinal,
-    get isDisposed() {
-      return rawSvc.isDisposed;
-    },
-    matches: rawSvc.matches,
-    send,
-    subscribe: rawSvc.subscribe,
-    dispose: rawSvc.dispose,
-  };
-}
-
-/**
  * Interpret a machine with structured {@link InterpretOptions}.
  * @param machine - Compiled machine definition.
  * @param options - Optional `{ onChange, initialContext, event }`.
@@ -245,23 +211,11 @@ export function interpret<M extends MachineDef<any, any, any>>(
   maybeEv?: unknown,
 ): Service<M> {
   const isFn = typeof optsOrCb === 'function';
-  const userOnChange = isFn ? optsOrCb : optsOrCb?.onChange;
-  const initialContext = isFn ? maybeInit : optsOrCb?.initialContext;
-  const event = isFn ? maybeEv : optsOrCb?.event;
-
-  let compatSvc: Service<M>;
-  const rawSvc = baseInterpret(machine, {
-    initialContext,
-    event,
-    onChange: userOnChange
-      ? (changed) => {
-          userOnChange(changed === (rawSvc as unknown) ? compatSvc : changed);
-        }
-      : undefined,
+  return baseInterpret(machine, {
+    onChange: isFn ? optsOrCb : optsOrCb?.onChange,
+    initialContext: isFn ? maybeInit : optsOrCb?.initialContext,
+    event: isFn ? maybeEv : optsOrCb?.event,
   });
-
-  compatSvc = wrapCompatService(rawSvc);
-  return compatSvc;
 }
 
 /**

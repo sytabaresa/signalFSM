@@ -6,7 +6,6 @@ import {
   type ContextOf,
   type InterpretOptions,
   type MachineDef,
-  type SendFunction,
   type Service,
   type StateOf,
 } from '@signal-fsm/core';
@@ -32,10 +31,7 @@ export interface ReactMachineSnapshot<M extends MachineDef<any, any, any>> {
 export interface UseMachineResult<M extends MachineDef<any, any, any>>
   extends ReactMachineSnapshot<M> {
   readonly matches: (state: StateOf<M>) => boolean;
-  readonly send: SendFunction<
-    M extends MachineDef<any, any, any> ? Parameters<Service<M>['send']>[0] extends infer E ? (E extends string ? E : never) : never : never
-  > &
-    Service<M>['send'];
+  readonly send: Service<M>['send'];
   readonly service: Service<M>;
 }
 

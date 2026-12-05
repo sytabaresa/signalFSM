@@ -102,7 +102,7 @@ describe('signal-fsm/debug & logging', () => {
       'two',
       { x: 1, y: 0 },
       { x: 0, y: 0 },
-      'go',
+      undefined,
     );
   });
 

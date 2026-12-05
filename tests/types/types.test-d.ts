@@ -15,19 +15,16 @@ import {
 } from '../../src/index.js';
 
 describe('TypeScript type inference', () => {
-  it('send(event) types string and object events strictly', () => {
+  it('send(event, payload?) types event names strictly and allows any payload', () => {
     const machine = createMachine({
       one: state(transition('go-two', 'two')),
       two: state(transition('go-one', 'one')),
       three: final(),
     });
 
-    type SendParam = Parameters<Service<typeof machine>['send']>[0];
-    type StringParams = Extract<SendParam, string>;
-    expectTypeOf<StringParams>().toEqualTypeOf<'go-one' | 'go-two'>();
-
-    type ObjectParams = Extract<SendParam, { type: string }>;
-    expectTypeOf<ObjectParams['type']>().toEqualTypeOf<'go-one' | 'go-two'>();
+    type SendParams = Parameters<Service<typeof machine>['send']>;
+    expectTypeOf<SendParams[0]>().toEqualTypeOf<'go-one' | 'go-two'>();
+    expectTypeOf<SendParams[1]>().toEqualTypeOf<any>();
 
     expectTypeOf<StateOf<typeof machine>>().toEqualTypeOf<'one' | 'two' | 'three'>();
   });
@@ -40,11 +37,7 @@ describe('TypeScript type inference', () => {
     });
 
     type SendParam = Parameters<Service<typeof machine>['send']>[0];
-    type StringParams = Extract<SendParam, string>;
-    expectTypeOf<StringParams>().toEqualTypeOf<'go-one' | 'go-two' | 'go-three'>();
-
-    type ObjectParams = Extract<SendParam, { type: string }>;
-    expectTypeOf<ObjectParams['type']>().toEqualTypeOf<'go-one' | 'go-two' | 'go-three'>();
+    expectTypeOf<SendParam>().toEqualTypeOf<'go-one' | 'go-two' | 'go-three'>();
   });
 
   it('infers context and ReadonlySignal types accurately', () => {

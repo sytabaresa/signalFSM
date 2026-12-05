@@ -18,20 +18,13 @@ import type {
   MachineDef,
   Service,
   ServiceSnapshot,
-  DirectSendFunction,
 } from './types.js';
 
 /**
- * Reactive state machine service backed by built-in micro-signals, using direct `send(type, payload?)`.
+ * Reactive state machine service backed by built-in micro-signals.
  */
-export type SignalService<M extends MachineDef<any, any, any> = MachineDef<any, any, any>> = Omit<
-  Service<M>,
-  'send'
-> & {
-  readonly send: DirectSendFunction<
-    M extends MachineDef<any, any, any> ? Parameters<Service<M>['send']>[0] & string : string
-  >;
-};
+export type SignalService<M extends MachineDef<any, any, any> = MachineDef<any, any, any>> =
+  Service<M>;
 
 /**
  * Interpret a compiled {@link MachineDef} using the built-in micro-signal engine.
@@ -251,7 +244,7 @@ export function interpret<M extends MachineDef<any, any, any>>(
     }
     const activeChild = child.peek();
     if (activeChild) {
-      (activeChild.send as (type: string, payload?: unknown) => void)(type, payload);
+      activeChild.send(type, payload);
     } else if (!list) {
       debugHooks.onUnhandledEvent?.(type, activeName);
     }

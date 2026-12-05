@@ -14,7 +14,6 @@ import type {
   ServiceSnapshot,
   SignalAdapter,
   StateDef,
-  DirectSendFunction,
 } from './types.js';
 
 /**
@@ -29,15 +28,11 @@ function toReadonlySignal<T>(handle: { get(): T; peek(): T }): ReadonlySignal<T>
 }
 
 /**
- * State machine service backed by an external {@link SignalAdapter}, using direct `send(type, payload?)`.
+ * State machine service backed by an external {@link SignalAdapter}.
  */
 export type AdapterService<
   M extends MachineDef<any, any, any> = MachineDef<any, any, any>,
-> = Omit<Service<M>, 'send'> & {
-  readonly send: DirectSendFunction<
-    M extends MachineDef<any, any, any> ? Parameters<Service<M>['send']>[0] & string : string
-  >;
-};
+> = Service<M>;
 
 /**
  * Create a framework-native `interpret(machine, options)` function powered by an external {@link SignalAdapter}.
@@ -294,7 +289,7 @@ export function createInterpreter(adapter: SignalAdapter) {
       if (!handled && !disposed) {
         const activeChild = childHandle.peek();
         if (activeChild !== undefined) {
-          (activeChild.send as DirectSendFunction)(type, payload);
+          activeChild.send(type, payload);
         } else if (list === undefined) {
           debugHooks.onUnhandledEvent?.(type, active);
         }

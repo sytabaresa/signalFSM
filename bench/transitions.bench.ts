@@ -145,8 +145,8 @@ describe('3. Object event payload dispatch', () => {
   );
   const robService = interpretRobot(robMachine, () => {});
 
-  bench('signalFSM: send({ type: "ADD", amount: 5 })', () => {
-    sigService.send({ type: 'ADD', amount: 5 });
+  bench('signalFSM: send("ADD", { amount: 5 })', () => {
+    sigService.send('ADD', { amount: 5 });
   });
 
   bench('robot3: send({ type: "ADD", amount: 5 })', () => {

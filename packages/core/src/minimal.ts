@@ -10,7 +10,6 @@ import type {
   InvokeMeta,
   MachineDef,
   Service,
-  DirectSendFunction,
 } from './types.js';
 
 export {
@@ -49,7 +48,7 @@ export type {
   ContextOf,
   EventsOf,
   ChildMachineOf,
-  DirectSendFunction,
+  SendFunction,
   OnChangeCallback,
   InterpretOptions,
   Service,
@@ -62,12 +61,8 @@ export type {
  */
 export type CoreService<M extends MachineDef<any, any, any> = MachineDef<any, any, any>> = Omit<
   Service<M>,
-  'subscribe' | 'send'
-> & {
-  readonly send: DirectSendFunction<
-    M extends MachineDef<any, any, any> ? Parameters<Service<M>['send']>[0] & string : string
-  >;
-};
+  'subscribe'
+>;
 
 /**
  * Interpret a compiled machine without any signal graph or reactive subscriptions.

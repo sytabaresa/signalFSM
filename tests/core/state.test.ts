@@ -124,7 +124,7 @@ describe('States', () => {
     });
 
     const service = interpret(parent);
-    service.send({ type: 'next', count: 14 });
+    service.send('next', { count: 14 });
     expect(service.context().count).toBe(14);
     expect(service.current()).toBe('end');
   });

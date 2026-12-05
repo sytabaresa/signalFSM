@@ -564,20 +564,13 @@ export function interpretWasm<M extends MachineDef<any, any, any>>(
     (send as (e: string, p?: unknown) => void)(evName, evPayload);
   };
 
-  const send = ((raw: string | { readonly type: string; [key: string]: any }, payload?: any) => {
+  const send = ((evName: string, payload?: any) => {
     if (disposed) return;
-    const evName = typeof raw === 'string' ? raw : raw.type;
-    const evObj =
-      typeof raw === 'string'
-        ? payload !== undefined
-          ? { type: raw, ...payload }
-          : raw
-        : raw;
 
     const evId = compiled.eventIndexByName[evName];
     if (evId === undefined) {
       if (activeChild) {
-        (activeChild.send as (e: any, p?: any) => void)(raw, payload);
+        activeChild.send(evName, payload);
       } else {
         debugHooks.onUnhandledEvent?.(evName, current.peek());
       }
@@ -585,11 +578,11 @@ export function interpretWasm<M extends MachineDef<any, any, any>>(
     }
 
     batch(() => {
-      slot.payload = evObj;
+      slot.payload = payload;
       clearEntry();
       const fired = wasm.exports.wasm_fsm_send(fsmPtr, evId, 0);
       if (fired) {
-        syncAfterEnter(evObj, true);
+        syncAfterEnter(payload, true);
       }
     });
   }) as Service<M>['send'];

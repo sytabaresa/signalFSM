@@ -70,7 +70,7 @@ describe('Reduce', () => {
 
     const service = interpret(machine);
     service.send('go');
-    expect(seenEvent).toBe('go');
+    expect(seenEvent).toBeUndefined();
     expect(service.context().worked).toBe(true);
   });
 

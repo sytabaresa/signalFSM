@@ -36,7 +36,7 @@ describe('Polymorphic compat layer', () => {
     expect(svc2.context()).toEqual({ count: 10, label: 'default' });
   });
 
-  it('send supports string event, string + payload object, and { type, ... } object', () => {
+  it('send supports string event and string + any payload', () => {
     const events: unknown[] = [];
     const machine = createMachine(
       {
@@ -44,7 +44,7 @@ describe('Polymorphic compat layer', () => {
           transition(
             'GO',
             'a',
-            reduce((ctx: { last: unknown }, ev) => {
+            reduce((_ctx: { last: unknown }, ev) => {
               events.push(ev);
               return { last: ev };
             }),
@@ -57,11 +57,11 @@ describe('Polymorphic compat layer', () => {
     const svc = interpret(machine);
     svc.send('GO');
     svc.send('GO', { amount: 5 });
-    svc.send({ type: 'GO', amount: 9, extra: true });
+    svc.send('GO', 42);
 
-    expect(events[0]).toBe('GO');
-    expect(events[1]).toEqual({ type: 'GO', amount: 5 });
-    expect(events[2]).toEqual({ type: 'GO', amount: 9, extra: true });
+    expect(events[0]).toBeUndefined();
+    expect(events[1]).toEqual({ amount: 5 });
+    expect(events[2]).toBe(42);
   });
 
   it('interpret supports positional (onChange, initialContext, event) and passes wrapped compat service', () => {
