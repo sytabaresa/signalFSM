@@ -3,6 +3,7 @@ import type {
   ActionFunction,
   CompiledTransition,
   CompiledWatcher,
+  ContextFactory,
   ContextInit,
   DebugHooks,
   ExtractItemsEvents,
@@ -21,7 +22,7 @@ import type {
   WatchDef,
 } from './types.js';
 
-const MACHINE_SYM = Symbol.for('signal-fsm.machine');
+const EMPTY: any[] = [];
 
 export const debugHooks: DebugHooks = {};
 
@@ -29,8 +30,45 @@ export function isMachine(value: unknown): value is MachineDef<any, any, any> {
   return (
     typeof value === 'object' &&
     value !== null &&
-    (value as Record<symbol, unknown>)[MACHINE_SYM] === true
+    (value as { _m?: number })._m === 1
   );
+}
+
+export function matchTransitions(
+  list: CompiledTransition[],
+  ctx: unknown,
+  ev: unknown,
+): CompiledTransition | undefined {
+  outer: for (let i = 0; i < list.length; i++) {
+    const t = list[i]!;
+    for (let j = 0; j < t.m.length; j++) {
+      if (t.m[j]!.k === 0 && !t.m[j]!.f(ctx, ev)) continue outer;
+    }
+    return t;
+  }
+}
+
+export function runModifiers(m: TransitionModifier[], ctx: unknown, ev: unknown): unknown {
+  for (let i = 0; i < m.length; i++) {
+    if (m[i]!.k === 1) ctx = m[i]!.f(ctx, ev);
+    else if (m[i]!.k === 2) m[i]!.f(ctx, ev);
+  }
+  return ctx;
+}
+
+export function initContext(
+  machine: MachineDef<any, any, any>,
+  initData: unknown,
+  ev: unknown,
+): any {
+  const init = machine.contextInit;
+  if (typeof init === 'function') return (init as ContextFactory<any>)(initData, ev);
+  if (init && typeof init === 'object') {
+    return initData && typeof initData === 'object'
+      ? Object.assign({}, init, initData)
+      : Object.assign({}, init);
+  }
+  return initData ?? {};
 }
 
 export function guard<C = any, E = any>(f: GuardFunction<C, E>): Guard<C, E> {
@@ -88,8 +126,8 @@ function buildState<
   items: Items,
 ): StateDef<ExtractItemsEvents<Items>, ChildM> {
   const transitions: Record<string, CompiledTransition[]> = Object.create(null);
-  const immediates: CompiledTransition[] = [];
-  const watchers: CompiledWatcher[] = [];
+  let immediates: CompiledTransition[] | undefined;
+  let watchers: CompiledWatcher[] | undefined;
 
   for (let i = 0; i < items.length; i++) {
     const item = items[i]!;
@@ -97,17 +135,17 @@ function buildState<
       const ev = item.from!;
       (transitions[ev] ??= []).push(item);
     } else if (item.k === 4) {
-      immediates.push(item);
+      (immediates ??= []).push(item);
     } else {
-      watchers.push(item);
+      (watchers ??= []).push(item);
     }
   }
 
   return {
     final: items.length === 0 && invokeKind === 0,
     transitions,
-    immediates,
-    watchers,
+    immediates: immediates ?? EMPTY,
+    watchers: watchers ?? EMPTY,
     invokeSource,
     invokeKind,
   };
@@ -176,11 +214,10 @@ export function createMachine(
 
   debugHooks.onCreate?.(initial, states);
 
-  const machine: MachineDef<any, any, any> = {
+  return {
+    _m: 1,
     initial,
     states,
     contextInit,
-  };
-  (machine as unknown as Record<symbol, boolean>)[MACHINE_SYM] = true;
-  return machine;
+  } as MachineDef<any, any, any>;
 }

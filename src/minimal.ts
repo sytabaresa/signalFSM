@@ -1,14 +1,17 @@
-import { debugHooks, isMachine } from './machine.js';
+import {
+  debugHooks,
+  initContext,
+  isMachine,
+  matchTransitions,
+  runModifiers,
+} from './machine.js';
 import type {
-  CompiledTransition,
-  ContextFactory,
   InterpretOptions,
   InvokeMeta,
   MachineDef,
   OnChangeCallback,
   SendEvent,
   Service,
-  TransitionModifier,
 } from './types.js';
 
 export {
@@ -54,24 +57,6 @@ export type {
   DebugHooks,
 } from './types.js';
 
-const match = (list: CompiledTransition[], ctx: unknown, ev: unknown) => {
-  outer: for (let i = 0; i < list.length; i++) {
-    const t = list[i]!;
-    for (let j = 0; j < t.m.length; j++) {
-      if (t.m[j]!.k === 0 && !t.m[j]!.f(ctx, ev)) continue outer;
-    }
-    return t;
-  }
-};
-
-const run = (m: TransitionModifier[], ctx: unknown, ev: unknown) => {
-  for (let i = 0; i < m.length; i++) {
-    if (m[i]!.k === 1) ctx = m[i]!.f(ctx, ev);
-    else if (m[i]!.k === 2) m[i]!.f(ctx, ev);
-  }
-  return ctx;
-};
-
 export type CoreService<M extends MachineDef<any, any, any> = MachineDef<any, any, any>> = Omit<
   Service<M>,
   'subscribe'
@@ -99,13 +84,7 @@ export function interpret<M extends MachineDef<any, any, any>>(
   const initEv = isFn ? maybeEv : optsOrCb?.event;
 
   let cur: string = machine.initial;
-  const rawInit = machine.contextInit;
-  let ctx: any =
-    typeof rawInit === 'function'
-      ? (rawInit as ContextFactory<any>)(initData, initEv)
-      : rawInit && typeof rawInit === 'object'
-        ? Object.assign({}, rawInit, initData)
-        : (initData ?? {});
+  let ctx: any = initContext(machine, initData, initEv);
 
   let disposed = 0;
   let epoch = 0;
@@ -157,11 +136,11 @@ export function interpret<M extends MachineDef<any, any, any>>(
       const def = machine.states[name];
       if (!def) break;
 
-      const imm = def.immediates.length ? match(def.immediates, nextCtx, ev) : undefined;
+      const imm = def.immediates.length ? matchTransitions(def.immediates, nextCtx, ev) : undefined;
       if (imm) {
         if (++steps > max) throw new Error(`Infinite immediate loop at "${name}"`);
         prev = nextCtx;
-        nextCtx = run(imm.m, nextCtx, ev);
+        nextCtx = imm.m.length ? runModifiers(imm.m, nextCtx, ev) : nextCtx;
         name = imm.to;
         continue;
       }
@@ -206,11 +185,11 @@ export function interpret<M extends MachineDef<any, any, any>>(
             const data = cSvc.context();
             cSvc.dispose();
             const dEv = { type: 'done', data };
-            const dT = def.transitions['done'] && match(def.transitions['done'], nextCtx, dEv);
+            const dT = def.transitions['done'] && matchTransitions(def.transitions['done'], nextCtx, dEv);
             if (dT) {
               if (++steps > max) throw new Error(`Infinite invoke loop at "${name}"`);
               prev = nextCtx;
-              nextCtx = run(dT.m, nextCtx, dEv);
+              nextCtx = dT.m.length ? runModifiers(dT.m, nextCtx, dEv) : nextCtx;
               name = dT.to;
               ev = dEv;
               continue;
@@ -243,8 +222,8 @@ export function interpret<M extends MachineDef<any, any, any>>(
       debugHooks.onUnhandledEvent?.(name, cur);
       return;
     }
-    const t = match(list, ctx, ev);
-    if (t) enter(t.to, t.m.length ? run(t.m, ctx, ev) : ctx, ctx, ev, 0, 1);
+    const t = matchTransitions(list, ctx, ev);
+    if (t) enter(t.to, t.m.length ? runModifiers(t.m, ctx, ev) : ctx, ctx, ev, 0, 1);
   }
 
   const service: CoreService<M> = {

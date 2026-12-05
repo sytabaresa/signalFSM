@@ -9,20 +9,20 @@ This document analyzes every function in `signalFSM`, its runtime/memory/bundle 
 ### Bundle Sizes by Final Consumer Use ([sizes.json](file:///home/syta/Documents/repos/signalFSM/sizes.json))
 Measured with `pnpm run size:report` ([scripts/measure-sizes.mjs](file:///home/syta/Documents/repos/signalFSM/scripts/measure-sizes.mjs)), tree-shaken with framework peer dependencies externalized:
 
-| Consumer Scenario       | Entry Point(s)                              | Minified |    Gzip |  Brotli |
-| :---------------------- | :------------------------------------------ | -------: | ------: | ------: |
-| `vanilla-core-callback` | `signal-fsm/minimal`                        |  2,844 B | 1,420 B | 1,305 B |
-| `react-raw`             | `signal-fsm/minimal` + `react` hooks        |  2,930 B | 1,471 B | 1,356 B |
-| `preact-raw`            | `signal-fsm/minimal` + `preact/hooks`       |  2,938 B | 1,478 B | 1,363 B |
-| `svelte-store`          | `signal-fsm` (`service.subscribe`)          |  4,318 B | 2,045 B | 1,898 B |
-| `vue-reactivity`        | `signal-fsm/minimal` + `signal-fsm/adapter` |  4,581 B | 2,049 B | 1,898 B |
-| `vanilla-signals`       | `signal-fsm`                                |  4,375 B | 2,068 B | 1,920 B |
-| `preact-signals`        | `signal-fsm/minimal` + `signal-fsm/preact`  |  5,019 B | 2,197 B | 2,032 B |
-| `react-preact-signals`  | `signal-fsm/minimal` + `signal-fsm/preact`  |  4,985 B | 2,199 B | 2,037 B |
-| `solid`                 | `signal-fsm/minimal` + `signal-fsm/solid`   |  5,157 B | 2,273 B | 2,108 B |
-| `solid-store`           | `signal-fsm/minimal` + `signal-fsm/solid`   |  5,572 B | 2,423 B | 2,249 B |
-| `with-debug`            | `signal-fsm` + `signal-fsm/debug`           |  5,874 B | 2,553 B | 2,346 B |
-| `react-signals`         | `signal-fsm/minimal` + `signal-fsm/react`   |  6,994 B | 2,899 B | 2,667 B |
+| Consumer Scenario | Entry Point(s) | Minified | Gzip | Brotli |
+| :--- | :--- | ---: | ---: | ---: |
+| `vanilla-core-callback` | `signal-fsm/minimal` | 2,844 B | 1,420 B | 1,305 B |
+| `react-raw` | `signal-fsm/minimal` + `react` hooks | 2,930 B | 1,471 B | 1,356 B |
+| `preact-raw` | `signal-fsm/minimal` + `preact/hooks` | 2,938 B | 1,478 B | 1,363 B |
+| `svelte-store` | `signal-fsm` (`service.subscribe`) | 4,318 B | 2,045 B | 1,898 B |
+| `vue-reactivity` | `signal-fsm/minimal` + `signal-fsm/adapter` | 4,581 B | 2,049 B | 1,898 B |
+| `vanilla-signals` | `signal-fsm` | 4,375 B | 2,068 B | 1,920 B |
+| `preact-signals` | `signal-fsm/minimal` + `signal-fsm/preact` | 5,019 B | 2,197 B | 2,032 B |
+| `react-preact-signals` | `signal-fsm/minimal` + `signal-fsm/preact` | 4,985 B | 2,199 B | 2,037 B |
+| `solid` | `signal-fsm/minimal` + `signal-fsm/solid` | 5,157 B | 2,273 B | 2,108 B |
+| `solid-store` | `signal-fsm/minimal` + `signal-fsm/solid` | 5,572 B | 2,423 B | 2,249 B |
+| `with-debug` | `signal-fsm` + `signal-fsm/debug` | 5,874 B | 2,553 B | 2,346 B |
+| `react-signals` | `signal-fsm/minimal` + `signal-fsm/react` | 6,994 B | 2,899 B | 2,667 B |
 
 *(Standalone raw build outputs: `dist/minimal.js` = `3,077 B` min / `1,488 B` gzip; `dist/index.js` = `5,168 B` min / `2,305 B` gzip.)*
 
@@ -151,16 +151,16 @@ Measured with `pnpm run size:report` ([scripts/measure-sizes.mjs](file:///home/s
 
 ## 3. Summary of Optimization Trade-offs & Consequences
 
-| Optimization                                        | Size Impact       | Speed / RAM Impact                            | Ergonomic / Semantic Consequence                                                                                             |
-| :-------------------------------------------------- | :---------------- | :-------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------- |
-| **Deduplicate `match` & `run` into `machine.ts`**   | `0 B` per entry   | Easier maintenance                            | **None** (pure internal cleanup).                                                                                            |
-| **Inline batch/untrack in `interpret.ts` `send()`** | `+15 B` gzip      | **+35–50% `send()` speed**, `0` closures/send | **None** (100% transparent).                                                                                                 |
-| **Remove `[...subs]` spread in `notify()`**         | `-10 B` gzip      | **`0` array allocs** per signal write         | **None** (`r()` never mutates `subs`).                                                                                       |
-| **Event-only `watch(sel, 'EVENT')`**                | `-120 B` gzip     | Simpler `enter()`, inspectable graph          | Must pair `watch(sel, 'EV')` with `transition('EV', 'to')`; cannot pass inline `reduce()` inside `watch()`.                  |
-| **Return-only `effect(() => cleanupFn)`**           | `-70 B` gzip      | `0` `local[]` allocs per effect run           | Drops `effect((onCleanup) => ...)` parameter; cleanup must be returned like React `useEffect`.                               |
-| **Strict `{ context }` option in `useMachine`**     | `-90 B` gzip      | Drops `Object.keys` scan on init              | `useMachine(m, { count: 1 })` becomes `useMachine(m, { context: { count: 1 } })`; fixes `{ event }` ambiguity.               |
-| **Class-based `Service` in `minimal.ts`**           | `-80 B` gzip      | **~3× faster `interpret()`**, `-70%` RAM      | Methods (`service.send`) require `.bind` if destructured (`const { send } = service`), or `send` stays a single bound field. |
-| **Strict `< 1 KB` gzip core**                       | **`~950 B` gzip** | Minimal footprint                             | Requires splitting `watch`, `computed`, `AbortController`, and `subscribe` into subpaths.                                    |
+| Optimization | Size Impact | Speed / RAM Impact | Ergonomic / Semantic Consequence |
+| :--- | :--- | :--- | :--- |
+| **Deduplicate `match` & `run` into `machine.ts`** | `0 B` per entry | Easier maintenance | **None** (pure internal cleanup). |
+| **Inline batch/untrack in `interpret.ts` `send()`** | `+15 B` gzip | **+35–50% `send()` speed**, `0` closures/send | **None** (100% transparent). |
+| **Remove `[...subs]` spread in `notify()`** | `-10 B` gzip | **`0` array allocs** per signal write | **None** (`r()` never mutates `subs`). |
+| **Event-only `watch(sel, 'EVENT')`** | `-120 B` gzip | Simpler `enter()`, inspectable graph | Must pair `watch(sel, 'EV')` with `transition('EV', 'to')`; cannot pass inline `reduce()` inside `watch()`. |
+| **Return-only `effect(() => cleanupFn)`** | `-70 B` gzip | `0` `local[]` allocs per effect run | Drops `effect((onCleanup) => ...)` parameter; cleanup must be returned like React `useEffect`. |
+| **Strict `{ context }` option in `useMachine`** | `-90 B` gzip | Drops `Object.keys` scan on init | `useMachine(m, { count: 1 })` becomes `useMachine(m, { context: { count: 1 } })`; fixes `{ event }` ambiguity. |
+| **Class-based `Service` in `minimal.ts`** | `-80 B` gzip | **~3× faster `interpret()`**, `-70%` RAM | Methods (`service.send`) require `.bind` if destructured (`const { send } = service`), or `send` stays a single bound field. |
+| **Strict `< 1 KB` gzip core** | **`~950 B` gzip** | Minimal footprint | Requires splitting `watch`, `computed`, `AbortController`, and `subscribe` into subpaths. |
 
 ---
 
@@ -294,9 +294,9 @@ bool fsm_send(Fsm *m, EventId ev, uintptr_t arg) {
 
 ### 4.3 Target-Specific Design Guidelines
 
-| Target                                 | Recommended Representation & Constraints                                                                                                                                                                                                                                                                                                                                      |
-| :------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **C on MCUs (ESP32 / STM32 / RP2040)** | Use `const FsmDef` in Flash, fixed `Fsm` struct in SRAM (~20 B), `uint32_t` bitmask signals, and a small SPSC ring buffer (`uint8_t head, tail`) so hardware ISRs enqueue `(EventId, arg)` safely while the main loop runs `fsm_send()` + `fsm_flush()`.                                                                                                                      |
-| **WebAssembly (Wasm)**                 | Compile the C99 core above with `clang --target=wasm32 -Oz -nostdlib` (`~350 B` `.wasm` binary!). Expose linear memory offsets so JS reads `current` / `epoch` directly from a shared `Uint16Array` view without Wasm->JS call overhead, and batch events across the boundary.                                                                                                |
-| **MicroPython**                        | Avoid `dict` creation and closures in transitions! Represent events as `micropython.const(0)` integers, store transition tables in flat `tuple` or `bytes`, mutate a pre-allocated `list` / `bytearray` / class instance `ctx` in place, and bridge hardware pin/timer interrupts via `micropython.schedule(fsm_send_scheduled, ev)` to avoid heap allocation in ISR context. |
-| **TypeScript (`signalFSM` evolution)** | Keep the ergonomic functional DSL (`state`, `transition`, `guard`, `reduce`, `action`, `watch`), and keep semantics aligned with the 5 portable primitives above (preferring `watch(sel, 'EVENT')`, `epoch` tokens, and optional integer-compiled CSR tables if Wasm interoperability is added later).                                                                        |
+| Target | Recommended Representation & Constraints |
+| :--- | :--- |
+| **C on MCUs (ESP32 / STM32 / RP2040)** | Use `const FsmDef` in Flash, fixed `Fsm` struct in SRAM (~20 B), `uint32_t` bitmask signals, and a small SPSC ring buffer (`uint8_t head, tail`) so hardware ISRs enqueue `(EventId, arg)` safely while the main loop runs `fsm_send()` + `fsm_flush()`. |
+| **WebAssembly (Wasm)** | Compile the C99 core above with `clang --target=wasm32 -Oz -nostdlib` (`~350 B` `.wasm` binary!). Expose linear memory offsets so JS reads `current` / `epoch` directly from a shared `Uint16Array` view without Wasm->JS call overhead, and batch events across the boundary. |
+| **MicroPython** | Avoid `dict` creation and closures in transitions! Represent events as `micropython.const(0)` integers, store transition tables in flat `tuple` or `bytes`, mutate a pre-allocated `list` / `bytearray` / class instance `ctx` in place, and bridge hardware pin/timer interrupts via `micropython.schedule(fsm_send_scheduled, ev)` to avoid heap allocation in ISR context. |
+| **TypeScript (`signalFSM` evolution)** | Keep the ergonomic functional DSL (`state`, `transition`, `guard`, `reduce`, `action`, `watch`), and keep semantics aligned with the 5 portable primitives above (preferring `watch(sel, 'EVENT')`, `epoch` tokens, and optional integer-compiled CSR tables if Wasm interoperability is added later). |

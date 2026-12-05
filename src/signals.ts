@@ -1,5 +1,6 @@
 /**
- * Ultra-compact, glitch-free micro-signal engine (~280 B min+gzip).
+ * Ultra-compact, glitch-free, zero-Set micro-signal engine.
+ * Uses flat arrays + queued flags for C/Wasm/MicroPython portability.
  */
 
 export interface ReadonlySignal<T> {
@@ -11,51 +12,79 @@ export interface WritableSignal<T> extends ReadonlySignal<T> {
   (value: T): void;
 }
 
-interface Sub {
-  d: Set<Set<Sub>>;
+export interface Sub {
+  d: Sub[][];
+  q: number;
   r(): void;
+  e?: () => void;
 }
 
 let active: Sub | null = null;
 let depth = 0;
-const queue = new Set<() => void>();
+const queue: Sub[] = [];
 
 const unlink = (s: Sub) => {
-  for (const dep of s.d) dep.delete(s);
-  s.d.clear();
+  const deps = s.d;
+  for (let i = 0; i < deps.length; i++) {
+    const arr = deps[i]!;
+    const idx = arr.indexOf(s);
+    if (idx !== -1) {
+      const last = arr.length - 1;
+      if (idx !== last) arr[idx] = arr[last]!;
+      arr.pop();
+    }
+  }
+  deps.length = 0;
 };
 
 const flush = () => {
-  for (const fn of queue) {
-    queue.delete(fn);
-    fn();
+  for (let i = 0; i < queue.length; i++) {
+    const s = queue[i]!;
+    s.q = 0;
+    s.e!();
+  }
+  queue.length = 0;
+};
+
+const notify = (subs: Sub[]) => {
+  depth++;
+  try {
+    for (let i = 0; i < subs.length; i++) subs[i]!.r();
+  } finally {
+    if (!--depth && queue.length) flush();
   }
 };
 
-const notify = (subs: Set<Sub>) => {
+export function _stepEnter(): Sub | null {
   depth++;
-  try {
-    for (const s of [...subs]) s.r();
-  } finally {
-    if (!--depth && queue.size) flush();
-  }
-};
+  const prev = active;
+  active = null;
+  return prev;
+}
+
+export function _stepExit(prev: Sub | null): void {
+  active = prev;
+  if (!--depth && queue.length) flush();
+}
 
 export function signal<T>(v: T): WritableSignal<T>;
 export function signal<T = undefined>(): WritableSignal<T | undefined>;
 export function signal<T>(v?: T): WritableSignal<T> {
-  const subs = new Set<Sub>();
+  let subs: Sub[] | null = null;
   const fn = ((...a: [T] | []) => {
     if (a.length) {
       if (!Object.is(v, a[0])) {
         v = a[0] as T;
-        if (subs.size) notify(subs);
+        if (subs !== null && subs.length) notify(subs);
       }
       return;
     }
     if (active) {
-      subs.add(active);
-      active.d.add(subs);
+      subs ??= [];
+      if (!subs.includes(active)) {
+        subs.push(active);
+        active.d.push(subs);
+      }
     }
     return v;
   }) as WritableSignal<T>;
@@ -66,20 +95,24 @@ export function signal<T>(v?: T): WritableSignal<T> {
 export function computed<T>(get: () => T): ReadonlySignal<T> {
   let v: T;
   let dirty = 1;
-  const subs = new Set<Sub>();
+  let subs: Sub[] | null = null;
   const sub: Sub = {
-    d: new Set(),
+    d: [],
+    q: 0,
     r() {
       if (!dirty) {
         dirty = 1;
-        if (subs.size) notify(subs);
+        if (subs !== null && subs.length) notify(subs);
       }
     },
   };
   const fn = (() => {
     if (active) {
-      subs.add(active);
-      active.d.add(subs);
+      subs ??= [];
+      if (!subs.includes(active)) {
+        subs.push(active);
+        active.d.push(subs);
+      }
     }
     if (dirty) {
       unlink(sub);
@@ -107,7 +140,7 @@ export function effect(
     if (clean) {
       const c = clean;
       clean = null;
-      for (let i = c.length; i--;) c[i]!();
+      for (let i = c.length; i--; ) c[i]!();
     }
   };
   const exec = () => {
@@ -116,27 +149,36 @@ export function effect(
     cleanup();
     const prev = active;
     active = sub;
-    const local: (() => void)[] = [];
+    let local: (() => void)[] | null = null;
     try {
-      const ret = fn((cb) => local.push(cb));
-      if (typeof ret === 'function') local.push(ret);
+      const ret = fn((cb) => {
+        (local ??= []).push(cb);
+      });
+      if (typeof ret === 'function') (local ??= []).push(ret);
     } finally {
       active = prev;
-      if (off) for (let i = local.length; i--;) local[i]!();
-      else if (local.length) clean = local;
+      if (local) {
+        if (off) for (let i = local.length; i--; ) local[i]!();
+        else clean = local;
+      }
     }
   };
   const sub: Sub = {
-    d: new Set(),
+    d: [],
+    q: 0,
+    e: exec,
     r() {
-      if (!off) queue.add(exec);
+      if (!off && !sub.q) {
+        sub.q = 1;
+        queue.push(sub);
+      }
     },
   };
   exec();
   return () => {
     if (!off) {
       off = 1;
-      queue.delete(exec);
+      sub.q = 0;
       unlink(sub);
       cleanup();
     }
@@ -148,7 +190,7 @@ export function batch<T>(fn: () => T): T {
   try {
     return fn();
   } finally {
-    if (!--depth && queue.size) flush();
+    if (!--depth && queue.length) flush();
   }
 }
 

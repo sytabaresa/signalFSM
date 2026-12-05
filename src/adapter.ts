@@ -1,7 +1,11 @@
-import { debugHooks, isMachine } from './machine.js';
+import {
+  debugHooks,
+  initContext,
+  isMachine,
+  matchTransitions,
+  runModifiers,
+} from './machine.js';
 import type {
-  CompiledTransition,
-  ContextFactory,
   InterpretOptions,
   InvokeMeta,
   MachineDef,
@@ -12,7 +16,6 @@ import type {
   ServiceSnapshot,
   SignalAdapter,
   StateDef,
-  TransitionModifier,
 } from './types.js';
 
 function toReadonlySignal<T>(handle: { get(): T; peek(): T }): ReadonlySignal<T> {
@@ -45,47 +48,6 @@ export function resolveInterpretOptions<M extends MachineDef<any, any, any>>(
     }
   }
   return { initialContext: optionsOrInitialContext as Partial<M['_context']> };
-}
-
-function guardsPass(m: TransitionModifier[], ctx: unknown, ev: unknown): boolean {
-  for (let i = 0; i < m.length; i++) {
-    const mod = m[i]!;
-    if (mod.k === 0 && !mod.f(ctx, ev)) return false;
-  }
-  return true;
-}
-
-function runSteps(m: TransitionModifier[], ctx: unknown, ev: unknown): unknown {
-  let acc = ctx;
-  for (let i = 0; i < m.length; i++) {
-    const mod = m[i]!;
-    if (mod.k === 1) acc = mod.f(acc, ev);
-    else if (mod.k === 2) mod.f(acc, ev);
-  }
-  return acc;
-}
-
-function findTransition(
-  list: CompiledTransition[],
-  ctx: unknown,
-  ev: unknown,
-): CompiledTransition | undefined {
-  for (let i = 0; i < list.length; i++) {
-    const t = list[i]!;
-    if (t.m.length === 0 || guardsPass(t.m, ctx, ev)) return t;
-  }
-  return undefined;
-}
-
-function initCtx(machine: MachineDef<any, any, any>, initial: unknown, ev: unknown): any {
-  const init = machine.contextInit;
-  if (typeof init === 'function') return (init as ContextFactory<any>)(initial, ev);
-  if (init !== undefined && init !== null && typeof init === 'object') {
-    return initial !== undefined && initial !== null && typeof initial === 'object'
-      ? { ...(init as object), ...(initial as object) }
-      : { ...(init as object) };
-  }
-  return initial !== undefined ? initial : {};
 }
 
 export interface InterpreterFn {
@@ -123,7 +85,7 @@ export function createInterpreter(adapter: SignalAdapter): InterpreterFn {
     }
 
     const currentHandle = adapter.signal<string>(machine.initial);
-    const initialCtx = adapter.untrack(() => initCtx(machine, initialContext, initialEvent));
+    const initialCtx = adapter.untrack(() => initContext(machine, initialContext, initialEvent));
     const contextHandle = adapter.signal<any>(initialCtx);
     const childHandle = adapter.signal<Service<any> | undefined>(undefined);
     const isFinalHandle = adapter.computed<boolean>(
@@ -191,7 +153,7 @@ export function createInterpreter(adapter: SignalAdapter): InterpreterFn {
         if (def === undefined) break;
 
         if (def.immediates.length > 0) {
-          const imm = findTransition(def.immediates, ctx, eventArg);
+          const imm = matchTransitions(def.immediates, ctx, eventArg);
           if (imm !== undefined) {
             if (++steps > maxSteps) {
               throw new Error(
@@ -199,7 +161,7 @@ export function createInterpreter(adapter: SignalAdapter): InterpreterFn {
               );
             }
             prev = ctx;
-            ctx = imm.m.length > 0 ? runSteps(imm.m, ctx, eventArg) : ctx;
+            ctx = imm.m.length > 0 ? runModifiers(imm.m, ctx, eventArg) : ctx;
             name = imm.to;
             continue;
           }
@@ -220,9 +182,10 @@ export function createInterpreter(adapter: SignalAdapter): InterpreterFn {
                     adapter.untrack(() => {
                       if (disposed || epoch !== myEpoch) return;
                       const curCtx = contextHandle.peek();
-                      if (t.m.length === 0 || guardsPass(t.m, curCtx, watchEv)) {
-                        const next = t.m.length > 0 ? runSteps(t.m, curCtx, watchEv) : curCtx;
-                        enter(t.to, next, curCtx, watchEv, false, true);
+                      const hit = matchTransitions([t], curCtx, watchEv);
+                      if (hit !== undefined) {
+                        const next = hit.m.length > 0 ? runModifiers(hit.m, curCtx, watchEv) : curCtx;
+                        enter(hit.to, next, curCtx, watchEv, false, true);
                       }
                     }),
                   );
@@ -291,13 +254,13 @@ export function createInterpreter(adapter: SignalAdapter): InterpreterFn {
               childSvc.dispose();
               const doneEv = { type: 'done', data };
               const doneList = def.transitions['done'];
-              const doneT = doneList && findTransition(doneList, ctx, doneEv);
+              const doneT = doneList && matchTransitions(doneList, ctx, doneEv);
               if (doneT !== undefined) {
                 if (++steps > maxSteps) {
                   throw new Error(`Infinite immediate/invoke loop detected at state "${name}".`);
                 }
                 prev = ctx;
-                ctx = doneT.m.length > 0 ? runSteps(doneT.m, ctx, doneEv) : ctx;
+                ctx = doneT.m.length > 0 ? runModifiers(doneT.m, ctx, doneEv) : ctx;
                 name = doneT.to;
                 eventArg = doneEv;
                 continue;
@@ -349,9 +312,9 @@ export function createInterpreter(adapter: SignalAdapter): InterpreterFn {
         adapter.untrack(() => {
           if (disposed) return;
           const ctx = contextHandle.peek();
-          const t = findTransition(list, ctx, eventArg);
+          const t = matchTransitions(list, ctx, eventArg);
           if (t !== undefined) {
-            const next = t.m.length > 0 ? runSteps(t.m, ctx, eventArg) : ctx;
+            const next = t.m.length > 0 ? runModifiers(t.m, ctx, eventArg) : ctx;
             enter(t.to, next, ctx, eventArg, false, true);
           }
         });
