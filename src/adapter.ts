@@ -3,10 +3,8 @@ import {
   initContext,
   isMachine,
   matchTransitions,
-  resolveInterpretOptions,
   runModifiers,
 } from './machine.js';
-export { resolveInterpretOptions };
 import type {
   InterpretOptions,
   InvokeMeta,

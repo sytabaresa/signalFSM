@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-05T10:15:45.588Z",
+  "generatedAt": "2026-12-05T10:19:06.481Z",
   "package": "signal-fsm",
   "scenarios": [
     {
@@ -7,24 +7,24 @@
       "description": "Zero-signal embedded/callback-only FSM (signal-fsm/minimal)",
       "external": [],
       "minifiedBytes": 2975,
-      "gzipBytes": 1427,
-      "brotliBytes": 1320
+      "gzipBytes": 1426,
+      "brotliBytes": 1322
     },
     {
       "name": "vanilla-signals",
       "description": "Full reactive FSM with built-in micro-signals (signal-fsm)",
       "external": [],
       "minifiedBytes": 4827,
-      "gzipBytes": 2218,
-      "brotliBytes": 2056
+      "gzipBytes": 2216,
+      "brotliBytes": 2046
     },
     {
       "name": "svelte-store",
       "description": "Svelte store contract via service.subscribe (signal-fsm)",
       "external": [],
       "minifiedBytes": 4771,
-      "gzipBytes": 2192,
-      "brotliBytes": 2022
+      "gzipBytes": 2191,
+      "brotliBytes": 2027
     },
     {
       "name": "react-raw",
@@ -34,7 +34,7 @@
       ],
       "minifiedBytes": 3061,
       "gzipBytes": 1480,
-      "brotliBytes": 1370
+      "brotliBytes": 1367
     },
     {
       "name": "react-signals",
@@ -42,9 +42,9 @@
       "external": [
         "react"
       ],
-      "minifiedBytes": 7542,
-      "gzipBytes": 3081,
-      "brotliBytes": 2844
+      "minifiedBytes": 7297,
+      "gzipBytes": 3004,
+      "brotliBytes": 2764
     },
     {
       "name": "react-preact-signals",
@@ -55,7 +55,7 @@
         "@preact/signals-react/runtime"
       ],
       "minifiedBytes": 4941,
-      "gzipBytes": 2181,
+      "gzipBytes": 2180,
       "brotliBytes": 2018
     },
     {
@@ -65,9 +65,9 @@
         "solid-js",
         "solid-js/store"
       ],
-      "minifiedBytes": 5115,
-      "gzipBytes": 2256,
-      "brotliBytes": 2092
+      "minifiedBytes": 4868,
+      "gzipBytes": 2177,
+      "brotliBytes": 2024
     },
     {
       "name": "solid-store",
@@ -76,9 +76,9 @@
         "solid-js",
         "solid-js/store"
       ],
-      "minifiedBytes": 5528,
-      "gzipBytes": 2411,
-      "brotliBytes": 2250
+      "minifiedBytes": 5283,
+      "gzipBytes": 2331,
+      "brotliBytes": 2165
     },
     {
       "name": "preact-signals",
@@ -86,9 +86,9 @@
       "external": [
         "@preact/signals-core"
       ],
-      "minifiedBytes": 4976,
-      "gzipBytes": 2181,
-      "brotliBytes": 2020
+      "minifiedBytes": 4730,
+      "gzipBytes": 2104,
+      "brotliBytes": 1948
     },
     {
       "name": "preact-raw",
@@ -97,8 +97,8 @@
         "preact/hooks"
       ],
       "minifiedBytes": 3069,
-      "gzipBytes": 1486,
-      "brotliBytes": 1374
+      "gzipBytes": 1487,
+      "brotliBytes": 1375
     },
     {
       "name": "vue-reactivity",
@@ -107,7 +107,7 @@
         "@vue/reactivity"
       ],
       "minifiedBytes": 4537,
-      "gzipBytes": 2033,
+      "gzipBytes": 2031,
       "brotliBytes": 1884
     },
     {
@@ -116,7 +116,7 @@
       "external": [],
       "minifiedBytes": 6328,
       "gzipBytes": 2701,
-      "brotliBytes": 2497
+      "brotliBytes": 2496
     }
   ]
 }

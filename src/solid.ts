@@ -9,7 +9,7 @@ import {
   untrack,
 } from 'solid-js';
 import { createStore, reconcile, type Store } from 'solid-js/store';
-import { createInterpreter, resolveInterpretOptions } from './adapter.js';
+import { createInterpreter } from './adapter.js';
 import type {
   ContextOf,
   InterpretOptions,
@@ -86,12 +86,9 @@ export function interpretSolid<M extends MachineDef<any, any, any>>(
 
 export function useMachine<M extends MachineDef<any, any, any>>(
   machine: M,
-  optionsOrInitialContext?:
-    | InterpretOptions<M>
-    | Partial<ContextOf<M>>
-    | Record<string, any>,
+  options?: InterpretOptions<M>,
 ): Service<M> {
-  return interpretSolid(machine, resolveInterpretOptions(optionsOrInitialContext));
+  return interpretSolid(machine, options);
 }
 
 export interface StoreMachineService<M extends MachineDef<any, any, any>> {
@@ -108,12 +105,9 @@ export interface StoreMachineService<M extends MachineDef<any, any, any>> {
 
 export function useStoreMachine<M extends MachineDef<any, any, any>>(
   machine: M,
-  optionsOrInitialContext?:
-    | InterpretOptions<M>
-    | Partial<ContextOf<M>>
-    | Record<string, any>,
+  options?: InterpretOptions<M>,
 ): StoreMachineService<M> {
-  const service = useMachine(machine, optionsOrInitialContext);
+  const service = useMachine(machine, options);
   const initialCtx = untrack(() => service.context.peek());
   const cloned =
     initialCtx !== null && typeof initialCtx === 'object' && !Array.isArray(initialCtx)

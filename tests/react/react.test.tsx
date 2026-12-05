@@ -72,7 +72,7 @@ describe('signal-fsm/react', () => {
     );
 
     function App() {
-      const { context } = useMachine(machine, { test: 42 });
+      const { context } = useMachine(machine, { initialContext: { test: 42 } });
       return <span>Context: {JSON.stringify(context)}</span>;
     }
 

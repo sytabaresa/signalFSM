@@ -5,7 +5,7 @@ import {
   signal,
   untracked,
 } from '@preact/signals-core';
-import { createInterpreter, resolveInterpretOptions } from './adapter.js';
+import { createInterpreter } from './adapter.js';
 import type {
   ContextOf,
   InterpretOptions,
@@ -81,11 +81,8 @@ export function interpretPreact<M extends MachineDef<any, any, any>>(
 
 export function useMachine<M extends MachineDef<any, any, any>>(
   machine: M,
-  optionsOrInitialContext?:
-    | InterpretOptions<M>
-    | Partial<ContextOf<M>>
-    | Record<string, any>,
+  options?: InterpretOptions<M>,
 ): Service<M> {
-  return interpretPreact(machine, resolveInterpretOptions(optionsOrInitialContext));
+  return interpretPreact(machine, options);
 }
 

@@ -73,32 +73,6 @@ export function initContext(
   return initData ?? {};
 }
 
-export function resolveInterpretOptions<M extends MachineDef<any, any, any>>(
-  optionsOrInitialContext?:
-    | InterpretOptions<M>
-    | Partial<M['_context']>
-    | Record<string, any>,
-): InterpretOptions<M> | undefined {
-  if (optionsOrInitialContext === undefined || optionsOrInitialContext === null) {
-    return undefined;
-  }
-  if (typeof optionsOrInitialContext === 'object') {
-    const keys = Object.keys(optionsOrInitialContext);
-    if (keys.length > 0) {
-      let allKnown = true;
-      for (let i = 0; i < keys.length; i++) {
-        const k = keys[i]!;
-        if (k !== 'onChange' && k !== 'initialContext' && k !== 'event') {
-          allKnown = false;
-          break;
-        }
-      }
-      if (allKnown) return optionsOrInitialContext as InterpretOptions<M>;
-    }
-  }
-  return { initialContext: optionsOrInitialContext as Partial<M['_context']> };
-}
-
 export function guard<C = any, E = any>(f: GuardFunction<C, E>): Guard<C, E> {
   return { k: 0, f };
 }

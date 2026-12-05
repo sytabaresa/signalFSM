@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 import { effect, untrack } from './signals.js';
 import { interpret } from './interpret.js';
-import { resolveInterpretOptions } from './machine.js';
 import type {
   ContextOf,
   InterpretOptions,
@@ -103,10 +102,7 @@ function isSameSnapshot<M extends MachineDef<any, any, any>>(
 
 export function useMachine<M extends MachineDef<any, any, any>>(
   machine: M,
-  optionsOrInitialContext?:
-    | InterpretOptions<M>
-    | Partial<ContextOf<M>>
-    | Record<string, any>,
+  options?: InterpretOptions<M>,
 ): {
   readonly current: StateOf<M>;
   readonly context: ContextOf<M>;
@@ -117,8 +113,8 @@ export function useMachine<M extends MachineDef<any, any, any>>(
   readonly send: Service<M>['send'];
   readonly service: Service<M>;
 } {
-  const initialRef = useRef(optionsOrInitialContext);
-  initialRef.current = optionsOrInitialContext;
+  const initialRef = useRef(options);
+  initialRef.current = options;
 
   const machineRef = useRef<M>(machine);
   const serviceRef = useRef<Service<M> | null>(null);
@@ -127,7 +123,7 @@ export function useMachine<M extends MachineDef<any, any, any>>(
   const stopSubRef = useRef<(() => void) | null>(null);
 
   const startService = (targetMachine: M): Service<M> => {
-    const svc = interpret(targetMachine, resolveInterpretOptions(initialRef.current));
+    const svc = interpret(targetMachine, initialRef.current);
     machineRef.current = targetMachine;
     serviceRef.current = svc;
     snapshotRef.current = createSnapshot(svc);
