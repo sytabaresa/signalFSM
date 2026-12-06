@@ -38,7 +38,6 @@ export type AdapterService<
 
 /**
  * Create a framework-native `interpret(machine, options)` function powered by an external {@link SignalAdapter}.
- * Used by `@signal-fsm/solid`, `@signal-fsm/preact`, and `@signal-fsm/vue`.
  * @param adapter - Reactive engine bindings (`signal`, `computed`, `effect`, `batch`, `untrack`).
  * @returns An `interpretAdapter` function producing {@link AdapterService} instances.
  */

@@ -7,10 +7,8 @@ import {
 } from '@preact/signals-core';
 import { createInterpreter, type AdapterService } from '@signal-fsm/core/adapter';
 import type {
-  ContextOf,
   InterpretOptions,
   MachineDef,
-  OnChangeCallback,
   SignalAdapter,
 } from '@signal-fsm/core';
 
@@ -51,32 +49,8 @@ const baseInterpretPreact = createInterpreter(preactAdapter);
 export function interpretPreact<M extends MachineDef<any, any, any>>(
   machine: M,
   options?: InterpretOptions<M>,
-): AdapterService<M>;
-/**
- * Interpret a compiled {@link MachineDef} using positional callback arguments.
- * @param machine - Compiled state machine definition.
- * @param onChange - Optional callback invoked on state transitions.
- * @param initialContext - Optional initial context override.
- * @param event - Optional initial event passed to the context factory.
- * @returns A Preact-reactive {@link AdapterService}.
- */
-export function interpretPreact<M extends MachineDef<any, any, any>>(
-  machine: M,
-  onChange?: OnChangeCallback<M>,
-  initialContext?: Partial<ContextOf<M>> | Record<string, any>,
-  event?: unknown,
-): AdapterService<M>;
-export function interpretPreact<M extends MachineDef<any, any, any>>(
-  machine: M,
-  optionsOrOnChange?: InterpretOptions<M> | OnChangeCallback<M>,
-  initialContext?: Partial<ContextOf<M>> | Record<string, any>,
-  event?: unknown,
 ): AdapterService<M> {
-  const opts =
-    typeof optionsOrOnChange === 'function'
-      ? { onChange: optionsOrOnChange, initialContext, event }
-      : optionsOrOnChange;
-  return baseInterpretPreact(machine, opts);
+  return baseInterpretPreact(machine, options);
 }
 
 /**

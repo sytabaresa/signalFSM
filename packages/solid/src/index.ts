@@ -67,32 +67,8 @@ const baseInterpretSolid = createInterpreter(solidAdapter);
 export function interpretSolid<M extends MachineDef<any, any, any>>(
   machine: M,
   options?: InterpretOptions<M>,
-): AdapterService<M>;
-/**
- * Interpret a compiled {@link MachineDef} using positional callback arguments.
- * @param machine - Compiled state machine definition.
- * @param onChange - Optional callback invoked on state transitions.
- * @param initialContext - Optional initial context override.
- * @param event - Optional initial event passed to the context factory.
- * @returns A Solid-reactive {@link AdapterService}.
- */
-export function interpretSolid<M extends MachineDef<any, any, any>>(
-  machine: M,
-  onChange?: OnChangeCallback<M>,
-  initialContext?: Partial<ContextOf<M>> | Record<string, any>,
-  event?: unknown,
-): AdapterService<M>;
-export function interpretSolid<M extends MachineDef<any, any, any>>(
-  machine: M,
-  optionsOrOnChange?: InterpretOptions<M> | OnChangeCallback<M>,
-  initialContext?: Partial<ContextOf<M>> | Record<string, any>,
-  event?: unknown,
 ): AdapterService<M> {
-  const opts =
-    typeof optionsOrOnChange === 'function'
-      ? { onChange: optionsOrOnChange, initialContext, event }
-      : optionsOrOnChange;
-  const service = baseInterpretSolid(machine, opts);
+  const service = baseInterpretSolid(machine, options);
   if (getOwner() !== null) {
     onCleanup(() => service.dispose());
   }
