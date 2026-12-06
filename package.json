@@ -63,7 +63,7 @@
     "README.md"
   ],
   "scripts": {
-    "build": "pnpm --filter \"./packages/*\" build && tsup",
+    "build": "pnpm --filter \"./packages/*\" build",
     "typecheck": "pnpm --filter \"./packages/*\" typecheck && tsc --noEmit",
     "test": "vitest run",
     "test:c": "make -C tests/c test",
