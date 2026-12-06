@@ -1,4 +1,5 @@
 import {
+  NO_OUTPUT,
   batch,
   debugHooks,
   effect,
@@ -9,6 +10,7 @@ import {
   type InterpretOptions,
   type InvokeMeta,
   type MachineDef,
+  type OutputOf,
   type Service,
   type ServiceSnapshot,
   type TransitionModifier,
@@ -414,6 +416,7 @@ export function interpretWasm<M extends MachineDef<any, any, any>>(
 
   const current = signal<string>(machine.initial);
   const context = signal<any>(initialCtx);
+  const outputs = signal<readonly any[]>(NO_OUTPUT);
   const child = signal<Service<any> | undefined>(undefined);
   const isFinal = (() => !!machine.states[current()]?.final) as Service<M>['isFinal'];
   isFinal.peek = () => !!machine.states[current.peek()]?.final;
@@ -468,7 +471,10 @@ export function interpretWasm<M extends MachineDef<any, any, any>>(
       const stop = effect(() => {
         const val = w.selector(context.peek());
         if (val && !disposed && wasm.exports.wasm_fsm_epoch(fsmPtr) === myEpoch) {
-          (send as (e: string, p?: unknown) => void)(w.event, { type: w.event, value: val });
+          (send as unknown as (e: string, p?: unknown) => unknown)(w.event, {
+            type: w.event,
+            value: val,
+          });
         }
       });
       if (disposed || wasm.exports.wasm_fsm_epoch(fsmPtr) !== myEpoch) {
@@ -561,36 +567,39 @@ export function interpretWasm<M extends MachineDef<any, any, any>>(
 
   const resolveEpoch = (expectedEpoch: number, evName: string, evPayload: unknown) => {
     if (disposed || wasm.exports.wasm_fsm_epoch(fsmPtr) !== expectedEpoch) return;
-    (send as (e: string, p?: unknown) => void)(evName, evPayload);
+    (send as unknown as (e: string, p?: unknown) => unknown)(evName, evPayload);
   };
 
-  const send = ((evName: string, payload?: any) => {
-    if (disposed) return;
+  const send = ((evName: string, payload?: any): readonly OutputOf<M>[] | null => {
+    if (disposed) return null;
 
     const evId = compiled.eventIndexByName[evName];
     if (evId === undefined) {
       if (activeChild) {
-        activeChild.send(evName, payload);
+        return activeChild.send(evName, payload);
       } else {
         debugHooks.onUnhandledEvent?.(evName, current.peek());
       }
-      return;
+      return null;
     }
 
+    let fired = 0;
     batch(() => {
       slot.payload = payload;
       clearEntry();
-      const fired = wasm.exports.wasm_fsm_send(fsmPtr, evId, 0);
+      fired = wasm.exports.wasm_fsm_send(fsmPtr, evId, 0);
       if (fired) {
         syncAfterEnter(payload, true);
       }
     });
+    return fired ? NO_OUTPUT : null;
   }) as Service<M>['send'];
 
   const service: Service<M> = {
     machine,
     current: current as Service<M>['current'],
     context: context as Service<M>['context'],
+    outputs: outputs as Service<M>['outputs'],
     child: child as Service<M>['child'],
     isFinal,
     get isDisposed() {
@@ -603,6 +612,7 @@ export function interpretWasm<M extends MachineDef<any, any, any>>(
         const snap: ServiceSnapshot<M> = {
           current: current() as ServiceSnapshot<M>['current'],
           context: context(),
+          outputs: outputs(),
           isFinal: isFinal(),
           child: child(),
         };

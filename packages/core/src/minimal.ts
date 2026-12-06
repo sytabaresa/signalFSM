@@ -1,4 +1,5 @@
 import {
+  NO_OUTPUT,
   debugHooks,
   isMachine,
   matchTransitions,
@@ -9,10 +10,12 @@ import type {
   InterpretOptions,
   InvokeMeta,
   MachineDef,
+  OutputOf,
   Service,
 } from './types.js';
 
 export {
+  NO_OUTPUT,
   createMachine,
   state,
   final,
@@ -21,6 +24,8 @@ export {
   guard,
   reduce,
   action,
+  output,
+  transduce,
   invokeFn,
   invokeMachine,
   isMachine,
@@ -34,9 +39,14 @@ export type {
   GuardFunction,
   ReduceFunction,
   ActionFunction,
+  OutputFactory,
+  TransducerResult,
+  TransduceFunction,
   Guard,
   Reducer,
   Action,
+  Output,
+  Transducer,
   TransitionModifier,
   TransitionDef,
   ImmediateDef,
@@ -48,10 +58,14 @@ export type {
   ContextOf,
   EventsOf,
   ChildMachineOf,
+  OutputOf,
   SendFunction,
   OnChangeCallback,
   InterpretOptions,
   Service,
+  TraceMessage,
+  ContractViolation,
+  ContractReport,
   DebugHooks,
 } from './types.js';
 
@@ -86,6 +100,7 @@ export function interpret<M extends MachineDef<any, any, any>>(
 
   let disposed = 0;
   let epoch = 0;
+  let lastOutputs: readonly any[] = NO_OUTPUT;
   let activeChild: CoreService<any> | undefined;
 
   /** Read the current state name. */
@@ -95,6 +110,10 @@ export function interpret<M extends MachineDef<any, any, any>>(
   /** Read the current context value. */
   const context = (() => ctx) as CoreService<M>['context'];
   context.peek = () => ctx;
+
+  /** Read the latest emitted outputs array. */
+  const outputs = (() => lastOutputs) as CoreService<M>['outputs'];
+  outputs.peek = () => lastOutputs;
 
   /** Read the currently active child machine service, if any. */
   const child = (() => activeChild) as CoreService<M>['child'];
@@ -129,12 +148,17 @@ export function interpret<M extends MachineDef<any, any, any>>(
     ev: unknown,
     isInit: number,
     notify: number,
+    outAcc?: unknown[],
   ) => {
     if (disposed) return;
     if (!isInit) clear();
 
     let steps = 0;
     const max = debugHooks.maxImmediateSteps ?? 100;
+
+    if (isInit && debugHooks.tracer) {
+      debugHooks.tracer({ type: 'INIT', state: name, context: nextCtx, event: ev });
+    }
 
     while (true) {
       const myEpoch = ++epoch;
@@ -143,16 +167,26 @@ export function interpret<M extends MachineDef<any, any, any>>(
         ctx = nextCtx;
         cur = name;
         debugHooks.onEnter?.(machine, name, nextCtx, prev, ev);
+        debugHooks.tracer?.({
+          type: 'ENTER',
+          to: name,
+          context: nextCtx,
+          prevContext: prev,
+          event: ev,
+        });
       }
 
       const def = machine.states[name];
       if (!def) break;
 
-      const imm = def.immediates.length ? matchTransitions(def.immediates, nextCtx, ev) : undefined;
+      const imm = def.immediates.length
+        ? matchTransitions(def.immediates, nextCtx, ev, name)
+        : undefined;
       if (imm) {
         if (++steps > max) throw new Error(`Infinite immediate loop at "${name}"`);
+        debugHooks.tracer?.({ type: 'IMMEDIATE', from: name, to: imm.to, context: nextCtx });
         prev = nextCtx;
-        nextCtx = imm.m.length ? runModifiers(imm.m, nextCtx, ev) : nextCtx;
+        nextCtx = imm.m.length ? runModifiers(imm.m, nextCtx, ev, outAcc, name, null) : nextCtx;
         name = imm.to;
         continue;
       }
@@ -198,11 +232,13 @@ export function interpret<M extends MachineDef<any, any, any>>(
             const dEv = { type: 'done', data };
             const dT =
               def.transitions['done'] &&
-              matchTransitions(def.transitions['done'], nextCtx, dEv);
+              matchTransitions(def.transitions['done'], nextCtx, dEv, name);
             if (dT) {
               if (++steps > max) throw new Error(`Infinite invoke loop at "${name}"`);
               prev = nextCtx;
-              nextCtx = dT.m.length ? runModifiers(dT.m, nextCtx, dEv) : nextCtx;
+              nextCtx = dT.m.length
+                ? runModifiers(dT.m, nextCtx, dEv, outAcc, name, 'done')
+                : nextCtx;
               name = dT.to;
               ev = dEv;
               continue;
@@ -222,6 +258,17 @@ export function interpret<M extends MachineDef<any, any, any>>(
       break;
     }
 
+    const settledOutputs = outAcc && outAcc.length > 0 ? outAcc : NO_OUTPUT;
+    if (!isInit || settledOutputs.length > 0) {
+      lastOutputs = settledOutputs;
+    }
+    debugHooks.tracer?.({
+      type: 'OUTPUTS',
+      state: name,
+      context: nextCtx,
+      outputs: settledOutputs,
+    });
+
     if (notify && !disposed) onChange?.(service as unknown as Service<M>);
   };
 
@@ -229,28 +276,43 @@ export function interpret<M extends MachineDef<any, any, any>>(
    * Dispatch an event name and optional raw payload to the current state.
    * @param type - Event name.
    * @param payload - Optional raw event payload passed directly to guards, reducers, and actions.
+   * @returns Emitted outputs array (or `NO_OUTPUT`), or `null` if no transition fired.
    */
-  function send(type: string, payload?: unknown): void {
-    if (disposed) return;
+  function send(type: string, payload?: unknown): readonly OutputOf<M>[] | null {
+    if (disposed) return null;
+    debugHooks.tracer?.({
+      type: 'INPUT',
+      state: cur,
+      event: type,
+      payload,
+      context: ctx,
+    });
     const list = machine.states[cur]?.transitions[type];
     if (list) {
-      const t = matchTransitions(list, ctx, payload);
+      const t = matchTransitions(list, ctx, payload, cur);
       if (t) {
-        enter(t.to, t.m.length ? runModifiers(t.m, ctx, payload) : ctx, ctx, payload, 0, 1);
-        return;
+        const outAcc: OutputOf<M>[] = [];
+        const nextCtx = t.m.length
+          ? runModifiers(t.m, ctx, payload, outAcc, cur, type)
+          : ctx;
+        enter(t.to, nextCtx, ctx, payload, 0, 1, outAcc);
+        return outAcc.length > 0 ? outAcc : NO_OUTPUT;
       }
+      debugHooks.onAllGuardsFailed?.(type, cur, payload);
     }
     if (activeChild) {
-      activeChild.send(type, payload);
+      return activeChild.send(type, payload);
     } else if (!list) {
       debugHooks.onUnhandledEvent?.(type, cur);
     }
+    return null;
   }
 
   const service: CoreService<M> = {
     machine,
     current,
     context,
+    outputs,
     child,
     isFinal,
     get isDisposed() {
@@ -267,7 +329,8 @@ export function interpret<M extends MachineDef<any, any, any>>(
     },
   };
 
-  enter(machine.initial, ctx, ctx, initEv, 1, 0);
+  const initOut: unknown[] = [];
+  enter(machine.initial, ctx, ctx, initEv, 1, 0, initOut);
   return service;
 }
 

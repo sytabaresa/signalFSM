@@ -63,6 +63,20 @@ export type GuardFunction<C = any, E = any> = (context: C, event: E) => boolean;
 export type ReduceFunction<C = any, E = any> = (context: C, event: E) => C;
 /** Side-effect function executed during a transition. */
 export type ActionFunction<C = any, E = any> = (context: C, event: E) => unknown;
+/** Pure function producing a declarative output/command during a transition. */
+export type OutputFactory<C = any, E = any, O = any> = (context: C, event: E) => O;
+
+/** Result returned by a Kingly-style {@link TransduceFunction}. */
+export interface TransducerResult<C = any, O = any> {
+  readonly context: C;
+  readonly outputs?: readonly O[] | O;
+}
+
+/** Pure transducer returning both next context and optional outputs. */
+export type TransduceFunction<C = any, E = any, O = any> = (
+  context: C,
+  event: E,
+) => TransducerResult<C, O>;
 
 /** Compiled guard modifier (`k: 0`). */
 export interface Guard<C = any, E = any> {
@@ -82,11 +96,25 @@ export interface Action<C = any, E = any> {
   readonly f: ActionFunction<C, E>;
 }
 
-/** Any transition modifier (`Guard`, `Reducer`, or `Action`). */
-export type TransitionModifier<C = any, E = any> =
+/** Compiled output modifier (`k: 6`). */
+export interface Output<C = any, E = any, O = any> {
+  readonly k: 6;
+  readonly f: OutputFactory<C, E, O>;
+}
+
+/** Compiled transducer modifier (`k: 7`). */
+export interface Transducer<C = any, E = any, O = any> {
+  readonly k: 7;
+  readonly f: TransduceFunction<C, E, O>;
+}
+
+/** Any transition modifier (`Guard`, `Reducer`, `Action`, `Output`, or `Transducer`). */
+export type TransitionModifier<C = any, E = any, O = any> =
   | Guard<C, E>
   | Reducer<C, E>
-  | Action<C, E>;
+  | Action<C, E>
+  | Output<C, E, O>
+  | Transducer<C, E, O>;
 
 /** Compiled event-triggered (`k: 3`) or immediate (`k: 4`) transition descriptor. */
 export interface CompiledTransition<
@@ -94,11 +122,12 @@ export interface CompiledTransition<
   Target extends string = string,
   C = any,
   E = any,
+  O = any,
 > {
   readonly k: 3 | 4;
   readonly from: Event | null;
   readonly to: Target;
-  readonly m: TransitionModifier<C, E>[];
+  readonly m: TransitionModifier<C, E, O>[];
 }
 
 /** Event-triggered transition definition. */
@@ -201,18 +230,23 @@ export type ChildMachineOf<M extends MachineDef<any, any, any>> = {
   [K in keyof M['states']]: ChildFromState<M['states'][K]>;
 }[keyof M['states']];
 
+/** Extract the output type from a {@link MachineDef} (defaults to `any`). */
+export type OutputOf<M extends MachineDef<any, any, any>> =
+  M extends MachineDef<any, any, any> ? any : never;
+
 // --- Events, Service & Options ---
 
-/** Unified send signature taking `(event, payload?)` where `payload` can be any value. */
-export type SendFunction<E extends string = string> = (
+/** Unified send signature taking `(event, payload?)` and returning emitted outputs or `null` if no transition fired. */
+export type SendFunction<E extends string = string, O = any> = (
   event: E,
   payload?: any,
-) => void;
+) => readonly O[] | null;
 
 /** Reactive snapshot emitted by `service.subscribe(...)`. */
 export interface ServiceSnapshot<M extends MachineDef<any, any, any>> {
   readonly current: StateOf<M>;
   readonly context: ContextOf<M>;
+  readonly outputs: readonly OutputOf<M>[];
   readonly isFinal: boolean;
   readonly child: Service<any> | undefined;
 }
@@ -236,6 +270,7 @@ export interface Service<M extends MachineDef<any, any, any> = MachineDef<any, a
   readonly machine: M;
   readonly current: ReadonlySignal<StateOf<M>>;
   readonly context: ReadonlySignal<ContextOf<M>>;
+  readonly outputs: ReadonlySignal<readonly OutputOf<M>[]>;
   readonly child: ReadonlySignal<
     [ChildMachineOf<M>] extends [never]
     ? undefined
@@ -244,14 +279,92 @@ export interface Service<M extends MachineDef<any, any, any> = MachineDef<any, a
   readonly isFinal: { (): boolean; peek(): boolean };
   readonly isDisposed: boolean;
   matches(state: StateOf<M>): boolean;
-  readonly send: SendFunction<EventsOf<M>>;
+  readonly send: SendFunction<EventsOf<M>, OutputOf<M>>;
   subscribe(listener: (snapshot: ServiceSnapshot<M>) => void): () => void;
   dispose(): void;
 }
 
-// --- Debug Hooks ---
+// --- Debug Hooks, Contracts & Tracer ---
 
-/** Global hooks populated by `@signal-fsm/core/debug` for validation, logging, and loop protection. */
+/** Single structural contract violation reported by `checkContracts`. */
+export interface ContractViolation {
+  readonly name: string;
+  readonly severity: 'error' | 'warn';
+  readonly message: string;
+  readonly state?: string;
+  readonly event?: string;
+  readonly target?: string;
+}
+
+/** Structural contract report returned by `checkContracts`. */
+export interface ContractReport {
+  readonly isFulfilled: boolean;
+  readonly failingContracts: readonly ContractViolation[];
+}
+
+/** Structured trace message emitted to `debugHooks.tracer`. */
+export type TraceMessage =
+  | {
+      readonly type: 'INIT';
+      readonly state: string;
+      readonly context: unknown;
+      readonly event?: unknown;
+    }
+  | {
+      readonly type: 'INPUT';
+      readonly state: string;
+      readonly event: string;
+      readonly payload?: unknown;
+      readonly context: unknown;
+    }
+  | {
+      readonly type: 'GUARD';
+      readonly state: string;
+      readonly event: string | null;
+      readonly to: string;
+      readonly guardName: string;
+      readonly passed: boolean;
+    }
+  | {
+      readonly type: 'IMMEDIATE';
+      readonly from: string;
+      readonly to: string;
+      readonly context: unknown;
+    }
+  | {
+      readonly type: 'ENTER';
+      readonly to: string;
+      readonly context: unknown;
+      readonly prevContext: unknown;
+      readonly event?: unknown;
+    }
+  | {
+      readonly type: 'OUTPUTS';
+      readonly state: string;
+      readonly context: unknown;
+      readonly outputs: readonly unknown[];
+    }
+  | {
+      readonly type: 'WARN';
+      readonly code: 'UNHANDLED_EVENT' | 'ALL_GUARDS_FAILED' | 'CONTRACT_WARN';
+      readonly state: string;
+      readonly event?: string;
+      readonly payload?: unknown;
+      readonly message: string;
+    }
+  | {
+      readonly type: 'ERROR';
+      readonly error: Error;
+      readonly state?: string;
+      readonly event?: string;
+      readonly context?: unknown;
+    }
+  | {
+      readonly type: 'CONTRACTS';
+      readonly report: ContractReport;
+    };
+
+/** Global hooks populated by `@signal-fsm/core/debug` for validation, logging, tracing, and loop protection. */
 export interface DebugHooks {
   onCreate?: (initial: string, states: StatesMap) => void;
   onEnter?: (
@@ -262,6 +375,23 @@ export interface DebugHooks {
     event: unknown,
   ) => void;
   onUnhandledEvent?: (eventName: string, currentState: string) => void;
+  onAllGuardsFailed?: (eventName: string, currentState: string, payload: unknown) => void;
+  evalGuard?: (
+    fn: GuardFunction<any, any>,
+    ctx: unknown,
+    ev: unknown,
+    stateName: string,
+    eventName: string | null,
+    to: string,
+  ) => boolean;
+  runModifier?: (
+    mod: TransitionModifier<any, any, any>,
+    ctx: unknown,
+    ev: unknown,
+    stateName: string,
+    eventName: string | null,
+  ) => unknown;
+  tracer?: (msg: TraceMessage) => void;
   maxImmediateSteps?: number;
 }
 

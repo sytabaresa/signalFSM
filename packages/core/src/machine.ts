@@ -11,17 +11,25 @@ import type {
   ImmediateDef,
   InvokeMeta,
   MachineDef,
+  Output,
+  OutputFactory,
   ReduceFunction,
   Reducer,
   StateDef,
   StateItem,
   StatesMap,
+  TransduceFunction,
+  Transducer,
+  TransducerResult,
   TransitionDef,
   TransitionModifier,
   WatchDef,
 } from './types.js';
 
 const EMPTY: any[] = [];
+
+/** Shared frozen-empty output array sentinel (zero heap allocation). */
+export const NO_OUTPUT: readonly never[] = EMPTY as never[];
 
 /** Global mutable debug hooks registry consumed by machine creation and interpreters. */
 export const debugHooks: DebugHooks = {};
@@ -51,27 +59,61 @@ export function matchTransitions(
   list: CompiledTransition[],
   ctx: unknown,
   ev: unknown,
+  stateName = '',
 ): CompiledTransition | undefined {
+  const evalGuard = debugHooks.evalGuard;
   outer: for (let i = 0; i < list.length; i++) {
     const t = list[i]!;
     for (let j = 0; j < t.m.length; j++) {
-      if (t.m[j]!.k === 0 && !t.m[j]!.f(ctx, ev)) continue outer;
+      const mod = t.m[j]!;
+      if (mod.k === 0) {
+        const ok = evalGuard ? evalGuard(mod.f, ctx, ev, stateName, t.from, t.to) : mod.f(ctx, ev);
+        if (!ok) continue outer;
+      }
     }
     return t;
   }
 }
 
 /**
- * Execute all reducer (`k: 1`) and action (`k: 2`) modifiers on a matched transition in declaration order.
+ * Execute all reducer (`k: 1`), action (`k: 2`), output (`k: 6`), and transducer (`k: 7`)
+ * modifiers on a matched transition in declaration order.
  * @param m - Transition modifiers array.
  * @param ctx - Current machine context.
  * @param ev - Triggering event payload.
- * @returns The resulting context after all reducers have run.
+ * @param out - Optional output accumulator array.
+ * @param stateName - Optional active state name for debug diagnostics.
+ * @param eventName - Optional event name (`null` for immediate transitions) for debug diagnostics.
+ * @returns The resulting context after all reducers and transducers have run.
  */
-export function runModifiers(m: TransitionModifier[], ctx: unknown, ev: unknown): unknown {
+export function runModifiers(
+  m: TransitionModifier<any, any, any>[],
+  ctx: unknown,
+  ev: unknown,
+  out?: unknown[],
+  stateName = '',
+  eventName: string | null = null,
+): unknown {
+  const runMod = debugHooks.runModifier;
   for (let i = 0; i < m.length; i++) {
-    if (m[i]!.k === 1) ctx = m[i]!.f(ctx, ev);
-    else if (m[i]!.k === 2) m[i]!.f(ctx, ev);
+    const mod = m[i]!;
+    if (mod.k === 0) continue;
+    const res = runMod ? runMod(mod, ctx, ev, stateName, eventName) : mod.f(ctx, ev);
+    if (mod.k === 1) {
+      ctx = res;
+    } else if (mod.k === 6) {
+      if (out) out.push(res);
+    } else if (mod.k === 7) {
+      const tr = res as TransducerResult;
+      ctx = tr.context;
+      if (out && tr.outputs !== undefined) {
+        if (Array.isArray(tr.outputs)) {
+          for (let j = 0; j < tr.outputs.length; j++) out.push(tr.outputs[j]);
+        } else {
+          out.push(tr.outputs);
+        }
+      }
+    }
   }
   return ctx;
 }
@@ -101,6 +143,32 @@ export function reduce<C = any, E = any>(f: ReduceFunction<C, E>): Reducer<C, E>
  */
 export function action<C = any, E = any>(f: ActionFunction<C, E>): Action<C, E> {
   return { k: 2, f };
+}
+
+/**
+ * Create a pure output modifier that emits a command/output value when a transition fires.
+ * @param fnOrValue - Static output value or pure factory `(context, event) => output`.
+ * @returns A compiled {@link Output}.
+ */
+export function output<C = any, E = any, O = any>(
+  fnOrValue: OutputFactory<C, E, O> | O,
+): Output<C, E, O> {
+  const f: OutputFactory<C, E, O> =
+    typeof fnOrValue === 'function'
+      ? (fnOrValue as OutputFactory<C, E, O>)
+      : () => fnOrValue;
+  return { k: 6, f };
+}
+
+/**
+ * Create a Kingly-style transducer modifier returning `{ context, outputs? }`.
+ * @param f - Pure transducer receiving `(context, event)`.
+ * @returns A compiled {@link Transducer}.
+ */
+export function transduce<C = any, E = any, O = any>(
+  f: TransduceFunction<C, E, O>,
+): Transducer<C, E, O> {
+  return { k: 7, f };
 }
 
 /**

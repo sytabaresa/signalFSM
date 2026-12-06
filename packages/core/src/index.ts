@@ -12,12 +12,15 @@ export {
 } from './signals.js';
 
 export {
+  NO_OUTPUT,
   final,
   transition,
   immediate,
   guard,
   reduce,
   action,
+  output,
+  transduce,
   isMachine,
   debugHooks,
 } from './machine.js';
@@ -43,9 +46,14 @@ export type {
   GuardFunction,
   ReduceFunction,
   ActionFunction,
+  OutputFactory,
+  TransducerResult,
+  TransduceFunction,
   Guard,
   Reducer,
   Action,
+  Output,
+  Transducer,
   TransitionModifier,
   TransitionDef,
   ImmediateDef,
@@ -58,11 +66,15 @@ export type {
   ContextOf,
   EventsOf,
   ChildMachineOf,
+  OutputOf,
   SendFunction,
   ServiceSnapshot,
   OnChangeCallback,
   InterpretOptions,
   Service,
+  TraceMessage,
+  ContractViolation,
+  ContractReport,
   DebugHooks,
 } from './types.js';
 

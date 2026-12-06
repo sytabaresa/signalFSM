@@ -1,6 +1,6 @@
 # `signalFSM` Architecture
 
-`signalFSM` (`signal-fsm`) is a zero-dependency, TypeScript-first finite state machine library built natively on a **reactive Signals graph**. Instead of mutating a service prototype and invoking imperative `onChange` callbacks like `robot3`, `signalFSM` exposes `current`, `context`, `child`, and `isFinal` as reactive primitives from the ground up.
+`signalFSM` (`@signal-fsm/core` and `signal-fsm`) is a zero-dependency, TypeScript-first finite state machine library built natively on a **reactive Signals graph**. Instead of mutating a service prototype and invoking imperative `onChange` callbacks like `robot3`, `signalFSM` exposes `current`, `context`, `outputs`, `child`, and `isFinal` as reactive primitives from the ground up.
 
 ---
 
@@ -9,19 +9,21 @@
 ```mermaid
 flowchart TD
   subgraph EntryPoints["Package Subpath Exports"]
-    IDX["signal-fsm (src/index.ts)"]
-    MIN["signal-fsm/minimal (src/minimal.ts)"]
-    ADP["signal-fsm/adapter (src/adapter.ts)"]
-    RCT["signal-fsm/react (src/react.ts)"]
-    SLD["signal-fsm/solid (src/solid.ts)"]
-    PRT["signal-fsm/preact (src/preact.ts)"]
-    DBG["signal-fsm/debug (src/debug.ts)"]
+    IDX["@signal-fsm/core (packages/core/src/index.ts)"]
+    MIN["@signal-fsm/core/minimal (packages/core/src/minimal.ts)"]
+    ADP["@signal-fsm/core/adapter (packages/core/src/adapter.ts)"]
+    RCT["@signal-fsm/react (packages/react/src/index.ts)"]
+    SLD["@signal-fsm/solid (packages/solid/src/index.ts)"]
+    PRT["@signal-fsm/preact (packages/preact/src/index.ts)"]
+    VUE["@signal-fsm/vue (packages/vue/src/index.ts)"]
+    WSM["@signal-fsm/wasm (packages/wasm/src/index.ts)"]
+    DBG["@signal-fsm/core/debug (packages/core/src/debug.ts)"]
   end
 
   subgraph Core["Zero-Dependency Core"]
-    SIG["Micro-Signals Engine (src/signals.ts)"]
-    DSL["Declarative DSL (src/machine.ts)"]
-    INT["Fast-Path Interpreter (src/interpret.ts)"]
+    SIG["Micro-Signals Engine (packages/core/src/signals.ts)"]
+    DSL["Declarative DSL (packages/core/src/machine.ts)"]
+    INT["Fast-Path Interpreter (packages/core/src/interpret.ts)"]
   end
 
   IDX --> SIG
@@ -36,15 +38,17 @@ flowchart TD
   RCT --> ADP
   SLD --> ADP
   PRT --> ADP
+  VUE --> ADP
+  WSM --> IDX
   DBG --> DSL
 ```
 
-1. **Micro-Signals Engine ([src/signals.ts](file:///home/syta/Documents/repos/signalFSM/src/signals.ts))**: Provides glitch-free `signal`, `computed`, `effect`, `batch`, and `untrack`.
-2. **Declarative Machine DSL ([src/machine.ts](file:///home/syta/Documents/repos/signalFSM/src/machine.ts))**: Pure, immutable state-graph builders (`createMachine`, `state`, `final`, `transition`, `immediate`, `watch`, `guard`, `reduce`, `action`, `invoke`) that pre-index transitions into prototype-less lookup tables.
-3. **Fast-Path Interpreter ([src/interpret.ts](file:///home/syta/Documents/repos/signalFSM/src/interpret.ts))**: Binds directly to the built-in micro-signals with zero adapter indirection for maximum transition and instantiation speed.
-4. **Zero-Signal Minimal ([src/minimal.ts](file:///home/syta/Documents/repos/signalFSM/src/minimal.ts))**: Re-exports the DSL (`createMachine`, `state`, `final`, `transition`, `immediate`, `guard`, `reduce`, `action`, `invoke`) plus a minimal callback-only `interpret()` (`3,077 B` min / `1,488 B` gzip) with zero imports from `src/signals.ts`. Ideal for embedded JS runtimes, callback-only usage, and avoiding `signals.ts` in Solid/Preact/custom-adapter bundles.
-5. **Adapter & Framework Layers ([src/adapter.ts](file:///home/syta/Documents/repos/signalFSM/src/adapter.ts), [src/react.ts](file:///home/syta/Documents/repos/signalFSM/src/react.ts), [src/solid.ts](file:///home/syta/Documents/repos/signalFSM/src/solid.ts), [src/preact.ts](file:///home/syta/Documents/repos/signalFSM/src/preact.ts))**: Isolate `createInterpreter(SignalAdapter)` and framework bindings (`useSyncExternalStore` for React, native `solid-js` signals/stores for SolidJS, `@preact/signals-core` for Preact) so unused runtimes add zero bytes to the core bundle.
-6. **Opt-in Debug & Validation ([src/debug.ts](file:///home/syta/Documents/repos/signalFSM/src/debug.ts))**: Tree-shakeable hooks (`debugHooks.onCreate`, `onEnter`, `onUnhandledEvent`) that validate machine graphs and log transitions only when imported.
+1. **Micro-Signals Engine ([signals.ts](file:///home/syta/Documents/repos/signalFSM/packages/core/src/signals.ts))**: Provides glitch-free `signal`, `computed`, `effect`, `batch`, and `untrack`.
+2. **Declarative Machine DSL ([machine.ts](file:///home/syta/Documents/repos/signalFSM/packages/core/src/machine.ts))**: Pure, immutable state-graph builders (`createMachine`, `state`, `final`, `transition`, `immediate`, `watch`, `guard`, `reduce`, `action`, `output`, `transduce`, `invoke`) that pre-index transitions into prototype-less lookup tables.
+3. **Fast-Path Interpreter ([interpret.ts](file:///home/syta/Documents/repos/signalFSM/packages/core/src/interpret.ts))**: Direct, stateful interpreter bound to the built-in micro-signals with zero adapter indirection for maximum transition and instantiation speed, tracking `outputs` and returning `outputs | null` from `send()`.
+4. **Zero-Signal Minimal ([minimal.ts](file:///home/syta/Documents/repos/signalFSM/packages/core/src/minimal.ts))**: Re-exports the DSL (`createMachine`, `state`, `final`, `transition`, `immediate`, `guard`, `reduce`, `action`, `output`, `transduce`, `invoke`) plus a minimal callback-only `interpret()` (`4,375 B` min / `1,935 B` gzip) with zero imports from `signals.ts` and no `Set`, `Symbol.for`, or `AbortController`. Ideal for embedded JS runtimes and callback-only usage.
+5. **Adapter & Framework Layers ([adapter.ts](file:///home/syta/Documents/repos/signalFSM/packages/core/src/adapter.ts), `@signal-fsm/react`, `@signal-fsm/solid`, `@signal-fsm/preact`, `@signal-fsm/vue`, `@signal-fsm/wasm`)**: Isolate `createInterpreter(SignalAdapter)` and framework/Wasm bindings so unused runtimes add zero bytes to the core bundle.
+6. **Opt-in Debug, Contracts & Tracer ([debug.ts](file:///home/syta/Documents/repos/signalFSM/packages/core/src/debug.ts))**: Isolates all debugging logic (`fsmContracts`, `checkContracts`, `SignalFsmError`, `strictGuardReturn`, `wrapErrors`, `TraceMessage` `tracer` / `createConsoleTracer`, and `configureDebug`) behind `debugHooks` so production core bundles incur zero overhead when `debug` is not imported.
 
 ---
 
@@ -65,7 +69,8 @@ flowchart TD
 
 A machine definition (`MachineDef`) is a static, reusable blueprint with zero per-instance runtime state:
 
-- **Tagged Modifiers**: `guard` (`k: 0`), `reduce` (`k: 1`), and `action` (`k: 2`) preserve declaration order in a single `m[]` array per transition, allowing interleaved `reduce -> action -> reduce` pipelines while keeping `action`-only transitions reference-identical (`Object.is(prevCtx, nextCtx)`).
+- **Tagged Modifiers**: `guard` (`k: 0`), `reduce` (`k: 1`), `action` (`k: 2`), `output` (`k: 6`), and `transduce` (`k: 7`) preserve declaration order in a single `m[]` array per transition, allowing interleaved `reduce -> action -> output -> transduce` pipelines while keeping `action`-only transitions reference-identical (`Object.is(prevCtx, nextCtx)`).
+- **Transducer Outputs (`NO_OUTPUT`)**: `output()` and `transduce()` emit declarative outputs accumulated across a transition and any synchronous `immediate` / child `done` hops. `service.send(event, payload)` returns `null` if no transition fired, the shared `NO_OUTPUT` (`[]`) sentinel if a transition fired without outputs, or the emitted outputs array, while updating `service.outputs()`.
 - **State Bucketing (`buildState`)**: Each `state()` / `invoke()` partitions its items once at definition time into:
   - `transitions`: `Object.create(null)` map from `eventName -> CompiledTransition[]` (O(1) property lookup with no prototype chain).
   - `immediates`: `CompiledTransition[]` evaluated synchronously on state entry.
@@ -111,11 +116,13 @@ Key guarantees of this design:
 
 | Target | Entry Point | Mechanism |
 | :--- | :--- | :--- |
-| **Vanilla / Node / Workers** | `signal-fsm` | Direct micro-signals: `service.current()`, `service.context()`, `service.dispose()`. |
-| **Embedded / Callback-Only** | `signal-fsm/minimal` | Zero-signal DSL + callback `interpret(machine, onChange)` (`1,488 B` gzip). |
-| **Svelte Stores** | `signal-fsm` | `service.subscribe(fn)` implements the Svelte `{ subscribe }` store contract (`$service`). |
-| **Raw React 18/19** | `signal-fsm/react` | `useMachine` & `useSelector` built on `useSyncExternalStore` with cached snapshots, dynamic `machine` prop swapping, `<StrictMode>` re-mount recovery, and leaf `activeState` tracking. |
-| **SolidJS** | `signal-fsm/solid` | `solidAdapter` bridges `createSignal`, `createMemo`, `createComputed` (inside `createRoot`), `batch`, and `untrack`, plus `useStoreMachine` (`solid-js/store` + `reconcile`). |
-| **Preact Signals** | `signal-fsm/preact` | `preactAdapter` bridges `@preact/signals-core` (`signal`, `computed`, `effect`, `batch`, `untracked`). |
-| **Custom Signal Runtimes** | `signal-fsm/adapter` | `createInterpreter(SignalAdapter)` runs the exact same state-entry & transition semantics over `@vue/reactivity`, Angular Signals, `signal-polyfill`, or callback-only adapters. |
+| **Vanilla / Node / Workers** | `@signal-fsm/core` / `signal-fsm` | Direct micro-signals: `service.current()`, `service.context()`, `service.outputs()`, `service.dispose()`. |
+| **Embedded / Callback-Only** | `@signal-fsm/core/minimal` | Zero-signal DSL + callback `interpret(machine, onChange)` (`1,935 B` gzip). |
+| **Svelte Stores** | `@signal-fsm/core` | `service.subscribe(fn)` implements the Svelte `{ subscribe }` store contract (`$service`). |
+| **Raw React 18/19** | `@signal-fsm/react` | `useMachine` & `useSelector` built on `useSyncExternalStore` with cached snapshots, dynamic `machine` prop swapping, `<StrictMode>` re-mount recovery, and leaf `activeState` tracking. |
+| **SolidJS** | `@signal-fsm/solid` | `solidAdapter` bridges `createSignal`, `createMemo`, `createComputed` (inside `createRoot`), `batch`, and `untrack`, plus `useStoreMachine` (`solid-js/store` + `reconcile`). |
+| **Preact Signals** | `@signal-fsm/preact` | `preactAdapter` bridges `@preact/signals-core` (`signal`, `computed`, `effect`, `batch`, `untracked`). |
+| **Vue Reactivity** | `@signal-fsm/vue` | `vueAdapter` bridges `@vue/reactivity` (`shallowRef`, `computed`, `effect`, `stop`). |
+| **WebAssembly** | `@signal-fsm/wasm` | Compiles static transition/guard tables into a Zig/Wasm state engine with JS signal bindings. |
+| **Custom Signal Runtimes** | `@signal-fsm/core/adapter` | `createInterpreter(SignalAdapter)` runs the exact same state-entry & transition semantics over custom reactive engines or callback-only adapters. |
 

@@ -6,6 +6,7 @@ import {
   untrack,
 } from './signals.js';
 import {
+  NO_OUTPUT,
   debugHooks,
   isMachine,
   matchTransitions,
@@ -16,6 +17,7 @@ import type {
   InterpretOptions,
   InvokeMeta,
   MachineDef,
+  OutputOf,
   Service,
   ServiceSnapshot,
 } from './types.js';
@@ -48,6 +50,7 @@ export function interpret<M extends MachineDef<any, any, any>>(
       : (initData ?? {}),
   );
   const context = signal<any>(initialCtx);
+  const outputs = signal<readonly any[]>(NO_OUTPUT);
   const child = signal<Service<any> | undefined>(undefined);
   /** Derived reactive check indicating whether the active state is final. */
   const isFinal = (() => !!machine.states[current()]?.final) as {
@@ -90,12 +93,17 @@ export function interpret<M extends MachineDef<any, any, any>>(
     ev: unknown,
     isInit: number,
     notify: number,
+    outAcc?: unknown[],
   ) => {
     if (disposed) return;
     if (!isInit) clear();
 
     let steps = 0;
     const max = debugHooks.maxImmediateSteps ?? 100;
+
+    if (isInit && debugHooks.tracer) {
+      debugHooks.tracer({ type: 'INIT', state: name, context: ctx, event: ev });
+    }
 
     while (true) {
       const myEpoch = ++epoch;
@@ -104,16 +112,26 @@ export function interpret<M extends MachineDef<any, any, any>>(
         if (!Object.is(prev, ctx)) context(ctx);
         current(name);
         debugHooks.onEnter?.(machine, name, ctx, prev, ev);
+        debugHooks.tracer?.({
+          type: 'ENTER',
+          to: name,
+          context: ctx,
+          prevContext: prev,
+          event: ev,
+        });
       }
 
       const def = machine.states[name];
       if (!def) break;
 
-      const imm = def.immediates.length ? matchTransitions(def.immediates, ctx, ev) : undefined;
+      const imm = def.immediates.length
+        ? matchTransitions(def.immediates, ctx, ev, name)
+        : undefined;
       if (imm) {
         if (++steps > max) throw new Error(`Infinite immediate loop at "${name}"`);
+        debugHooks.tracer?.({ type: 'IMMEDIATE', from: name, to: imm.to, context: ctx });
         prev = ctx;
-        ctx = imm.m.length ? runModifiers(imm.m, ctx, ev) : ctx;
+        ctx = imm.m.length ? runModifiers(imm.m, ctx, ev, outAcc, name, null) : ctx;
         name = imm.to;
         continue;
       }
@@ -190,11 +208,11 @@ export function interpret<M extends MachineDef<any, any, any>>(
             const dEv = { type: 'done', data };
             const dT =
               def.transitions['done'] &&
-              matchTransitions(def.transitions['done'], ctx, dEv);
+              matchTransitions(def.transitions['done'], ctx, dEv, name);
             if (dT) {
               if (++steps > max) throw new Error(`Infinite invoke loop at "${name}"`);
               prev = ctx;
-              ctx = dT.m.length ? runModifiers(dT.m, ctx, dEv) : ctx;
+              ctx = dT.m.length ? runModifiers(dT.m, ctx, dEv, outAcc, name, 'done') : ctx;
               name = dT.to;
               ev = dEv;
               continue;
@@ -216,6 +234,17 @@ export function interpret<M extends MachineDef<any, any, any>>(
       break;
     }
 
+    const settledOutputs = outAcc && outAcc.length > 0 ? outAcc : NO_OUTPUT;
+    if (!isInit || settledOutputs.length > 0) {
+      outputs(settledOutputs);
+    }
+    debugHooks.tracer?.({
+      type: 'OUTPUTS',
+      state: name,
+      context: ctx,
+      outputs: settledOutputs,
+    });
+
     if (notify && !disposed) onChange?.(service as unknown as Service<M>);
   };
 
@@ -223,37 +252,52 @@ export function interpret<M extends MachineDef<any, any, any>>(
    * Dispatch an event name and optional raw payload inside a batched, untracked interpreter step.
    * @param type - Event name.
    * @param payload - Optional raw event payload.
+   * @returns Emitted outputs array (or `NO_OUTPUT`), or `null` if no transition fired.
    */
-  function send(type: string, payload?: unknown): void {
-    if (disposed) return;
+  function send(type: string, payload?: unknown): readonly OutputOf<M>[] | null {
+    if (disposed) return null;
     const activeName = current.peek();
     const list = machine.states[activeName]?.transitions[type];
+    debugHooks.tracer?.({
+      type: 'INPUT',
+      state: activeName,
+      event: type,
+      payload,
+      context: context.peek(),
+    });
     if (list) {
       const prevSub = _stepEnter();
       try {
-        if (disposed) return;
+        if (disposed) return null;
         const ctx = context.peek();
-        const t = matchTransitions(list, ctx, payload);
+        const t = matchTransitions(list, ctx, payload, activeName);
         if (t) {
-          enter(t.to, t.m.length ? runModifiers(t.m, ctx, payload) : ctx, ctx, payload, 0, 1);
-          return;
+          const outAcc: OutputOf<M>[] = [];
+          const nextCtx = t.m.length
+            ? runModifiers(t.m, ctx, payload, outAcc, activeName, type)
+            : ctx;
+          enter(t.to, nextCtx, ctx, payload, 0, 1, outAcc);
+          return outAcc.length > 0 ? outAcc : NO_OUTPUT;
         }
       } finally {
         _stepExit(prevSub);
       }
+      debugHooks.onAllGuardsFailed?.(type, activeName, payload);
     }
     const activeChild = child.peek();
     if (activeChild) {
-      activeChild.send(type, payload);
+      return activeChild.send(type, payload);
     } else if (!list) {
       debugHooks.onUnhandledEvent?.(type, activeName);
     }
+    return null;
   }
 
   const service: SignalService<M> = {
     machine,
     current: current as SignalService<M>['current'],
     context: context as SignalService<M>['context'],
+    outputs: outputs as SignalService<M>['outputs'],
     child: child as SignalService<M>['child'],
     isFinal,
     get isDisposed() {
@@ -266,6 +310,7 @@ export function interpret<M extends MachineDef<any, any, any>>(
         const snap: ServiceSnapshot<M> = {
           current: current() as ServiceSnapshot<M>['current'],
           context: context(),
+          outputs: outputs(),
           isFinal: isFinal(),
           child: child(),
         };
@@ -282,7 +327,8 @@ export function interpret<M extends MachineDef<any, any, any>>(
 
   const prevSub = _stepEnter();
   try {
-    enter(machine.initial, initialCtx, initialCtx, initEv, 1, 0);
+    const initOut: unknown[] = [];
+    enter(machine.initial, initialCtx, initialCtx, initEv, 1, 0, initOut);
   } finally {
     _stepExit(prevSub);
   }

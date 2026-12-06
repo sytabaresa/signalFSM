@@ -1,4 +1,5 @@
 import {
+  NO_OUTPUT,
   debugHooks,
   isMachine,
   matchTransitions,
@@ -9,6 +10,7 @@ import type {
   InterpretOptions,
   InvokeMeta,
   MachineDef,
+  OutputOf,
   ReadonlySignal,
   Service,
   ServiceSnapshot,
@@ -62,6 +64,7 @@ export function createInterpreter(adapter: SignalAdapter) {
         : (initialContext ?? {}),
     );
     const contextHandle = adapter.signal<any>(initialCtx);
+    const outputsHandle = adapter.signal<readonly any[]>(NO_OUTPUT);
     const childHandle = adapter.signal<Service<any> | undefined>(undefined);
     const isFinalHandle = adapter.computed<boolean>(
       () => !!machine.states[currentHandle.get()]?.final,
@@ -69,6 +72,7 @@ export function createInterpreter(adapter: SignalAdapter) {
 
     const currentSignal = toReadonlySignal(currentHandle);
     const contextSignal = toReadonlySignal(contextHandle);
+    const outputsSignal = toReadonlySignal(outputsHandle);
     const childSignal = toReadonlySignal(childHandle);
     const isFinalSignal = toReadonlySignal(isFinalHandle);
 
@@ -113,6 +117,7 @@ export function createInterpreter(adapter: SignalAdapter) {
       ev: unknown,
       isInit: boolean,
       notify: boolean,
+      outAcc?: unknown[],
     ): void {
       if (disposed) return;
 
@@ -125,6 +130,10 @@ export function createInterpreter(adapter: SignalAdapter) {
       if (!isInit) cleanupEntry();
       const maxSteps = debugHooks.maxImmediateSteps ?? 100;
 
+      if (isInit && debugHooks.tracer) {
+        debugHooks.tracer({ type: 'INIT', state: name, context: ctx, event: eventArg });
+      }
+
       while (true) {
         const myEpoch = ++epoch;
 
@@ -132,21 +141,29 @@ export function createInterpreter(adapter: SignalAdapter) {
           if (!Object.is(prev, ctx)) contextHandle.set(ctx);
           currentHandle.set(name);
           debugHooks.onEnter?.(machine, name, ctx, prev, eventArg);
+          debugHooks.tracer?.({
+            type: 'ENTER',
+            to: name,
+            context: ctx,
+            prevContext: prev,
+            event: eventArg,
+          });
         }
 
         const def: StateDef<any, any> | undefined = machine.states[name];
         if (def === undefined) break;
 
         if (def.immediates.length > 0) {
-          const imm = matchTransitions(def.immediates, ctx, eventArg);
+          const imm = matchTransitions(def.immediates, ctx, eventArg, name);
           if (imm !== undefined) {
             if (++steps > maxSteps) {
               throw new Error(
                 `Infinite immediate transition loop detected at state "${name}" (exceeded ${maxSteps} steps).`,
               );
             }
+            debugHooks.tracer?.({ type: 'IMMEDIATE', from: name, to: imm.to, context: ctx });
             prev = ctx;
-            ctx = imm.m.length > 0 ? runModifiers(imm.m, ctx, eventArg) : ctx;
+            ctx = imm.m.length > 0 ? runModifiers(imm.m, ctx, eventArg, outAcc, name, null) : ctx;
             name = imm.to;
             continue;
           }
@@ -222,13 +239,13 @@ export function createInterpreter(adapter: SignalAdapter) {
               childSvc.dispose();
               const doneEv = { type: 'done', data };
               const doneList = def.transitions['done'];
-              const doneT = doneList && matchTransitions(doneList, ctx, doneEv);
+              const doneT = doneList && matchTransitions(doneList, ctx, doneEv, name);
               if (doneT !== undefined) {
                 if (++steps > maxSteps) {
                   throw new Error(`Infinite immediate/invoke loop detected at state "${name}".`);
                 }
                 prev = ctx;
-                ctx = doneT.m.length > 0 ? runModifiers(doneT.m, ctx, doneEv) : ctx;
+                ctx = doneT.m.length > 0 ? runModifiers(doneT.m, ctx, doneEv, outAcc, name, 'done') : ctx;
                 name = doneT.to;
                 eventArg = doneEv;
                 continue;
@@ -254,6 +271,17 @@ export function createInterpreter(adapter: SignalAdapter) {
         break;
       }
 
+      const settledOutputs = outAcc && outAcc.length > 0 ? outAcc : NO_OUTPUT;
+      if (!isInit || settledOutputs.length > 0) {
+        outputsHandle.set(settledOutputs);
+      }
+      debugHooks.tracer?.({
+        type: 'OUTPUTS',
+        state: name,
+        context: ctx,
+        outputs: settledOutputs,
+      });
+
       if (notify && !disposed) onChange?.(service as unknown as Service<M>);
     }
 
@@ -261,45 +289,62 @@ export function createInterpreter(adapter: SignalAdapter) {
      * Dispatch an event name and optional raw payload inside `adapter.batch` + `adapter.untrack`.
      * @param type - Event name.
      * @param payload - Optional raw event payload.
+     * @returns Emitted outputs array (or `NO_OUTPUT`), or `null` if no transition fired.
      */
-    function send(type: string, payload?: unknown): void {
-      if (disposed) return;
+    function send(type: string, payload?: unknown): readonly OutputOf<M>[] | null {
+      if (disposed) return null;
 
       const active = currentHandle.peek();
       const def = machine.states[active];
-      if (def === undefined) return;
+      if (def === undefined) return null;
+
+      debugHooks.tracer?.({
+        type: 'INPUT',
+        state: active,
+        event: type,
+        payload,
+        context: contextHandle.peek(),
+      });
 
       const list = def.transitions[type];
       let handled = false;
+      let result: readonly OutputOf<M>[] | null = null;
       if (list !== undefined) {
         adapter.batch(() => {
           adapter.untrack(() => {
             if (disposed) return;
             const ctx = contextHandle.peek();
-            const t = matchTransitions(list, ctx, payload);
+            const t = matchTransitions(list, ctx, payload, active);
             if (t !== undefined) {
               handled = true;
-              const next = t.m.length > 0 ? runModifiers(t.m, ctx, payload) : ctx;
-              enter(t.to, next, ctx, payload, false, true);
+              const outAcc: OutputOf<M>[] = [];
+              const next = t.m.length > 0 ? runModifiers(t.m, ctx, payload, outAcc, active, type) : ctx;
+              enter(t.to, next, ctx, payload, false, true, outAcc);
+              result = outAcc.length > 0 ? outAcc : NO_OUTPUT;
             }
           });
         });
       }
 
       if (!handled && !disposed) {
+        if (list !== undefined) {
+          debugHooks.onAllGuardsFailed?.(type, active, payload);
+        }
         const activeChild = childHandle.peek();
         if (activeChild !== undefined) {
-          activeChild.send(type, payload);
+          return activeChild.send(type, payload);
         } else if (list === undefined) {
           debugHooks.onUnhandledEvent?.(type, active);
         }
       }
+      return result;
     }
 
     const service: AdapterService<M> = {
       machine,
       current: currentSignal as AdapterService<M>['current'],
       context: contextSignal as AdapterService<M>['context'],
+      outputs: outputsSignal as AdapterService<M>['outputs'],
       child: childSignal as AdapterService<M>['child'],
       isFinal: isFinalSignal,
       get isDisposed() {
@@ -314,6 +359,7 @@ export function createInterpreter(adapter: SignalAdapter) {
           const snap: ServiceSnapshot<M> = {
             current: currentSignal(),
             context: contextSignal(),
+            outputs: outputsSignal(),
             isFinal: isFinalSignal(),
             child: childSignal(),
           };
@@ -330,7 +376,8 @@ export function createInterpreter(adapter: SignalAdapter) {
 
     adapter.batch(() => {
       adapter.untrack(() => {
-        enter(machine.initial, initialCtx, initialCtx, initialEvent, true, false);
+        const initOut: unknown[] = [];
+        enter(machine.initial, initialCtx, initialCtx, initialEvent, true, false, initOut);
       });
     });
 
