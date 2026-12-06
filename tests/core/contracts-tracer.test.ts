@@ -1,17 +1,16 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   action,
-  createMachine,
   debugHooks,
   final,
   guard,
   immediate,
-  invoke,
   output,
   reduce,
   state,
   transition,
 } from '@signal-fsm/core';
+import { createMachine, invoke } from '@signal-fsm/core/compat';
 import { interpret } from '@signal-fsm/signals';
 import type { TraceMessage } from '@signal-fsm/core';
 import {

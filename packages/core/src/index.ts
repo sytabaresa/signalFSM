@@ -5,6 +5,7 @@
 
 export {
   NO_OUTPUT,
+  createMachine,
   createMachine as createMinimalMachine,
   state,
   state as minimalState,
@@ -24,12 +25,6 @@ export {
   isMachine,
   debugHooks,
 } from './machine.js';
-
-export {
-  createMachine,
-  invoke,
-  isSignal,
-} from './compat.js';
 
 export {
   ModifierKind,

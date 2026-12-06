@@ -2,17 +2,16 @@ import { describe, expect, it } from 'vitest';
 import {
   NO_OUTPUT,
   action,
-  createMachine,
   final,
   guard,
   immediate,
-  invoke,
   output,
   reduce,
   state,
   transduce,
   transition,
 } from '@signal-fsm/core';
+import { createMachine, invoke } from '@signal-fsm/core/compat';
 import {
   computed,
   effect,

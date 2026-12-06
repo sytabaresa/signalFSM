@@ -76,8 +76,8 @@ export class SignalFsmError extends Error {
 }
 
 function isUnguarded(t: { readonly m: TransitionModifier<any, any, any>[] }): boolean {
-  for (let i = 0; i < t.m.length; i++) {
-    if (t.m[i]!.k === ModifierKind.Guard) return false;
+  for (const mod of t.m) {
+    if (mod.k === ModifierKind.Guard) return false;
   }
   return true;
 }

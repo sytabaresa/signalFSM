@@ -97,7 +97,7 @@ export function createInterpreter(adapter: SignalAdapter) {
       if (cleanups !== null) {
         const list = cleanups;
         cleanups = null;
-        for (let i = list.length - 1; i >= 0; i--) list[i]!();
+        while (list.length) list.pop()!();
       }
     }
 
@@ -151,24 +151,21 @@ export function createInterpreter(adapter: SignalAdapter) {
         const def: StateDef<any, any> | undefined = machine.states[name];
         if (def === undefined) break;
 
-        if (def.immediates.length > 0) {
-          const imm = matchTransitions(def.immediates, ctx, eventArg, name);
-          if (imm !== undefined) {
-            if (++steps > maxSteps) {
-              throw new Error(
-                `Infinite immediate transition loop detected at state "${name}" (exceeded ${maxSteps} steps).`,
-              );
-            }
-            debugHooks.tracer?.({ type: 'IMMEDIATE', from: name, to: imm.to, context: ctx });
-            prev = ctx;
-            ctx = runModifiers(imm.m, ctx, eventArg, outAcc, name, null);
-            name = imm.to;
-            continue;
+        const imm = matchTransitions(def.immediates, ctx, eventArg, name);
+        if (imm !== undefined) {
+          if (++steps > maxSteps) {
+            throw new Error(
+              `Infinite immediate transition loop detected at state "${name}" (exceeded ${maxSteps} steps).`,
+            );
           }
+          debugHooks.tracer?.({ type: 'IMMEDIATE', from: name, to: imm.to, context: ctx });
+          prev = ctx;
+          ctx = runModifiers(imm.m, ctx, eventArg, outAcc, name, null);
+          name = imm.to;
+          continue;
         }
 
-        for (let i = 0; i < def.watchers.length; i++) {
-          const w = def.watchers[i]!;
+        for (const w of def.watchers) {
           const stop = adapter.effect(() => {
             const val = w.selector(contextHandle.peek());
             if (val && !disposed && epoch === myEpoch) {
@@ -382,8 +379,7 @@ export function createInterpreter(adapter: SignalAdapter) {
 
     adapter.batch(() => {
       adapter.untrack(() => {
-        const initOut: unknown[] = [];
-        enter(machine.initial, initialCtx, initialCtx, initialEvent, true, false, initOut);
+        enter(machine.initial, initialCtx, initialCtx, initialEvent, true, false, []);
       });
     });
 

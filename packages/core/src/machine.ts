@@ -74,10 +74,8 @@ export function matchTransitions<
   stateName = '',
 ): T | undefined {
   const evalGuard = debugHooks.evalGuard;
-  outer: for (let i = 0; i < list.length; i++) {
-    const t = list[i]!;
-    for (let j = 0; j < t.m.length; j++) {
-      const mod = t.m[j]!;
+  outer: for (const t of list) {
+    for (const mod of t.m) {
       if (mod.k === ModifierKind.Guard) {
         const ok = evalGuard ? evalGuard(mod.f, ctx, ev, stateName, t.from, t.to) : mod.f(ctx, ev);
         if (!ok) continue outer;
@@ -107,8 +105,7 @@ export function runModifiers(
   eventName: string | null = null,
 ): unknown {
   const runMod = debugHooks.runModifier;
-  for (let i = 0; i < m.length; i++) {
-    const mod = m[i]!;
+  for (const mod of m) {
     if (mod.k === ModifierKind.Guard) continue;
     const res = runMod ? runMod(mod, ctx, ev, stateName, eventName) : mod.f(ctx, ev);
     if (mod.k === ModifierKind.Reduce) {
@@ -120,7 +117,7 @@ export function runModifiers(
       ctx = tr.context;
       if (out && tr.outputs !== undefined) {
         if (Array.isArray(tr.outputs)) {
-          for (let j = 0; j < tr.outputs.length; j++) out.push(tr.outputs[j]);
+          out.push(...tr.outputs);
         } else {
           out.push(tr.outputs);
         }
@@ -250,8 +247,7 @@ export function buildState<
   let immediates: CompiledTransition[] | undefined;
   let watchers: CompiledWatcher[] | undefined;
 
-  for (let i = 0; i < items.length; i++) {
-    const item = items[i]!;
+  for (const item of items) {
     if (item.k === ItemKind.Transition) {
       const ev = item.from!;
       (transitions[ev] ??= []).push(item);

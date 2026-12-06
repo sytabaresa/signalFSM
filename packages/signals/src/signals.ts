@@ -29,8 +29,7 @@ const queue: Sub[] = [];
  */
 const unlink = (s: Sub) => {
   const deps = s.d;
-  for (let i = 0; i < deps.length; i++) {
-    const arr = deps[i]!;
+  for (const arr of deps) {
     const idx = arr.indexOf(s);
     if (idx !== -1) {
       const last = arr.length - 1;
@@ -45,12 +44,22 @@ const unlink = (s: Sub) => {
  * Flush all queued effect executions after the outermost batch or notification completes.
  */
 const flush = () => {
-  for (let i = 0; i < queue.length; i++) {
-    const s = queue[i]!;
+  for (const s of queue) {
     s.q = 0;
     s.e!();
   }
   queue.length = 0;
+};
+
+const track = (subs: Sub[] | null): Sub[] | null => {
+  if (active) {
+    subs ??= [];
+    if (subs.indexOf(active) === -1) {
+      subs.push(active);
+      active.d.push(subs);
+    }
+  }
+  return subs;
 };
 
 /**
@@ -60,7 +69,7 @@ const flush = () => {
 const notify = (subs: Sub[]) => {
   depth++;
   try {
-    for (let i = 0; i < subs.length; i++) subs[i]!.r();
+    for (const s of subs) s.r();
   } finally {
     if (!--depth && queue.length) flush();
   }
@@ -83,17 +92,11 @@ export function signal<T>(v?: T): WritableSignal<T> {
     if (a.length) {
       if (!Object.is(v, a[0])) {
         v = a[0] as T;
-        if (subs !== null && subs.length) notify(subs);
+        if (subs?.length) notify(subs);
       }
       return;
     }
-    if (active) {
-      subs ??= [];
-      if (subs.indexOf(active) === -1) {
-        subs.push(active);
-        active.d.push(subs);
-      }
-    }
+    subs = track(subs);
     return v;
   }) as WritableSignal<T>;
   fn.peek = () => v as T;
@@ -115,18 +118,12 @@ export function computed<T>(get: () => T): ReadonlySignal<T> {
     r() {
       if (!dirty) {
         dirty = 1;
-        if (subs !== null && subs.length) notify(subs);
+        if (subs?.length) notify(subs);
       }
     },
   };
   const fn = (() => {
-    if (active) {
-      subs ??= [];
-      if (subs.indexOf(active) === -1) {
-        subs.push(active);
-        active.d.push(subs);
-      }
-    }
+    subs = track(subs);
     if (dirty) {
       unlink(sub);
       const prev = active;

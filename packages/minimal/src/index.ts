@@ -12,6 +12,7 @@ import type {
   InvokeMeta,
   MachineDef,
   OutputOf,
+  ReadonlySignal,
   Service,
 } from '@signal-fsm/core';
 
@@ -104,25 +105,22 @@ export function interpret<M extends MachineDef<any, any, any>>(
   let lastOutputs: readonly any[] = NO_OUTPUT;
   let activeChild: CoreService<any> | undefined;
 
+  const ro = <T>(fn: () => T) => Object.assign(fn, { peek: fn }) as ReadonlySignal<T>;
+
   /** Read the current state name. */
-  const current = (() => cur) as CoreService<M>['current'];
-  current.peek = () => cur as ReturnType<CoreService<M>['current']>;
+  const current = ro(() => cur) as CoreService<M>['current'];
 
   /** Read the current context value. */
-  const context = (() => ctx) as CoreService<M>['context'];
-  context.peek = () => ctx;
+  const context = ro(() => ctx) as CoreService<M>['context'];
 
   /** Read the latest emitted outputs array. */
-  const outputs = (() => lastOutputs) as CoreService<M>['outputs'];
-  outputs.peek = () => lastOutputs;
+  const outputs = ro(() => lastOutputs) as CoreService<M>['outputs'];
 
   /** Read the currently active child machine service, if any. */
-  const child = (() => activeChild) as CoreService<M>['child'];
-  child.peek = () => activeChild as ReturnType<CoreService<M>['child']>;
+  const child = ro(() => activeChild) as CoreService<M>['child'];
 
   /** Check whether the current state is a final state. */
-  const isFinal = (() => !!machine.states[cur]?.final) as CoreService<M>['isFinal'];
-  isFinal.peek = () => !!machine.states[cur]?.final;
+  const isFinal = ro(() => !!machine.states[cur]?.final) as CoreService<M>['isFinal'];
 
   /** Dispose any running child service before leaving the current state. */
   const clear = () => {
@@ -180,19 +178,17 @@ export function interpret<M extends MachineDef<any, any, any>>(
       const def = machine.states[name];
       if (!def) break;
 
-      const imm = def.immediates.length
-        ? matchTransitions(def.immediates, nextCtx, ev, name)
-        : undefined;
+      const imm = matchTransitions(def.immediates, nextCtx, ev, name);
       if (imm) {
         if (++steps > max) throw new Error(`Infinite immediate loop at "${name}"`);
         debugHooks.tracer?.({ type: 'IMMEDIATE', from: name, to: imm.to, context: nextCtx });
         prev = nextCtx;
-        nextCtx = imm.m.length ? runModifiers(imm.m, nextCtx, ev, outAcc, name, null) : nextCtx;
+        nextCtx = runModifiers(imm.m, nextCtx, ev, outAcc, name, null);
         name = imm.to;
         continue;
       }
 
-      if (def.invokeKind !== InvokeKind.None) {
+      if (def.invokeKind) {
         let res: unknown;
         if (def.invokeKind === InvokeKind.Machine) {
           res = def.invokeSource;
@@ -237,9 +233,7 @@ export function interpret<M extends MachineDef<any, any, any>>(
             if (dT) {
               if (++steps > max) throw new Error(`Infinite invoke loop at "${name}"`);
               prev = nextCtx;
-              nextCtx = dT.m.length
-                ? runModifiers(dT.m, nextCtx, dEv, outAcc, name, 'done')
-                : nextCtx;
+              nextCtx = runModifiers(dT.m, nextCtx, dEv, outAcc, name, 'done');
               name = dT.to;
               ev = dEv;
               continue;
@@ -293,9 +287,7 @@ export function interpret<M extends MachineDef<any, any, any>>(
       const t = matchTransitions(list, ctx, payload, cur);
       if (t) {
         const outAcc: OutputOf<M>[] = [];
-        const nextCtx = t.m.length
-          ? runModifiers(t.m, ctx, payload, outAcc, cur, type)
-          : ctx;
+        const nextCtx = runModifiers(t.m, ctx, payload, outAcc, cur, type);
         enter(t.to, nextCtx, ctx, payload, 0, 1, outAcc);
         return outAcc.length > 0 ? outAcc : NO_OUTPUT;
       }
@@ -330,8 +322,7 @@ export function interpret<M extends MachineDef<any, any, any>>(
     },
   };
 
-  const initOut: unknown[] = [];
-  enter(machine.initial, ctx, ctx, initEv, 1, 0, initOut);
+  enter(machine.initial, ctx, ctx, initEv, 1, 0, []);
   return service;
 }
 

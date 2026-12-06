@@ -6,11 +6,9 @@
 import {
   NO_OUTPUT,
   action,
-  createMachine,
   final,
   guard,
   immediate,
-  invoke,
   output,
   reduce,
   state,
@@ -18,6 +16,7 @@ import {
   transition,
   watch,
 } from '@signal-fsm/core';
+import { createMachine, invoke } from '@signal-fsm/core/compat';
 import { effect, interpret, signal } from '@signal-fsm/signals';
 import { interpret as interpretMinimal } from '@signal-fsm/minimal';
 import {
