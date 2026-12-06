@@ -71,7 +71,8 @@
     "test:all": "pnpm test && pnpm run test:c && pnpm run test:py",
     "bench": "vitest bench --run",
     "size": "node -e \"import('fs').then(fs=>import('zlib').then(zlib=>{for(const f of ['packages/core/dist/index.js','packages/signals/dist/index.js','packages/minimal/dist/index.js']){const b=fs.readFileSync(f);console.log(f+':',b.length,'B min,',zlib.gzipSync(b).length,'B gzip');}}))\"",
-    "size:report": "node scripts/measure-sizes.mjs"
+    "size:report": "node scripts/measure-sizes.mjs",
+    "playground": "pnpm --config.verify-deps-before-run=false --dir playground dev"
   },
   "dependencies": {
     "@signal-fsm/core": "workspace:*"

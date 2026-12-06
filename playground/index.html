@@ -1,0 +1,218 @@
+<!doctype html>
+<notebook theme="air">
+  <title>signalFSM Playground</title>
+  <script type="text/markdown">
+    # `signalFSM` Playground
+    Interactive examples powered by `@observablehq/notebook-kit`.
+  </script>
+
+  <script type="module" pinned>
+    import {
+      action,
+      createMachine,
+      final,
+      guard,
+      immediate,
+      invoke,
+      output,
+      reduce,
+      state,
+      transduce,
+      transition,
+      watch,
+    } from "@signal-fsm/core";
+    import { interpret, signal } from "@signal-fsm/signals";
+    import { interpret as interpretMinimal } from "@signal-fsm/minimal";
+    import { checkContracts, configureDebug, resetDebug } from "@signal-fsm/core/debug";
+    import { inspectService } from "./inspector.js";
+  </script>
+
+  <script type="text/markdown">
+    ## 1. Basics & Guards
+    Counter machine with `guard()`, `reduce()`, and `action()`.
+  </script>
+  <script type="module" pinned>
+    const counterMachine = createMachine(
+      {
+        active: state(
+          transition(
+            "INC",
+            "active",
+            guard((ctx) => ctx.count < 5),
+            reduce((ctx, delta = 1) => ({ count: ctx.count + Number(delta) })),
+            action((ctx) => console.log("Count updated:", ctx.count)),
+          ),
+          transition("RESET", "active", reduce(() => ({ count: 0 }))),
+          transition("LOCK", "locked"),
+        ),
+        locked: final(),
+      },
+      () => ({ count: 0 }),
+    );
+
+    const counterService = interpret(counterMachine);
+    display(inspectService(counterService, "Counter Service"));
+  </script>
+
+  <script type="text/markdown">
+    ## 2. Transducer Outputs (`output` & `transduce`)
+    `output()` and `transduce()` emit declarative commands and concatenate across synchronous `immediate()` hops.
+  </script>
+  <script type="module" pinned>
+    const checkout = createMachine(
+      {
+        cart: state(
+          transition(
+            "CHECKOUT",
+            "validating",
+            transduce((ctx, ev) => ({
+              context: { items: ctx.items },
+              outputs: ev?.coupon ? [`APPLY_COUPON:${ev.coupon}`] : "NO_COUPON",
+            })),
+          ),
+        ),
+        validating: state(
+          immediate("paid", output((ctx) => `CHARGE:${ctx.items * 10}`)),
+        ),
+        paid: final(),
+      },
+      () => ({ items: 3 }),
+    );
+
+    const checkoutService = interpret(checkout);
+    display(inspectService(checkoutService, "Checkout Transducer"));
+  </script>
+
+  <script type="module" pinned>
+    const emitted = checkoutService.send("CHECKOUT", { coupon: "SAVE20" });
+    display({ emitted, afterFinal: checkoutService.send("CHECKOUT") });
+  </script>
+
+  <script type="text/markdown">
+    ## 3. Immediate & Watchers
+    Synchronous `immediate()` routing combined with reactive `watch()` tracking an external `signal()`.
+  </script>
+  <script type="module" pinned>
+    const isOnline = signal(false);
+
+    const syncMachine = createMachine({
+      checking: state(
+        immediate("online", guard(() => isOnline())),
+        immediate("offline"),
+      ),
+      offline: state(
+        watch(() => isOnline(), "RECONNECT"),
+        transition("RECONNECT", "online"),
+      ),
+      online: state(
+        transition("DISCONNECT", "offline"),
+      ),
+    });
+
+    const syncService = interpret(syncMachine);
+    display(inspectService(syncService, "Network Sync"));
+  </script>
+
+  <script type="module" pinned>
+    const toggle = Inputs.toggle({ label: "Network Online", value: false });
+    toggle.addEventListener("input", () => isOnline(toggle.value));
+    display(toggle);
+  </script>
+
+  <script type="text/markdown">
+    ## 4. Async & Child Machine `invoke()`
+    Unhandled events in the parent are forwarded to `service.child()`. When the child reaches `final()`, the parent transitions on `done`.
+  </script>
+  <script type="module" pinned>
+    const authChild = createMachine({
+      prompt: state(transition("SUBMIT", "verified")),
+      verified: final(),
+    });
+
+    const appMachine = createMachine(
+      {
+        authenticating: invoke(authChild, transition("done", "ready")),
+        ready: invoke(
+          async (_ctx, _ev, { signal }) => {
+            await new Promise((r) => setTimeout(r, 150));
+            if (signal.aborted) throw new Error("Aborted");
+            return { user: "Ada Lovelace" };
+          },
+          transition("done", "loaded", reduce((_ctx, ev) => ({ user: ev.data.user }))),
+          transition("error", "failed"),
+        ),
+        loaded: final(),
+        failed: final(),
+      },
+      () => ({ user: null }),
+    );
+
+    const appService = interpret(appMachine);
+    display(inspectService(appService, "App Service"));
+  </script>
+
+  <script type="module" pinned>
+    display(
+      Inputs.button("Send SUBMIT to Child", {
+        reduce: () => appService.send("SUBMIT"),
+      }),
+    );
+  </script>
+
+  <script type="text/markdown">
+    ## 5. Debug, Contracts & Tracer (`@signal-fsm/core/debug`)
+    Inspect structural graph violations with `checkContracts()` and capture live `TraceMessage` events.
+  </script>
+  <script type="module" pinned>
+    const traces = [];
+    configureDebug({
+      validateMachine: false,
+      throwOnUnhandledEvent: false,
+      strictGuardReturn: true,
+      wrapErrors: true,
+      tracer: (msg) => traces.push(msg),
+    });
+
+    const broken = createMachine("start", {
+      start: state(immediate("loopA")),
+      loopA: state(immediate("loopB")),
+      loopB: state(immediate("loopA")),
+      orphan: final(),
+    });
+
+    const contractReport = checkContracts(broken);
+
+    const tracedMachine = createMachine(
+      {
+        idle: state(transition("GO", "done", guard((c) => c.ok), output("DISPATCHED"))),
+        done: final(),
+      },
+      () => ({ ok: true }),
+    );
+
+    const tracedService = interpret(tracedMachine);
+    tracedService.send("GO");
+    tracedService.send("NOPE");
+    resetDebug();
+
+    display(inspectService(tracedService, "Traced Service"));
+    display({ contractReport, traces });
+  </script>
+
+  <script type="text/markdown">
+    ## 6. `@signal-fsm/minimal`
+    Zero-signal callback-only `interpret()` from `@signal-fsm/minimal`.
+  </script>
+  <script type="module" pinned>
+    const pingMachine = createMachine("idle", {
+      idle: state(transition("PING", "pong", output("PONG_OUT"))),
+      pong: final(),
+    });
+
+    const minimalService = interpretMinimal(pingMachine, {
+      onChange: (s) => console.log("onChange ->", s.current(), s.outputs()),
+    });
+
+    display(inspectService(minimalService, "Minimal Service"));
+  </script>
+</notebook>

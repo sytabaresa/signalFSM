@@ -1,0 +1,20 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "target": "ES2022",
+    "allowJs": true,
+    "declaration": false,
+    "declarationMap": false,
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "noEmit": true,
+    "paths": {
+      "@signal-fsm/core": ["../packages/core/src/index.ts"],
+      "@signal-fsm/core/adapter": ["../packages/core/src/adapter.ts"],
+      "@signal-fsm/core/compat": ["../packages/core/src/compat.ts"],
+      "@signal-fsm/core/debug": ["../packages/core/src/debug.ts"],
+      "@signal-fsm/signals": ["../packages/signals/src/index.ts"],
+      "@signal-fsm/minimal": ["../packages/minimal/src/index.ts"]
+    }
+  },
+  "include": ["*.ts", "*.tsx", "*.js", "*.ipynb"]
+}

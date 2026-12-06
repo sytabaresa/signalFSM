@@ -1,0 +1,13 @@
+{
+  "name": "@signal-fsm/playground",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "notebooks preview --root .",
+    "build": "notebooks build --root ."
+  },
+  "devDependencies": {
+    "@observablehq/notebook-kit": "^2.12.0"
+  }
+}
