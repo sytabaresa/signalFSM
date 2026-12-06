@@ -4,6 +4,8 @@ export default defineConfig({
   entry: {
     index: 'src/index.ts',
     minimal: 'src/minimal.ts',
+    pure: 'src/pure.ts',
+    history: 'src/history.ts',
     compat: 'src/compat.ts',
     adapter: 'src/adapter.ts',
     react: 'src/react.ts',
@@ -27,6 +29,8 @@ export default defineConfig({
     '@vue/reactivity',
     '@signal-fsm/core',
     '@signal-fsm/core/minimal',
+    '@signal-fsm/core/pure',
+    '@signal-fsm/core/history',
     '@signal-fsm/core/compat',
     '@signal-fsm/core/adapter',
     '@signal-fsm/core/debug',

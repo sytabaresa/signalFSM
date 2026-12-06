@@ -117,6 +117,7 @@ export interface StoreMachineService<M extends MachineDef<any, any, any>> {
   readonly machine: M;
   readonly current: ReadonlySignal<StateOf<M>>;
   readonly context: Store<ContextOf<M>>;
+  readonly outputs: AdapterService<M>['outputs'];
   readonly child: AdapterService<M>['child'];
   readonly isFinal: { (): boolean; peek(): boolean };
   readonly isDisposed: boolean;
@@ -172,6 +173,7 @@ export function useStoreMachine<M extends MachineDef<any, any, any>>(
     machine: service.machine,
     current: service.current,
     context: store as Store<ContextOf<M>>,
+    outputs: service.outputs,
     child: service.child,
     isFinal: service.isFinal,
     get isDisposed() {

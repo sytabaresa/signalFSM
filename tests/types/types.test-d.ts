@@ -1,14 +1,21 @@
 import { expectTypeOf } from 'expect-type';
 import { describe, expect, it } from 'vitest';
 import {
+  DEEP,
+  SHALLOW,
   createMachine,
   final,
+  historyState,
   interpret,
   invoke,
+  output,
   reduce,
   state,
+  transduce,
   transition,
   type ContextOf,
+  type OutputOf,
+  type PureMachine,
   type ReadonlySignal,
   type Service,
   type StateOf,
@@ -105,6 +112,40 @@ describe('TypeScript type inference', () => {
       string
     >;
     expectTypeOf<ChildEvent>().toEqualTypeOf<'startBlinking' | 'finishBlinking'>();
+  });
+
+  it('infers OutputOf<M>, PureMachine<M>, and historyState template literal types', () => {
+    const m = createMachine(
+      {
+        idle: state(
+          transition('A', 'working', output({ command: 'CMD_A' as const })),
+        ),
+        working: state(
+          transition(
+            'B',
+            'done',
+            transduce((ctx) => ({
+              context: { count: ctx.count + 1 },
+              outputs: [{ command: 'CMD_B' as const }],
+            })),
+          ),
+        ),
+        done: final(),
+      },
+      { count: 0 },
+    );
+
+    expectTypeOf<OutputOf<typeof m>>().toEqualTypeOf<
+      { readonly command: 'CMD_A' } | { readonly command: 'CMD_B' }
+    >();
+
+    const pure = interpret(m, { mode: 'pure' });
+    expectTypeOf(pure).toEqualTypeOf<PureMachine<typeof m>>();
+
+    const sh = historyState(SHALLOW, 'workspace');
+    const dp = historyState(DEEP, 'workspace');
+    expectTypeOf(sh).toEqualTypeOf<'workspace.$H'>();
+    expectTypeOf(dp).toEqualTypeOf<'workspace.$H*'>();
   });
 });
 

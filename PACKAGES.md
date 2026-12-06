@@ -253,15 +253,132 @@ const customInterpret = createInterpreter(mySignalAdapter);
 
 ---
 
-## Debug & Validation (`@signal-fsm/core/debug` / `signal-fsm/debug`)
+## Debug, Contracts, Tracing & Diagrams (`@signal-fsm/core/debug` / `signal-fsm/debug`)
 
-Import `'@signal-fsm/core/debug'` (or `'signal-fsm/debug'`) for development-time machine graph validation (unknown target states, invalid initial states, missing `'error'` handlers on Promise `invoke`) and unhandled-event checks, or use `configureDebug` / `enableLogging`:
+Import `'@signal-fsm/core/debug'` (or `'signal-fsm/debug'`) for Kingly-inspired structural contract validation (`checkContracts`), `SignalFsmError` diagnostics, structured DevTool tracing (`tracer` / `createConsoleTracer`), and `toPlantUml` / `toMermaid` diagram generation:
 
 ```ts
 import 'signal-fsm/debug';
-import { enableLogging } from 'signal-fsm/debug';
+import {
+  checkContracts,
+  configureDebug,
+  enableLogging,
+  toMermaid,
+  toPlantUml,
+} from 'signal-fsm/debug';
 
+configureDebug({
+  checkContracts: 'warn',
+  strictGuardReturn: true,
+  wrapErrors: true,
+  tracer: true,
+});
+
+const report = checkContracts(machine);
+const plantUml = toPlantUml(machine);
+const mermaid = toMermaid(machine);
 enableLogging();
+```
+
+---
+
+## Pure / Stateless & Transducer Command Mode (`@signal-fsm/core/pure` / `signal-fsm/pure`)
+
+Run machines as pure functions `(state, event) => { state, outputs, transitioned }` (modeled after Kingly's `createPureStateMachine`), or combine `output()` / `transduce()` with declarative `commands` in stateful `interpret`:
+
+```ts
+import {
+  createMachine,
+  state,
+  final,
+  transition,
+  output,
+  transduce,
+  interpret,
+  interpretPure,
+} from 'signal-fsm';
+
+const checkout = createMachine(
+  'cart',
+  {
+    cart: state(
+      transition(
+        'PAY',
+        'charging',
+        transduce((ctx, ev: { amount: number }) => ({
+          context: { ...ctx, total: ev.amount },
+          outputs: [{ command: 'CHARGE', params: { amount: ev.amount } }],
+        })),
+      ),
+    ),
+    charging: state(
+      transition('PAID', 'done', output({ command: 'RECEIPT' })),
+    ),
+    done: final(),
+  },
+  { total: 0 },
+);
+
+// 1. Pure / Stateless execution (zero signals, zero side effects)
+const pure = interpretPure(checkout);
+const init = pure.initial();
+const step1 = pure.step(init.state, 'PAY', { amount: 50 });
+// step1.outputs -> [{ command: 'CHARGE', params: { amount: 50 } }]
+
+// 2. Polymorphic interpret({ mode: 'pure' }) or stateful command runner
+const service = interpret(checkout, {
+  commands: {
+    CHARGE: (params, { send }) => send('PAID', params),
+  },
+});
+service.send('PAY', { amount: 50 });
+```
+
+---
+
+## Shallow & Deep History Pseudo-States (`@signal-fsm/core/history` / `signal-fsm/history`)
+
+Compose compound regions and `SHALLOW` (`.$H`) / `DEEP` (`.$H*`) history pseudo-states strictly on top of the public DSL API:
+
+```ts
+import {
+  SHALLOW,
+  DEEP,
+  compound,
+  composeRegions,
+  createMachine,
+  final,
+  historyState,
+  interpret,
+  state,
+  transition,
+} from 'signal-fsm';
+
+const formatMachine = createMachine('plain', {
+  plain: state(transition('BOLD', 'bold')),
+  bold: state(transition('PLAIN', 'plain')),
+});
+
+const editorMachine = createMachine(
+  'viewing',
+  composeRegions({
+    viewing: state(transition('EDIT', 'editing')),
+    editing: compound(formatMachine, transition('VIEW', 'viewing')),
+  }),
+);
+
+const appMachine = createMachine(
+  'home',
+  composeRegions({
+    home: state(
+      transition('OPEN', 'workspace'),
+      transition('RESUME_SHALLOW', historyState(SHALLOW, 'workspace')),
+      transition('RESUME_DEEP', historyState(DEEP, 'workspace')),
+    ),
+    workspace: compound(editorMachine, transition('CLOSE', 'home')),
+    done: final(),
+  }),
+);
 ```
 
 ---

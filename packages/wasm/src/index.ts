@@ -1,4 +1,5 @@
 import {
+  NO_OUTPUT,
   batch,
   debugHooks,
   effect,
@@ -9,17 +10,42 @@ import {
   type InterpretOptions,
   type InvokeMeta,
   type MachineDef,
+  type OutputOf,
   type Service,
   type ServiceSnapshot,
   type TransitionModifier,
 } from '@signal-fsm/core';
 
-function runModifiers(m: TransitionModifier[], ctx: unknown, ev: unknown): unknown {
-  for (let i = 0; i < m.length; i++) {
-    if (m[i]!.k === 1) ctx = m[i]!.f(ctx, ev);
-    else if (m[i]!.k === 2) m[i]!.f(ctx, ev);
+function appendWasmOutputs(acc: unknown[] | null, val: unknown): unknown[] | null {
+  if (val === undefined) return acc;
+  if (Array.isArray(val)) {
+    for (let i = 0; i < val.length; i++) {
+      if (val[i] !== undefined) (acc ??= []).push(val[i]);
+    }
+    return acc;
   }
-  return ctx;
+  (acc ??= []).push(val);
+  return acc;
+}
+
+function runModifiers(
+  m: TransitionModifier[],
+  ctx: unknown,
+  ev: unknown,
+  outAcc: unknown[] | null,
+): { ctx: unknown; out: unknown[] | null } {
+  for (let i = 0; i < m.length; i++) {
+    const mod = m[i]!;
+    if (mod.k === 1) ctx = mod.f(ctx, ev);
+    else if (mod.k === 2) mod.f(ctx, ev);
+    else if (mod.k === 6) outAcc = appendWasmOutputs(outAcc, mod.f(ctx, ev));
+    else if (mod.k === 7) {
+      const res = mod.f(ctx, ev);
+      ctx = res.context;
+      outAcc = appendWasmOutputs(outAcc, res.outputs);
+    }
+  }
+  return { ctx, out: outAcc };
 }
 
 function matchTransitions<T extends { readonly m: TransitionModifier[] }>(
@@ -251,7 +277,15 @@ export async function loadSignalFsmWasm(
 export function compileMachineToWasm<M extends MachineDef<any, any, any>>(
   wasm: SignalFsmWasmInstance,
   machine: M,
-  activeContexts?: Map<number, { ctx: unknown; payload: unknown; updateCtx: (next: unknown) => void }>,
+  activeContexts?: Map<
+    number,
+    {
+      ctx: unknown;
+      payload: unknown;
+      outAcc: unknown[] | null;
+      updateCtx: (next: unknown) => void;
+    }
+  >,
 ): CompiledWasmMachine<M> {
   const stateNames = Object.keys(machine.states);
   const stateIndexByName: Record<string, number> = Object.create(null);
@@ -288,7 +322,7 @@ export function compileMachineToWasm<M extends MachineDef<any, any, any>>(
     let actionId = 0;
 
     const hasGuards = mods.some((m) => m.k === 0);
-    const hasMutators = mods.some((m) => m.k === 1 || m.k === 2);
+    const hasMutators = mods.some((m) => m.k !== 0);
 
     if (hasGuards && activeContexts) {
       guardId = wasm.registerGuard((fsmId) => {
@@ -306,8 +340,9 @@ export function compileMachineToWasm<M extends MachineDef<any, any, any>>(
       actionId = wasm.registerAction((fsmId) => {
         const slot = activeContexts.get(fsmId);
         if (!slot) return;
-        const next = runModifiers(mods, slot.ctx, slot.payload);
-        slot.updateCtx(next);
+        const res = runModifiers(mods, slot.ctx, slot.payload, slot.outAcc);
+        slot.outAcc = res.out;
+        slot.updateCtx(res.ctx);
       });
     }
 
@@ -382,7 +417,12 @@ export function compileMachineToWasm<M extends MachineDef<any, any, any>>(
 let nextWasmFsmId = 1;
 const activeSlots = new Map<
   number,
-  { ctx: unknown; payload: unknown; updateCtx: (next: unknown) => void }
+  {
+    ctx: unknown;
+    payload: unknown;
+    outAcc: unknown[] | null;
+    updateCtx: (next: unknown) => void;
+  }
 >();
 
 /**
@@ -414,6 +454,7 @@ export function interpretWasm<M extends MachineDef<any, any, any>>(
 
   const current = signal<string>(machine.initial);
   const context = signal<any>(initialCtx);
+  const outputs = signal<readonly OutputOf<M>[]>(NO_OUTPUT);
   const child = signal<Service<any> | undefined>(undefined);
   const isFinal = (() => !!machine.states[current()]?.final) as Service<M>['isFinal'];
   isFinal.peek = () => !!machine.states[current.peek()]?.final;
@@ -421,6 +462,7 @@ export function interpretWasm<M extends MachineDef<any, any, any>>(
   const slot = {
     ctx: initialCtx as unknown,
     payload: initEv as unknown,
+    outAcc: null as unknown[] | null,
     updateCtx(next: unknown) {
       slot.ctx = next;
       if (!Object.is(context.peek(), next)) {
@@ -468,7 +510,7 @@ export function interpretWasm<M extends MachineDef<any, any, any>>(
       const stop = effect(() => {
         const val = w.selector(context.peek());
         if (val && !disposed && wasm.exports.wasm_fsm_epoch(fsmPtr) === myEpoch) {
-          (send as (e: string, p?: unknown) => void)(w.event, { type: w.event, value: val });
+          sendImpl(w.event, { type: w.event, value: val });
         }
       });
       if (disposed || wasm.exports.wasm_fsm_epoch(fsmPtr) !== myEpoch) {
@@ -561,36 +603,43 @@ export function interpretWasm<M extends MachineDef<any, any, any>>(
 
   const resolveEpoch = (expectedEpoch: number, evName: string, evPayload: unknown) => {
     if (disposed || wasm.exports.wasm_fsm_epoch(fsmPtr) !== expectedEpoch) return;
-    (send as (e: string, p?: unknown) => void)(evName, evPayload);
+    sendImpl(evName, evPayload);
   };
 
-  const send = ((evName: string, payload?: any) => {
-    if (disposed) return;
+  function sendImpl(evName: string, payload?: any): readonly OutputOf<M>[] | null {
+    if (disposed) return null;
 
     const evId = compiled.eventIndexByName[evName];
     if (evId === undefined) {
       if (activeChild) {
-        activeChild.send(evName, payload);
-      } else {
-        debugHooks.onUnhandledEvent?.(evName, current.peek());
+        return activeChild.send(evName, payload);
       }
-      return;
+      debugHooks.onUnhandledEvent?.(evName, current.peek());
+      return null;
     }
 
+    let stepOut: readonly OutputOf<M>[] | null = null;
     batch(() => {
       slot.payload = payload;
+      slot.outAcc = null;
       clearEntry();
       const fired = wasm.exports.wasm_fsm_send(fsmPtr, evId, 0);
       if (fired) {
+        stepOut = (slot.outAcc ?? NO_OUTPUT) as readonly OutputOf<M>[];
+        outputs(stepOut);
         syncAfterEnter(payload, true);
       }
     });
-  }) as Service<M>['send'];
+    return stepOut;
+  }
+
+  const send = sendImpl as Service<M>['send'];
 
   const service: Service<M> = {
     machine,
     current: current as Service<M>['current'],
     context: context as Service<M>['context'],
+    outputs,
     child: child as Service<M>['child'],
     isFinal,
     get isDisposed() {
@@ -605,6 +654,7 @@ export function interpretWasm<M extends MachineDef<any, any, any>>(
           context: context(),
           isFinal: isFinal(),
           child: child(),
+          outputs: outputs(),
         };
         untrack(() => listener(snap));
       }),
@@ -618,6 +668,10 @@ export function interpretWasm<M extends MachineDef<any, any, any>>(
   };
 
   batch(() => {
+    if (slot.outAcc) {
+      outputs(slot.outAcc as readonly OutputOf<M>[]);
+      slot.outAcc = null;
+    }
     syncAfterEnter(initEv, false);
   });
   return service;
