@@ -6,13 +6,13 @@ import {
   final,
   guard,
   immediate,
-  interpret,
   invoke,
   output,
   reduce,
   state,
   transition,
 } from '@signal-fsm/core';
+import { interpret } from '@signal-fsm/signals';
 import type { TraceMessage } from '@signal-fsm/core';
 import {
   SignalFsmError,

@@ -1,18 +1,12 @@
 /**
- * Default public entry point for `@signal-fsm/core` (and `signal-fsm`).
- * Re-exports the ergonomic `compat` constructors alongside micro-signals and core types.
+ * Default public entry point for `@signal-fsm/core`.
+ * Exports the signal-engine-agnostic machine DSL, compiler helpers, and core types.
  */
 
 export {
-  signal,
-  computed,
-  effect,
-  batch,
-  untrack,
-} from './signals.js';
-
-export {
   NO_OUTPUT,
+  createMachine as createMinimalMachine,
+  state as minimalState,
   final,
   transition,
   immediate,
@@ -21,6 +15,10 @@ export {
   action,
   output,
   transduce,
+  invokeFn,
+  invokeMachine,
+  matchTransitions,
+  runModifiers,
   isMachine,
   debugHooks,
 } from './machine.js';
@@ -30,7 +28,6 @@ export {
   state,
   watch,
   invoke,
-  interpret,
   isSignal,
 } from './compat.js';
 
@@ -77,4 +74,3 @@ export type {
   ContractReport,
   DebugHooks,
 } from './types.js';
-

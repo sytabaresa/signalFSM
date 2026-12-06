@@ -17,11 +17,6 @@
       "import": "./dist/index.js",
       "require": "./dist/index.cjs"
     },
-    "./minimal": {
-      "types": "./dist/minimal.d.ts",
-      "import": "./dist/minimal.js",
-      "require": "./dist/minimal.cjs"
-    },
     "./compat": {
       "types": "./dist/compat.d.ts",
       "import": "./dist/compat.js",

@@ -4,7 +4,7 @@ import {
   isMachine,
   matchTransitions,
   runModifiers,
-} from './machine.js';
+} from '@signal-fsm/core';
 import type {
   ContextFactory,
   InterpretOptions,
@@ -12,12 +12,12 @@ import type {
   MachineDef,
   OutputOf,
   Service,
-} from './types.js';
+} from '@signal-fsm/core';
 
 export {
   NO_OUTPUT,
-  createMachine,
-  state,
+  createMinimalMachine as createMachine,
+  minimalState as state,
   final,
   transition,
   immediate,
@@ -30,7 +30,7 @@ export {
   invokeMachine,
   isMachine,
   debugHooks,
-} from './machine.js';
+} from '@signal-fsm/core';
 
 export type {
   InvokeMeta,
@@ -67,11 +67,11 @@ export type {
   ContractViolation,
   ContractReport,
   DebugHooks,
-} from './types.js';
+} from '@signal-fsm/core';
 
 /**
- * Minimal zero-signal service returned by `@signal-fsm/core/minimal`'s {@link interpret}.
- * Exposes `.current()`, `.context()`, `.child()`, `.isFinal()`, and direct `send(type, payload?)`.
+ * Minimal zero-signal service returned by `@signal-fsm/minimal`'s {@link interpret}.
+ * Exposes `.current()`, `.context()`, `.outputs()`, `.child()`, `.isFinal()`, and direct `send(type, payload?)`.
  */
 export type CoreService<M extends MachineDef<any, any, any> = MachineDef<any, any, any>> = Omit<
   Service<M>,

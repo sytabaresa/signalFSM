@@ -3,11 +3,9 @@ import {
   NO_OUTPUT,
   action,
   createMachine,
-  effect,
   final,
   guard,
   immediate,
-  interpret,
   invoke,
   output,
   reduce,
@@ -15,6 +13,13 @@ import {
   transduce,
   transition,
 } from '@signal-fsm/core';
+import {
+  computed,
+  effect,
+  interpret,
+  signal,
+  untrack,
+} from '@signal-fsm/signals';
 import {
   NO_OUTPUT as MINIMAL_NO_OUTPUT,
   createMachine as createMinimalMachine,
@@ -24,9 +29,8 @@ import {
   state as minimalState,
   transduce as minimalTransduce,
   transition as minimalTransition,
-} from '@signal-fsm/core/minimal';
+} from '@signal-fsm/minimal';
 import { createInterpreter } from '@signal-fsm/core/adapter';
-import { computed, signal, untrack } from '@signal-fsm/core';
 
 describe('Transducer outputs & send() return values', () => {
   it('returns NO_OUTPUT on transitions without output/transduce and null when no transition fires', () => {

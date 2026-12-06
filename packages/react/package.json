@@ -20,7 +20,8 @@
     "test": "pnpm --dir ../.. vitest run --project react"
   },
   "dependencies": {
-    "@signal-fsm/core": "workspace:*"
+    "@signal-fsm/core": "workspace:*",
+    "@signal-fsm/signals": "workspace:*"
   },
   "peerDependencies": {
     "react": ">=18.0.0"

@@ -70,7 +70,7 @@
     "test:py": "python3 -m unittest discover -s tests/micropython -p \"test_*.py\" -v",
     "test:all": "pnpm test && pnpm run test:c && pnpm run test:py",
     "bench": "vitest bench --run",
-    "size": "node -e \"import('fs').then(fs=>import('zlib').then(zlib=>{for(const f of ['packages/core/dist/index.js','packages/core/dist/minimal.js']){const b=fs.readFileSync(f);console.log(f+':',b.length,'B min,',zlib.gzipSync(b).length,'B gzip');}}))\"",
+    "size": "node -e \"import('fs').then(fs=>import('zlib').then(zlib=>{for(const f of ['packages/core/dist/index.js','packages/signals/dist/index.js','packages/minimal/dist/index.js']){const b=fs.readFileSync(f);console.log(f+':',b.length,'B min,',zlib.gzipSync(b).length,'B gzip');}}))\"",
     "size:report": "node scripts/measure-sizes.mjs"
   },
   "dependencies": {

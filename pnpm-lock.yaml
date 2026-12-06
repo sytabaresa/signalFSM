@@ -51,6 +51,12 @@ importers:
 
   packages/core: {}
 
+  packages/minimal:
+    dependencies:
+      '@signal-fsm/core':
+        specifier: workspace:*
+        version: link:../core
+
   packages/preact:
     dependencies:
       '@preact/signals-core':
@@ -65,9 +71,18 @@ importers:
       '@signal-fsm/core':
         specifier: workspace:*
         version: link:../core
+      '@signal-fsm/signals':
+        specifier: workspace:*
+        version: link:../signals
       react:
         specifier: '>=18.0.0'
         version: 19.3.1
+
+  packages/signals:
+    dependencies:
+      '@signal-fsm/core':
+        specifier: workspace:*
+        version: link:../core
 
   packages/solid:
     dependencies:
@@ -86,6 +101,15 @@ importers:
       '@vue/reactivity':
         specifier: '>=3.4.0'
         version: 3.5.47
+
+  packages/wasm:
+    dependencies:
+      '@signal-fsm/core':
+        specifier: workspace:*
+        version: link:../core
+      '@signal-fsm/signals':
+        specifier: workspace:*
+        version: link:../signals
 
 packages:
 

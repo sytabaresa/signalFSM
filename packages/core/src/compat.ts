@@ -5,18 +5,14 @@ import {
   transition,
   watchEvent,
 } from './machine.js';
-import { interpret as baseInterpret } from './interpret.js';
 import type {
   CompiledTransition,
   ContextFactory,
   ContextInit,
   ExtractItemsEvents,
-  InterpretOptions,
   InvokeMeta,
   MachineDef,
-  OnChangeCallback,
   ReadonlySignal,
-  Service,
   StateDef,
   StateItem,
   StatesMap,
@@ -180,42 +176,6 @@ export function createMachine(
   }
 
   return baseCreateMachine(initial, states, factory);
-}
-
-/**
- * Interpret a machine with structured {@link InterpretOptions}.
- * @param machine - Compiled machine definition.
- * @param options - Optional `{ onChange, initialContext, event }`.
- */
-export function interpret<M extends MachineDef<any, any, any>>(
-  machine: M,
-  options?: InterpretOptions<M>,
-): Service<M>;
-/**
- * Interpret a machine with positional callback arguments.
- * @param machine - Compiled machine definition.
- * @param onChange - Optional callback invoked on state transitions.
- * @param initialContext - Optional initial context override.
- * @param event - Optional initial event passed to the context factory.
- */
-export function interpret<M extends MachineDef<any, any, any>>(
-  machine: M,
-  onChange?: OnChangeCallback<M>,
-  initialContext?: Partial<M['_context']> | Record<string, any>,
-  event?: unknown,
-): Service<M>;
-export function interpret<M extends MachineDef<any, any, any>>(
-  machine: M,
-  optsOrCb?: InterpretOptions<M> | OnChangeCallback<M>,
-  maybeInit?: Partial<M['_context']> | Record<string, any>,
-  maybeEv?: unknown,
-): Service<M> {
-  const isFn = typeof optsOrCb === 'function';
-  return baseInterpret(machine, {
-    onChange: isFn ? optsOrCb : optsOrCb?.onChange,
-    initialContext: isFn ? maybeInit : optsOrCb?.initialContext,
-    event: isFn ? maybeEv : optsOrCb?.event,
-  });
 }
 
 /**

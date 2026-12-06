@@ -22,7 +22,8 @@
     "test": "pnpm --dir ../.. vitest run --project wasm"
   },
   "dependencies": {
-    "@signal-fsm/core": "workspace:*"
+    "@signal-fsm/core": "workspace:*",
+    "@signal-fsm/signals": "workspace:*"
   },
   "license": "MIT"
 }

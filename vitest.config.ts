@@ -6,7 +6,8 @@ export default defineConfig({
   resolve: {
     conditions: ['browser', 'development'],
     alias: {
-      '@signal-fsm/core/minimal': r('./packages/core/src/minimal.ts'),
+      '@signal-fsm/signals': r('./packages/signals/src/index.ts'),
+      '@signal-fsm/minimal': r('./packages/minimal/src/index.ts'),
       '@signal-fsm/core/compat': r('./packages/core/src/compat.ts'),
       '@signal-fsm/core/adapter': r('./packages/core/src/adapter.ts'),
       '@signal-fsm/core/debug': r('./packages/core/src/debug.ts'),

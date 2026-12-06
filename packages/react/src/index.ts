@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
+import type {
+  ContextOf,
+  InterpretOptions,
+  MachineDef,
+  Service,
+  StateOf,
+} from '@signal-fsm/core';
 import {
   effect,
   interpret,
   untrack,
-  type ContextOf,
-  type InterpretOptions,
-  type MachineDef,
-  type Service,
-  type StateOf,
-} from '@signal-fsm/core';
+} from '@signal-fsm/signals';
 
 /** Snapshot of the deepest active child (or root) state machine service. */
 export interface ActiveStateSnapshot {

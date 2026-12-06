@@ -1,11 +1,7 @@
 import {
   NO_OUTPUT,
-  batch,
   debugHooks,
-  effect,
   isMachine,
-  signal,
-  untrack,
   type ContextFactory,
   type InterpretOptions,
   type InvokeMeta,
@@ -15,6 +11,12 @@ import {
   type ServiceSnapshot,
   type TransitionModifier,
 } from '@signal-fsm/core';
+import {
+  batch,
+  effect,
+  signal,
+  untrack,
+} from '@signal-fsm/signals';
 
 function runModifiers(m: TransitionModifier[], ctx: unknown, ev: unknown): unknown {
   for (let i = 0; i < m.length; i++) {

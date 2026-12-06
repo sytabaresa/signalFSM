@@ -1,21 +1,11 @@
+import type { ReadonlySignal, WritableSignal } from '@signal-fsm/core';
+
+export type { ReadonlySignal, WritableSignal };
+
 /**
  * Ultra-compact, glitch-free, zero-Set micro-signal engine.
  * Uses return-only effect cleanups and flat arrays for C/Wasm/MicroPython portability.
  */
-
-/** A reactive read-only signal that tracks subscribers when invoked inside an effect or computed. */
-export interface ReadonlySignal<T> {
-  /** Read the current value and subscribe if inside a tracking scope. */
-  (): T;
-  /** Read the current value without subscribing to updates. */
-  peek(): T;
-}
-
-/** A reactive writable signal that reads when called with 0 arguments and writes when called with 1 argument. */
-export interface WritableSignal<T> extends ReadonlySignal<T> {
-  /** Update the signal value and notify subscribers if changed (`!Object.is`). */
-  (value: T): void;
-}
 
 /** Internal subscriber node representing a computed or effect computation. */
 export interface Sub {
