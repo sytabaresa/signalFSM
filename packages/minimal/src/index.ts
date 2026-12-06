@@ -1,7 +1,7 @@
 import {
   InvokeKind,
   NO_OUTPUT,
-  debugHooks,
+  debugHook,
   isMachine,
   matchTransitions,
   runModifiers,
@@ -31,7 +31,7 @@ export {
   invokeFn,
   invokeMachine,
   isMachine,
-  debugHooks,
+  debugHook,
 } from '@signal-fsm/core';
 
 export type {
@@ -151,10 +151,10 @@ export function interpret<M extends MachineDef<any, any, any>>(
     if (!isInit) clear();
 
     let steps = 0;
-    const max = debugHooks.maxImmediateSteps ?? 100;
+    const max = (debugHook && debugHook('max')) || 100;
 
-    if (isInit && debugHooks.tracer) {
-      debugHooks.tracer({ type: 'INIT', state: name, context: nextCtx, event: ev });
+    if (isInit && debugHook) {
+      debugHook('init', name, nextCtx, ev);
     }
 
     while (true) {
@@ -163,14 +163,7 @@ export function interpret<M extends MachineDef<any, any, any>>(
       if (!isInit || steps) {
         ctx = nextCtx;
         cur = name;
-        debugHooks.onEnter?.(machine, name, nextCtx, prev, ev);
-        debugHooks.tracer?.({
-          type: 'ENTER',
-          to: name,
-          context: nextCtx,
-          prevContext: prev,
-          event: ev,
-        });
+        if (debugHook) debugHook('enter', machine, name, nextCtx, prev, ev);
       }
 
       const def = machine.states[name];
@@ -179,7 +172,7 @@ export function interpret<M extends MachineDef<any, any, any>>(
       const imm = matchTransitions(def.immediates, nextCtx, ev, name);
       if (imm) {
         if (++steps > max) throw new Error(`Infinite immediate loop at "${name}"`);
-        debugHooks.tracer?.({ type: 'IMMEDIATE', from: name, to: imm.to, context: nextCtx });
+        if (debugHook) debugHook('imm', name, imm.to, nextCtx);
         prev = nextCtx;
         nextCtx = runModifiers(imm.m, nextCtx, ev, outAcc, name, null);
         name = imm.to;
@@ -254,12 +247,7 @@ export function interpret<M extends MachineDef<any, any, any>>(
     if (!isInit || settledOutputs.length) {
       lastOutputs = settledOutputs;
     }
-    debugHooks.tracer?.({
-      type: 'OUTPUTS',
-      state: name,
-      context: nextCtx,
-      outputs: settledOutputs,
-    });
+    if (debugHook) debugHook('out', name, nextCtx, settledOutputs);
 
     if (notify && !disposed) onChange?.(service as unknown as Service<M>);
   };
@@ -272,13 +260,7 @@ export function interpret<M extends MachineDef<any, any, any>>(
    */
   function send(type: string, payload?: unknown): readonly OutputOf<M>[] | null {
     if (disposed) return null;
-    debugHooks.tracer?.({
-      type: 'INPUT',
-      state: cur,
-      event: type,
-      payload,
-      context: ctx,
-    });
+    if (debugHook) debugHook('in', cur, type, payload, ctx);
     const list = machine.states[cur]?.transitions[type];
     if (list) {
       const t = matchTransitions(list, ctx, payload, cur);
@@ -288,12 +270,12 @@ export function interpret<M extends MachineDef<any, any, any>>(
         enter(t.to, nextCtx, ctx, payload, 0, 1, outAcc);
         return outAcc.length ? outAcc : NO_OUTPUT;
       }
-      debugHooks.onAllGuardsFailed?.(type, cur, payload);
+      if (debugHook) debugHook('fail', type, cur, payload);
     }
     if (activeChild) {
       return activeChild.send(type, payload);
-    } else if (!list) {
-      debugHooks.onUnhandledEvent?.(type, cur);
+    } else if (!list && debugHook) {
+      debugHook('unhandled', type, cur);
     }
     return null;
   }

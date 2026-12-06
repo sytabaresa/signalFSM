@@ -416,6 +416,9 @@ export type TraceMessage =
       readonly report: ContractReport;
     };
 
+/** Single dispatcher hook registered by `@signal-fsm/core/debug`. */
+export type DebugHook = (kind: string, ...args: any[]) => any;
+
 /** Global hooks populated by `@signal-fsm/core/debug` for validation, logging, tracing, and loop protection. */
 export interface DebugHooks {
   onCreate?: (initial: string, states: StatesMap) => void;

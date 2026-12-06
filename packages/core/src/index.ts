@@ -23,7 +23,8 @@ export {
   matchTransitions,
   runModifiers,
   isMachine,
-  debugHooks,
+  debugHook,
+  setDebugHook,
 } from './machine.js';
 
 export {
@@ -70,5 +71,6 @@ export {
   type TraceMessage,
   type ContractViolation,
   type ContractReport,
+  type DebugHook,
   type DebugHooks,
 } from './types.js';

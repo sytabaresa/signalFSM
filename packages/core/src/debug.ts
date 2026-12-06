@@ -1,4 +1,4 @@
-import { debugHooks } from './machine.js';
+import { setDebugHook } from './machine.js';
 import {
   InvokeKind,
   ModifierKind,
@@ -12,6 +12,63 @@ import {
   type TraceMessage,
   type TransitionModifier,
 } from './types.js';
+
+/** Global mutable debug hooks registry populated by `@signal-fsm/core/debug`. */
+export const debugHooks: DebugHooks = {};
+
+function dispatchDebug(kind: string, ...args: any[]): any {
+  switch (kind) {
+    case 'max':
+      return debugHooks.maxImmediateSteps;
+    case 'create':
+      return debugHooks.onCreate?.(args[0], args[1]);
+    case 'guard':
+      return debugHooks.evalGuard
+        ? debugHooks.evalGuard(args[0], args[1], args[2], args[3], args[4], args[5])
+        : args[0](args[1], args[2]);
+    case 'mod':
+      return debugHooks.runModifier
+        ? debugHooks.runModifier(args[0], args[1], args[2], args[3], args[4])
+        : args[0].f(args[1], args[2]);
+    case 'init':
+      return debugHooks.tracer?.({ type: 'INIT', state: args[0], context: args[1], event: args[2] });
+    case 'enter':
+      debugHooks.onEnter?.(args[0], args[1], args[2], args[3], args[4]);
+      return debugHooks.tracer?.({
+        type: 'ENTER',
+        to: args[1],
+        context: args[2],
+        prevContext: args[3],
+        event: args[4],
+      });
+    case 'imm':
+      return debugHooks.tracer?.({
+        type: 'IMMEDIATE',
+        from: args[0],
+        to: args[1],
+        context: args[2],
+      });
+    case 'out':
+      return debugHooks.tracer?.({
+        type: 'OUTPUTS',
+        state: args[0],
+        context: args[1],
+        outputs: args[2],
+      });
+    case 'in':
+      return debugHooks.tracer?.({
+        type: 'INPUT',
+        state: args[0],
+        event: args[1],
+        payload: args[2],
+        context: args[3],
+      });
+    case 'fail':
+      return debugHooks.onAllGuardsFailed?.(args[0], args[1], args[2]);
+    case 'unhandled':
+      return debugHooks.onUnhandledEvent?.(args[0], args[1]);
+  }
+}
 
 /** Configuration options for {@link configureDebug}. */
 export interface DebugOptions {
@@ -303,30 +360,21 @@ export const fsmContracts = {
     if (initial in states) {
       const seen = new Set<string>([initial]);
       const queue = [initial];
+      const enqueue = (list: ReadonlyArray<{ readonly to: string }>) => {
+        for (const item of list) {
+          if (item.to in states && !seen.has(item.to)) {
+            seen.add(item.to);
+            queue.push(item.to);
+          }
+        }
+      };
       while (queue.length > 0) {
         const cur = queue.shift()!;
         const def = states[cur];
         if (!def) continue;
-        for (const ev of Object.keys(def.transitions)) {
-          for (const t of def.transitions[ev]!) {
-            if (t.to in states && !seen.has(t.to)) {
-              seen.add(t.to);
-              queue.push(t.to);
-            }
-          }
-        }
-        for (const imm of def.immediates) {
-          if (imm.to in states && !seen.has(imm.to)) {
-            seen.add(imm.to);
-            queue.push(imm.to);
-          }
-        }
-        for (const w of def.watchers) {
-          if (w.to in states && !seen.has(w.to)) {
-            seen.add(w.to);
-            queue.push(w.to);
-          }
-        }
+        for (const ev of Object.keys(def.transitions)) enqueue(def.transitions[ev]!);
+        enqueue(def.immediates);
+        enqueue(def.watchers);
       }
       for (const name of stateNames) {
         if (!seen.has(name)) {
@@ -476,18 +524,19 @@ export function enableLogging(
   logger: Pick<Console, 'log' | 'groupCollapsed' | 'groupEnd'> = console,
 ): void {
   debugHooks.onEnter = createConsoleLogger(logger);
+  setDebugHook(dispatchDebug);
 }
 
 let activeStrictGuard = false;
 let activeWrapErrors = false;
 let activeThrowOnUnhandled = false;
 
-function traceError(
+function throwTraced(
   err: unknown,
   stateName: string,
   eventName: string | null,
   ctx: unknown,
-): void {
+): never {
   debugHooks.tracer?.({
     type: 'ERROR',
     error: err instanceof Error ? err : new Error(String(err)),
@@ -495,6 +544,7 @@ function traceError(
     event: eventName ?? undefined,
     context: ctx,
   });
+  throw err;
 }
 
 function syncDebugExecutionHooks(): void {
@@ -529,8 +579,7 @@ function syncDebugExecutionHooks(): void {
                 },
               )
             : err;
-          traceError(wrapped, stateName, eventName, ctx);
-          throw wrapped;
+          throwTraced(wrapped, stateName, eventName, ctx);
         }
 
         if (activeStrictGuard && typeof result !== 'boolean') {
@@ -547,8 +596,7 @@ function syncDebugExecutionHooks(): void {
               probableCause: `Guard predicate "${guardName}" must return a strict boolean.`,
             },
           );
-          traceError(err, stateName, eventName, ctx);
-          throw err;
+          throwTraced(err, stateName, eventName, ctx);
         }
 
         const passed = Boolean(result);
@@ -591,8 +639,7 @@ function syncDebugExecutionHooks(): void {
               cause: err,
             },
           );
-          traceError(wrapped, stateName, eventName, ctx);
-          throw wrapped;
+          throwTraced(wrapped, stateName, eventName, ctx);
         }
       }
     : undefined;
@@ -621,26 +668,21 @@ function syncDebugExecutionHooks(): void {
  * @param options - Partial debug configuration.
  */
 export function configureDebug(options: DebugOptions = {}): void {
-  if (options.validateMachine === true) {
-    debugHooks.onCreate = (initial, states) => defaultValidateMachine(initial, states, false);
-  } else if (options.validateMachine === 'warn') {
-    debugHooks.onCreate = (initial, states) => defaultValidateMachine(initial, states, true);
-  } else if (options.validateMachine === false) {
-    debugHooks.onCreate = undefined;
+  if (options.validateMachine !== undefined) {
+    debugHooks.onCreate = options.validateMachine
+      ? (initial, states) => defaultValidateMachine(initial, states, options.validateMachine === 'warn')
+      : undefined;
   }
 
-  if (options.throwOnUnhandledEvent === true) {
-    activeThrowOnUnhandled = true;
-  } else if (options.throwOnUnhandledEvent === false) {
-    activeThrowOnUnhandled = false;
+  if (options.throwOnUnhandledEvent !== undefined) {
+    activeThrowOnUnhandled = options.throwOnUnhandledEvent;
   }
 
-  if (options.onEnter === true) {
-    debugHooks.onEnter = createConsoleLogger(options.logger);
-  } else if (options.onEnter === false) {
-    debugHooks.onEnter = undefined;
-  } else if (typeof options.onEnter === 'function') {
-    debugHooks.onEnter = options.onEnter;
+  if (options.onEnter !== undefined) {
+    debugHooks.onEnter =
+      options.onEnter === true
+        ? createConsoleLogger(options.logger)
+        : options.onEnter || undefined;
   }
 
   if (options.maxImmediateSteps !== undefined) {
@@ -655,15 +697,13 @@ export function configureDebug(options: DebugOptions = {}): void {
     activeWrapErrors = options.wrapErrors;
   }
 
-  if (options.tracer === true) {
-    debugHooks.tracer = createConsoleTracer(options.logger);
-  } else if (options.tracer === false) {
-    debugHooks.tracer = undefined;
-  } else if (typeof options.tracer === 'function') {
-    debugHooks.tracer = options.tracer;
+  if (options.tracer !== undefined) {
+    debugHooks.tracer =
+      options.tracer === true ? createConsoleTracer(options.logger) : options.tracer || undefined;
   }
 
   syncDebugExecutionHooks();
+  setDebugHook(dispatchDebug);
 }
 
 /**
@@ -673,14 +713,10 @@ export function resetDebug(): void {
   activeStrictGuard = false;
   activeWrapErrors = false;
   activeThrowOnUnhandled = false;
-  debugHooks.onCreate = undefined;
-  debugHooks.onEnter = undefined;
-  debugHooks.onUnhandledEvent = undefined;
-  debugHooks.onAllGuardsFailed = undefined;
-  debugHooks.evalGuard = undefined;
-  debugHooks.runModifier = undefined;
-  debugHooks.tracer = undefined;
-  debugHooks.maxImmediateSteps = undefined;
+  for (const k of Object.keys(debugHooks) as (keyof DebugHooks)[]) {
+    debugHooks[k] = undefined;
+  }
+  setDebugHook(undefined);
 }
 
 // Activate strict graph validation and unhandled-event checks on side-effect import

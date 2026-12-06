@@ -1,6 +1,6 @@
 import {
   NO_OUTPUT,
-  debugHooks,
+  debugHook,
   isMachine,
   matchTransitions,
   runModifiers,
@@ -130,10 +130,10 @@ export function createInterpreter(adapter: SignalAdapter) {
       let steps = 0;
 
       if (!isInit) cleanupEntry();
-      const maxSteps = debugHooks.maxImmediateSteps ?? 100;
+      const maxSteps = (debugHook && debugHook('max')) || 100;
 
-      if (isInit && debugHooks.tracer) {
-        debugHooks.tracer({ type: 'INIT', state: name, context: ctx, event: eventArg });
+      if (isInit && debugHook) {
+        debugHook('init', name, ctx, eventArg);
       }
 
       while (true) {
@@ -142,14 +142,7 @@ export function createInterpreter(adapter: SignalAdapter) {
         if (!isInit || steps > 0) {
           if (!Object.is(prev, ctx)) contextHandle.set(ctx);
           currentHandle.set(name);
-          debugHooks.onEnter?.(machine, name, ctx, prev, eventArg);
-          debugHooks.tracer?.({
-            type: 'ENTER',
-            to: name,
-            context: ctx,
-            prevContext: prev,
-            event: eventArg,
-          });
+          if (debugHook) debugHook('enter', machine, name, ctx, prev, eventArg);
         }
 
         const def: StateDef<any, any> | undefined = machine.states[name];
@@ -160,7 +153,7 @@ export function createInterpreter(adapter: SignalAdapter) {
           if (++steps > maxSteps) {
             throw new Error(`Infinite immediate loop at "${name}"`);
           }
-          debugHooks.tracer?.({ type: 'IMMEDIATE', from: name, to: imm.to, context: ctx });
+          if (debugHook) debugHook('imm', name, imm.to, ctx);
           prev = ctx;
           ctx = runModifiers(imm.m, ctx, eventArg, outAcc, name, null);
           name = imm.to;
@@ -267,12 +260,7 @@ export function createInterpreter(adapter: SignalAdapter) {
       if (!isInit || settledOutputs.length) {
         outputsHandle.set(settledOutputs);
       }
-      debugHooks.tracer?.({
-        type: 'OUTPUTS',
-        state: name,
-        context: ctx,
-        outputs: settledOutputs,
-      });
+      if (debugHook) debugHook('out', name, ctx, settledOutputs);
 
       if (notify && !disposed) onChange?.(service as unknown as Service<M>);
     }
@@ -318,26 +306,20 @@ export function createInterpreter(adapter: SignalAdapter) {
       const def = machine.states[active];
       if (!def) return null;
 
-      debugHooks.tracer?.({
-        type: 'INPUT',
-        state: active,
-        event: type,
-        payload,
-        context: contextHandle.peek(),
-      });
+      if (debugHook) debugHook('in', active, type, payload, contextHandle.peek());
 
       const list = def.transitions[type];
       const result = list ? dispatchTransition(list, payload, active, type) : null;
 
       if (result === null && !disposed) {
-        if (list) {
-          debugHooks.onAllGuardsFailed?.(type, active, payload);
+        if (list && debugHook) {
+          debugHook('fail', type, active, payload);
         }
         const activeChild = childHandle.peek();
         if (activeChild) {
           return activeChild.send(type, payload);
-        } else if (!list) {
-          debugHooks.onUnhandledEvent?.(type, active);
+        } else if (!list && debugHook) {
+          debugHook('unhandled', type, active);
         }
       }
       return result;

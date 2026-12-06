@@ -1,30 +1,30 @@
 {
-  "generatedAt": "2026-12-06T12:01:30.441Z",
+  "generatedAt": "2026-12-06T12:15:39.491Z",
   "package": "signal-fsm",
   "scenarios": [
     {
       "name": "vanilla-core-callback",
       "description": "Zero-signal embedded/callback-only FSM (@signal-fsm/minimal)",
       "external": [],
-      "minifiedBytes": 3223,
-      "gzipBytes": 1576,
-      "brotliBytes": 1448
+      "minifiedBytes": 2970,
+      "gzipBytes": 1474,
+      "brotliBytes": 1358
     },
     {
       "name": "vanilla-signals",
       "description": "Full reactive FSM with built-in micro-signals (@signal-fsm/core + @signal-fsm/signals)",
       "external": [],
-      "minifiedBytes": 5332,
-      "gzipBytes": 2451,
-      "brotliBytes": 2283
+      "minifiedBytes": 5079,
+      "gzipBytes": 2339,
+      "brotliBytes": 2192
     },
     {
       "name": "svelte-store",
       "description": "Svelte store contract via @signal-fsm/svelte (@signal-fsm/core + @signal-fsm/signals)",
       "external": [],
-      "minifiedBytes": 5443,
-      "gzipBytes": 2492,
-      "brotliBytes": 2303
+      "minifiedBytes": 5190,
+      "gzipBytes": 2381,
+      "brotliBytes": 2213
     },
     {
       "name": "react-raw",
@@ -32,9 +32,9 @@
       "external": [
         "react"
       ],
-      "minifiedBytes": 3303,
-      "gzipBytes": 1624,
-      "brotliBytes": 1490
+      "minifiedBytes": 3050,
+      "gzipBytes": 1521,
+      "brotliBytes": 1405
     },
     {
       "name": "react-signals",
@@ -42,9 +42,9 @@
       "external": [
         "react"
       ],
-      "minifiedBytes": 7712,
-      "gzipBytes": 3226,
-      "brotliBytes": 2987
+      "minifiedBytes": 7459,
+      "gzipBytes": 3118,
+      "brotliBytes": 2900
     },
     {
       "name": "react-preact-signals",
@@ -54,9 +54,9 @@
         "@preact/signals-core",
         "@preact/signals-react/runtime"
       ],
-      "minifiedBytes": 4567,
-      "gzipBytes": 2130,
-      "brotliBytes": 1980
+      "minifiedBytes": 4314,
+      "gzipBytes": 2021,
+      "brotliBytes": 1872
     },
     {
       "name": "solid",
@@ -65,9 +65,9 @@
         "solid-js",
         "solid-js/store"
       ],
-      "minifiedBytes": 4612,
-      "gzipBytes": 2179,
-      "brotliBytes": 2012
+      "minifiedBytes": 4359,
+      "gzipBytes": 2071,
+      "brotliBytes": 1930
     },
     {
       "name": "solid-store",
@@ -76,9 +76,9 @@
         "solid-js",
         "solid-js/store"
       ],
-      "minifiedBytes": 5019,
-      "gzipBytes": 2325,
-      "brotliBytes": 2160
+      "minifiedBytes": 4766,
+      "gzipBytes": 2222,
+      "brotliBytes": 2054
     },
     {
       "name": "preact-signals",
@@ -86,9 +86,9 @@
       "external": [
         "@preact/signals-core"
       ],
-      "minifiedBytes": 4356,
-      "gzipBytes": 2052,
-      "brotliBytes": 1898
+      "minifiedBytes": 4103,
+      "gzipBytes": 1942,
+      "brotliBytes": 1797
     },
     {
       "name": "preact-raw",
@@ -96,9 +96,9 @@
       "external": [
         "preact/hooks"
       ],
-      "minifiedBytes": 3311,
-      "gzipBytes": 1630,
-      "brotliBytes": 1504
+      "minifiedBytes": 3058,
+      "gzipBytes": 1529,
+      "brotliBytes": 1416
     },
     {
       "name": "vue-reactivity",
@@ -106,17 +106,17 @@
       "external": [
         "@vue/reactivity"
       ],
-      "minifiedBytes": 4672,
-      "gzipBytes": 2189,
-      "brotliBytes": 2021
+      "minifiedBytes": 4419,
+      "gzipBytes": 2077,
+      "brotliBytes": 1911
     },
     {
       "name": "with-debug",
       "description": "Full reactive FSM + graph validation & tracing (@signal-fsm/core/debug + @signal-fsm/signals)",
       "external": [],
-      "minifiedBytes": 12751,
-      "gzipBytes": 5080,
-      "brotliBytes": 4625
+      "minifiedBytes": 13138,
+      "gzipBytes": 5217,
+      "brotliBytes": 4746
     }
   ]
 }

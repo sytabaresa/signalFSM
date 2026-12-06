@@ -2,7 +2,7 @@ import {
   InvokeKind,
   ModifierKind,
   NO_OUTPUT,
-  debugHooks,
+  debugHook,
   isMachine,
   type ContextFactory,
   type InterpretOptions,
@@ -479,7 +479,7 @@ export function interpretWasm<M extends MachineDef<any, any, any>>(
     const myEpoch = wasm.exports.wasm_fsm_epoch(fsmPtr);
 
     current(stateName);
-    debugHooks.onEnter?.(machine, stateName, slot.ctx, slot.ctx, evPayload);
+    if (debugHook) debugHook('enter', machine, stateName, slot.ctx, slot.ctx, evPayload);
 
     const def = machine.states[stateName];
     if (!def) return;
@@ -598,7 +598,7 @@ export function interpretWasm<M extends MachineDef<any, any, any>>(
       if (activeChild) {
         return activeChild.send(evName, payload);
       } else {
-        debugHooks.onUnhandledEvent?.(evName, current.peek());
+        if (debugHook) debugHook('unhandled', evName, current.peek());
       }
       return null;
     }

@@ -4,7 +4,7 @@ import type {
   CompiledTransition,
   CompiledWatcher,
   ContextFactory,
-  DebugHooks,
+  DebugHook,
   ExtractItemsEvents,
   Guard,
   GuardFunction,
@@ -37,8 +37,13 @@ const EMPTY: any[] = [];
 /** Shared frozen-empty output array sentinel (zero heap allocation). */
 export const NO_OUTPUT: readonly never[] = EMPTY as never[];
 
-/** Global mutable debug hooks registry consumed by machine creation and interpreters. */
-export const debugHooks: DebugHooks = {};
+/** Single optional debug hook registered by `@signal-fsm/core/debug`. */
+export let debugHook: DebugHook | undefined;
+
+/** Register or clear the global {@link debugHook} dispatcher. */
+export function setDebugHook(fn?: DebugHook): void {
+  debugHook = fn;
+}
 
 /**
  * Type guard checking whether an unknown value is a compiled {@link MachineDef}.
@@ -73,11 +78,11 @@ export function matchTransitions<
   ev: unknown,
   stateName = '',
 ): T | undefined {
-  const evalGuard = debugHooks.evalGuard;
+  const dbg = debugHook;
   outer: for (const t of list) {
     for (const mod of t.m) {
       if (mod.k === ModifierKind.Guard) {
-        const ok = evalGuard ? evalGuard(mod.f, ctx, ev, stateName, t.from, t.to) : mod.f(ctx, ev);
+        const ok = dbg ? dbg('guard', mod.f, ctx, ev, stateName, t.from, t.to) : mod.f(ctx, ev);
         if (!ok) continue outer;
       }
     }
@@ -104,10 +109,10 @@ export function runModifiers(
   stateName = '',
   eventName: string | null = null,
 ): unknown {
-  const runMod = debugHooks.runModifier;
+  const dbg = debugHook;
   for (const mod of m) {
     if (mod.k === ModifierKind.Guard) continue;
-    const res = runMod ? runMod(mod, ctx, ev, stateName, eventName) : mod.f(ctx, ev);
+    const res = dbg ? dbg('mod', mod, ctx, ev, stateName, eventName) : mod.f(ctx, ev);
     if (mod.k === ModifierKind.Reduce) {
       ctx = res;
     } else if (mod.k === ModifierKind.Output) {
@@ -340,7 +345,7 @@ export function createMachine<
   states: S,
   contextFactory?: ContextFactory<C>,
 ): MachineDef<S, C, K> {
-  debugHooks.onCreate?.(initial, states);
+  if (debugHook) debugHook('create', initial, states);
   return {
     _m: 1,
     initial,

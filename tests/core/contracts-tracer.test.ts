@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   action,
-  debugHooks,
   final,
   guard,
   immediate,
@@ -18,6 +17,7 @@ import {
   checkContracts,
   configureDebug,
   createConsoleTracer,
+  debugHooks,
   resetDebug,
 } from '@signal-fsm/core/debug';
 
