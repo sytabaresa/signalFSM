@@ -240,6 +240,14 @@ export type ChildMachineOf<M extends MachineDef<any, any, any>> = {
   [K in keyof M['states']]: ChildFromState<M['states'][K]>;
 }[keyof M['states']];
 
+/** Extract event names handled by any child machine invoked by `M`. */
+export type ChildEventsOf<M extends MachineDef<any, any, any>> =
+  [ChildMachineOf<M>] extends [never]
+    ? never
+    : ChildMachineOf<M> extends infer CM extends MachineDef<any, any, any>
+      ? EventsOf<CM>
+      : never;
+
 /** Extract the output type from a {@link MachineDef} (defaults to `any`). */
 export type OutputOf<M extends MachineDef<any, any, any>> =
   M extends MachineDef<any, any, any> ? any : never;
@@ -289,7 +297,7 @@ export interface Service<M extends MachineDef<any, any, any> = MachineDef<any, a
   readonly isFinal: { (): boolean; peek(): boolean };
   readonly isDisposed: boolean;
   matches(state: StateOf<M>): boolean;
-  readonly send: SendFunction<EventsOf<M>, OutputOf<M>>;
+  readonly send: SendFunction<EventsOf<M> | ChildEventsOf<M>, OutputOf<M>>;
   subscribe(listener: (snapshot: ServiceSnapshot<M>) => void): () => void;
   dispose(): void;
 }

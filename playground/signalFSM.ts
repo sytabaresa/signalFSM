@@ -126,10 +126,14 @@ const syncMachine = createMachine({
 });
 
 const syncService = interpret(syncMachine);
-const initialSyncState = syncService.current();
+const observedSyncStates: string[] = [];
+const stopWatch = effect(() => {
+  observedSyncStates.push(syncService.current());
+});
 isOnline(true);
+stopWatch();
 console.log('3. Watch & Immediate:', {
-  initialSyncState,
+  observedSyncStates,
   afterSignal: syncService.current(),
 });
 
@@ -238,10 +242,6 @@ const minimalService = interpretMinimal(pingMachine, {
 });
 
 const sent = minimalService.send('PING');
-const stopWatch = effect(() => {
-  void syncService.current();
-});
-stopWatch();
 console.log('6. Minimal:', {
   sent,
   isFinal: minimalService.isFinal(),
