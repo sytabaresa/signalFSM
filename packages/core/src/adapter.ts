@@ -53,10 +53,11 @@ export function createInterpreter(adapter: SignalAdapter) {
     options?: InterpretOptions<M>,
   ): AdapterService<M> {
     const onChange = options?.onChange;
+    const initialState = options?.initialState ?? machine.initial;
     const initialContext = options?.initialContext;
     const initialEvent = options?.event;
 
-    const currentHandle = adapter.signal<string>(machine.initial);
+    const currentHandle = adapter.signal<string>(initialState);
     const initialCtx = adapter.untrack(() =>
       machine.contextInit
         ? (machine.contextInit as ContextFactory<any>)(initialContext, initialEvent)
@@ -80,11 +81,16 @@ export function createInterpreter(adapter: SignalAdapter) {
     let ac: AbortController | null = null;
     let cleanups: (() => void)[] | null = null;
     let activeChild: AdapterService<any> | undefined;
+    let childHistory: Record<string, string> | undefined;
 
     function clearChild(): void {
       if (activeChild) {
         const c = activeChild;
         activeChild = undefined;
+        const parentState = currentHandle.peek();
+        if (machine.states[parentState]?.invokeKind === InvokeKind.History) {
+          (childHistory ??= {})[parentState] = c.isFinal.peek() ? '' : c.current.peek();
+        }
         childHandle.set(undefined);
         c.dispose();
       }
@@ -176,7 +182,7 @@ export function createInterpreter(adapter: SignalAdapter) {
 
         if (def.invokeKind && epoch === myEpoch) {
           let res: unknown;
-          if (def.invokeKind === InvokeKind.Machine) {
+          if (def.invokeKind > InvokeKind.Function) {
             res = def.invokeSource;
           } else {
             const meta: InvokeMeta = {
@@ -211,6 +217,7 @@ export function createInterpreter(adapter: SignalAdapter) {
                 }
               },
               initialContext: ctx as Record<string, any>,
+              initialState: childHistory?.[name] || undefined,
               event: eventArg,
             });
 
@@ -349,7 +356,7 @@ export function createInterpreter(adapter: SignalAdapter) {
 
     adapter.batch(() => {
       adapter.untrack(() => {
-        enter(machine.initial, initialCtx, initialCtx, initialEvent, true, false, []);
+        enter(initialState, initialCtx, initialCtx, initialEvent, true, false, []);
       });
     });
 

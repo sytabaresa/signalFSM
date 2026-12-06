@@ -20,6 +20,7 @@ export {
   transduce,
   invokeFn,
   invokeMachine,
+  history,
   matchTransitions,
   runModifiers,
   isMachine,

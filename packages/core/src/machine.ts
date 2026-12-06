@@ -330,6 +330,20 @@ export function invokeMachine<
 }
 
 /**
+ * Define a history state that spawns a child state machine and remembers its last active state
+ * when the parent transitions away, resuming from that saved state on re-entry.
+ * @param machine - Child {@link MachineDef} to interpret.
+ * @param items - Transitions, immediates, and watchers active while in this state.
+ * @returns A compiled {@link StateDef}.
+ */
+export function history<
+  M extends MachineDef<any, any, any>,
+  const Items extends ReadonlyArray<StateItem<any, any, any, any>> = [],
+>(machine: M, ...items: Items): StateDef<ExtractItemsEvents<Items>, M> {
+  return buildState(InvokeKind.History, machine, items);
+}
+
+/**
  * Create a compiled {@link MachineDef} with an explicit initial state and optional context factory.
  * @param initial - Name of the initial state.
  * @param states - Map of state names to {@link StateDef} definitions.

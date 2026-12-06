@@ -308,7 +308,7 @@ export const fsmContracts = {
             message: `When using invoke [current state: ${stateName}] with Promise-returning function, you need to add 'error' transition. Otherwise, signalFSM will silently discard rejected errors.`,
           });
         }
-      } else if (stateDef.invokeKind === InvokeKind.Machine) {
+      } else if (stateDef.invokeKind > InvokeKind.Function) {
         if (stateDef.transitions['done'] !== undefined) {
           const childStates = (stateDef.invokeSource as MachineDef<any, any, any>).states;
           const hasFinal = Object.keys(childStates).some((k) => childStates[k]!.final);

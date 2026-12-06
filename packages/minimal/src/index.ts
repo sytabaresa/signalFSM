@@ -30,6 +30,7 @@ export {
   transduce,
   invokeFn,
   invokeMachine,
+  history,
   isMachine,
   debugHook,
 } from '@signal-fsm/core';
@@ -92,8 +93,9 @@ export function interpret<M extends MachineDef<any, any, any>>(
   const onChange = options?.onChange;
   const initData = options?.initialContext;
   const initEv = options?.event;
+  const initState = options?.initialState ?? machine.initial;
 
-  let cur: string = machine.initial;
+  let cur: string = initState;
   let ctx: any = machine.contextInit
     ? (machine.contextInit as ContextFactory<any>)(initData, initEv)
     : (initData ?? {});
@@ -102,6 +104,7 @@ export function interpret<M extends MachineDef<any, any, any>>(
   let epoch = 0;
   let lastOutputs: readonly any[] = NO_OUTPUT;
   let activeChild: CoreService<any> | undefined;
+  let childHistory: Record<string, string> | undefined;
 
   const ro = <T>(fn: () => T) => Object.assign(fn, { peek: fn }) as ReadonlySignal<T>;
 
@@ -125,6 +128,9 @@ export function interpret<M extends MachineDef<any, any, any>>(
     if (activeChild) {
       const c = activeChild;
       activeChild = undefined;
+      if (machine.states[cur]?.invokeKind === InvokeKind.History) {
+        (childHistory ??= {})[cur] = c.isFinal() ? '' : c.current();
+      }
       c.dispose();
     }
   };
@@ -181,7 +187,7 @@ export function interpret<M extends MachineDef<any, any, any>>(
 
       if (def.invokeKind) {
         let res: unknown;
-        if (def.invokeKind === InvokeKind.Machine) {
+        if (def.invokeKind > InvokeKind.Function) {
           res = def.invokeSource;
         } else {
           try {
@@ -207,6 +213,7 @@ export function interpret<M extends MachineDef<any, any, any>>(
               }
             },
             initialContext: nextCtx as Record<string, any>,
+            initialState: childHistory?.[name] || undefined,
             event: ev,
           });
           if (epoch !== myEpoch) {
@@ -301,7 +308,7 @@ export function interpret<M extends MachineDef<any, any, any>>(
     },
   };
 
-  enter(machine.initial, ctx, ctx, initEv, 1, 0, []);
+  enter(initState, ctx, ctx, initEv, 1, 0, []);
   return service;
 }
 

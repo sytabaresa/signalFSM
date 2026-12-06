@@ -109,6 +109,7 @@ export enum InvokeKind {
   None = 0,
   Function = 1,
   Machine = 2,
+  History = 3,
 }
 
 /** Compiled guard modifier (`ModifierKind.Guard`). */
@@ -313,6 +314,7 @@ export type OnChangeCallback<M extends MachineDef<any, any, any>> = (
 export interface InterpretOptions<M extends MachineDef<any, any, any>> {
   onChange?: OnChangeCallback<M>;
   initialContext?: Partial<ContextOf<M>> | Record<string, any>;
+  initialState?: StateOf<M>;
   event?: unknown;
 }
 

@@ -507,7 +507,7 @@ export function interpretWasm<M extends MachineDef<any, any, any>>(
     // 2. Async / child machine invoke with AbortController + Wasm epoch guard
     if (def.invokeKind !== InvokeKind.None) {
       let res: unknown;
-      if (def.invokeKind === InvokeKind.Machine) {
+      if (def.invokeKind > InvokeKind.Function) {
         res = def.invokeSource;
       } else {
         let ac: AbortController | null = null;

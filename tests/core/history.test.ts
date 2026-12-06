@@ -1,0 +1,121 @@
+import { describe, expect, it } from 'vitest';
+import {
+  createMachine,
+  final,
+  history,
+  state,
+  transition,
+} from '@signal-fsm/core';
+import { checkContracts } from '@signal-fsm/core/debug';
+import { interpret as interpretMinimal } from '@signal-fsm/minimal';
+import { interpret as interpretSignals } from '@signal-fsm/signals';
+
+describe('history() StateDef (child machine last-state memory)', () => {
+  const buildMachines = () => {
+    const child = createMachine('step1', {
+      step1: state(transition('NEXT', 'step2')),
+      step2: state(transition('NEXT', 'step3')),
+      step3: state(transition('FINISH', 'done')),
+      done: final(),
+    });
+
+    const parent = createMachine('idle', {
+      idle: state(transition('RESUME', 'working')),
+      working: history(
+        child,
+        transition('PAUSE', 'idle'),
+        transition('done', 'completed'),
+      ),
+      completed: final(),
+    });
+
+    return { child, parent };
+  };
+
+  it('Saves and restores the last child state across parent exit and re-entry (signals)', () => {
+    const { parent } = buildMachines();
+    const svc = interpretSignals(parent);
+
+    expect(svc.current()).toBe('idle');
+
+    // First entry starts child at its initial state ('step1')
+    svc.send('RESUME');
+    expect(svc.current()).toBe('working');
+    expect(svc.child()?.current()).toBe('step1');
+
+    // Advance child to 'step2', then pause parent
+    svc.send('NEXT');
+    expect(svc.child()?.current()).toBe('step2');
+    svc.send('PAUSE');
+    expect(svc.current()).toBe('idle');
+    expect(svc.child()).toBeUndefined();
+
+    // Re-enter working -> resumes child at 'step2'
+    svc.send('RESUME');
+    expect(svc.current()).toBe('working');
+    expect(svc.child()?.current()).toBe('step2');
+
+    // Advance child to 'step3', pause, and resume -> resumes at 'step3'
+    svc.send('NEXT');
+    expect(svc.child()?.current()).toBe('step3');
+    svc.send('PAUSE');
+    svc.send('RESUME');
+    expect(svc.child()?.current()).toBe('step3');
+
+    // Complete child -> parent transitions to 'completed'
+    svc.send('FINISH');
+    expect(svc.current()).toBe('completed');
+    expect(svc.isFinal()).toBe(true);
+    expect(svc.child()).toBeUndefined();
+    svc.dispose();
+  });
+
+  it('Clears saved child history after child reaches final() and resets on next entry', () => {
+    const child = createMachine('step1', {
+      step1: state(transition('NEXT', 'step2')),
+      step2: state(transition('FINISH', 'done')),
+      done: final(),
+    });
+
+    const parent = createMachine('idle', {
+      idle: state(transition('RESUME', 'working')),
+      working: history(
+        child,
+        transition('PAUSE', 'idle'),
+        transition('done', 'idle'),
+      ),
+    });
+
+    const svc = interpretSignals(parent);
+    svc.send('RESUME');
+    svc.send('NEXT');
+    expect(svc.child()?.current()).toBe('step2');
+
+    // Finish child -> parent transitions via 'done' back to 'idle'
+    svc.send('FINISH');
+    expect(svc.current()).toBe('idle');
+
+    // Re-entering 'working' starts fresh from 'step1'
+    svc.send('RESUME');
+    expect(svc.child()?.current()).toBe('step1');
+    svc.dispose();
+  });
+
+  it('Works identically in @signal-fsm/minimal and passes checkContracts', () => {
+    const { parent } = buildMachines();
+    const report = checkContracts(parent);
+    expect(report.isFulfilled).toBe(true);
+
+    const svc = interpretMinimal(parent);
+    svc.send('RESUME');
+    expect(svc.child()?.current()).toBe('step1');
+    svc.send('NEXT');
+    svc.send('PAUSE');
+    expect(svc.current()).toBe('idle');
+
+    svc.send('RESUME');
+    expect(svc.child()?.current()).toBe('step2');
+    svc.dispose();
+  });
+});
+
