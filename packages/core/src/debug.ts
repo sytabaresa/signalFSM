@@ -1,4 +1,4 @@
-import { debugHooks, isMachine } from './machine.js';
+import { debugHooks } from './machine.js';
 import type {
   CompiledTransition,
   ContractReport,
@@ -249,9 +249,9 @@ export const fsmContracts = {
             message: `When using invoke [current state: ${stateName}] with Promise-returning function, you need to add 'error' transition. Otherwise, signalFSM will silently discard rejected errors.`,
           });
         }
-      } else if (stateDef.invokeKind === 2 && isMachine(stateDef.invokeSource)) {
+      } else if (stateDef.invokeKind === 2) {
         if (stateDef.transitions['done'] !== undefined) {
-          const childStates = stateDef.invokeSource.states;
+          const childStates = (stateDef.invokeSource as MachineDef<any, any, any>).states;
           const hasFinal = Object.keys(childStates).some((k) => childStates[k]!.final);
           if (!hasFinal) {
             violations.push({
@@ -270,7 +270,6 @@ export const fsmContracts = {
     const visiting = new Set<string>();
     const visited = new Set<string>();
     const detectCycle = (node: string, path: string[]): void => {
-      if (visited.has(node)) return;
       visiting.add(node);
       const nexts = unguardedImmEdges.get(node);
       if (nexts) {
@@ -286,7 +285,7 @@ export const fsmContracts = {
               target: next,
               message: `Unguarded immediate cycle detected: ${cycle}`,
             });
-          } else if (!visited.has(next) && next in states) {
+          } else if (!visited.has(next)) {
             detectCycle(next, [...path, next]);
           }
         }

@@ -226,7 +226,7 @@ export function watch<
 }
 
 /**
- * Compile a flat list of state items into a monomorphic {@link StateDef} lookup structure.
+ * Compile a flat list of state items into a {@link StateDef} lookup structure.
  * @param invokeKind - `0` for plain/final state, `1` for async/function invoke, `2` for child machine invoke.
  * @param invokeSource - Invoked function or child machine definition, if any.
  * @param items - Transitions, immediates, and watchers belonging to the state.

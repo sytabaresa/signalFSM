@@ -118,8 +118,6 @@ export function createInterpreter(adapter: SignalAdapter) {
       notify: boolean,
       outAcc?: unknown[],
     ): void {
-      if (disposed) return;
-
       let name = target;
       let ctx = nextCtx;
       let prev = prevCtx;
@@ -162,31 +160,28 @@ export function createInterpreter(adapter: SignalAdapter) {
             }
             debugHooks.tracer?.({ type: 'IMMEDIATE', from: name, to: imm.to, context: ctx });
             prev = ctx;
-            ctx = imm.m.length > 0 ? runModifiers(imm.m, ctx, eventArg, outAcc, name, null) : ctx;
+            ctx = runModifiers(imm.m, ctx, eventArg, outAcc, name, null);
             name = imm.to;
             continue;
           }
         }
 
-        if (def.watchers.length > 0) {
-          for (let i = 0; i < def.watchers.length; i++) {
-            const w = def.watchers[i]!;
-            const stop = adapter.effect(() => {
-              const val = w.selector(contextHandle.peek());
-              if (val && !disposed && epoch === myEpoch) {
-                dispatchTransition([w], val, name, null, myEpoch);
-              }
-            });
-            if (disposed || epoch !== myEpoch) {
-              stop();
-              break;
+        for (let i = 0; i < def.watchers.length; i++) {
+          const w = def.watchers[i]!;
+          const stop = adapter.effect(() => {
+            const val = w.selector(contextHandle.peek());
+            if (val && !disposed && epoch === myEpoch) {
+              dispatchTransition([w], val, name, null, myEpoch);
             }
-            (cleanups ??= []).push(stop);
+          });
+          if (disposed || epoch !== myEpoch) {
+            stop();
+            break;
           }
-          if (disposed || epoch !== myEpoch) break;
+          (cleanups ??= []).push(stop);
         }
 
-        if (def.invokeKind !== 0) {
+        if (def.invokeKind !== 0 && !disposed && epoch === myEpoch) {
           let res: unknown;
           if (def.invokeKind === 2) {
             res = def.invokeSource;
@@ -244,7 +239,7 @@ export function createInterpreter(adapter: SignalAdapter) {
                   throw new Error(`Infinite immediate/invoke loop detected at state "${name}".`);
                 }
                 prev = ctx;
-                ctx = doneT.m.length > 0 ? runModifiers(doneT.m, ctx, doneEv, outAcc, name, 'done') : ctx;
+                ctx = runModifiers(doneT.m, ctx, doneEv, outAcc, name, 'done');
                 name = doneT.to;
                 eventArg = doneEv;
                 continue;
@@ -303,8 +298,7 @@ export function createInterpreter(adapter: SignalAdapter) {
           const t = matchTransitions(list, ctx, payload, stateName);
           if (t !== undefined) {
             const outAcc: OutputOf<M>[] = [];
-            const next =
-              t.m.length > 0 ? runModifiers(t.m, ctx, payload, outAcc, stateName, eventName) : ctx;
+            const next = runModifiers(t.m, ctx, payload, outAcc, stateName, eventName);
             enter(t.to, next, ctx, payload, false, true, outAcc);
             result = outAcc.length > 0 ? outAcc : NO_OUTPUT;
           }

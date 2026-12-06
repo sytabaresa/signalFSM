@@ -23,7 +23,7 @@ import type {
  */
 export function invoke<
   M extends MachineDef = never,
-  R extends Promise<object | string | number | boolean | bigint | symbol | void | null | undefined> | MachineDef = Promise<object>,
+  R extends Promise<any | null | undefined> | MachineDef = Promise<object>,
   C = object,
   E = object,
   const Items extends ReadonlyArray<StateItem> = [],
@@ -92,7 +92,7 @@ export function createMachine<
   let factory: ContextFactory<C> | undefined;
   if (typeof contextInit === 'function') {
     factory = contextInit as ContextFactory<C>;
-  } else if (contextInit !== undefined && contextInit !== null && typeof contextInit === 'object') {
+  } else if (contextInit) {
     const template = contextInit;
     factory = (initData: Partial<C>) => Object.assign({}, template, initData);
   }
