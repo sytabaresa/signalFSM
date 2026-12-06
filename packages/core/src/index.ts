@@ -6,10 +6,12 @@
 export {
   NO_OUTPUT,
   createMachine as createMinimalMachine,
+  state,
   state as minimalState,
   final,
   transition,
   immediate,
+  watch,
   guard,
   reduce,
   action,
@@ -25,8 +27,6 @@ export {
 
 export {
   createMachine,
-  state,
-  watch,
   invoke,
   isSignal,
 } from './compat.js';

@@ -73,7 +73,7 @@ export class SignalFsmError extends Error {
   }
 }
 
-function isUnguarded(t: CompiledTransition): boolean {
+function isUnguarded(t: { readonly m: TransitionModifier<any, any, any>[] }): boolean {
   for (let i = 0; i < t.m.length; i++) {
     if (t.m[i]!.k === 0) return false;
   }
@@ -96,12 +96,12 @@ function modifierKindLabel(k: TransitionModifier['k']): string {
 }
 
 function checkTransitionList(
-  list: CompiledTransition[],
+  list: ReadonlyArray<{ readonly to: string; readonly m: TransitionModifier<any, any, any>[] }>,
   stateName: string,
   evName: string | undefined,
   states: StatesMap,
   violations: ContractViolation[],
-  onUnguarded?: (t: CompiledTransition) => void,
+  onUnguarded?: (t: { readonly to: string; readonly m: TransitionModifier<any, any, any>[] }) => void,
 ): boolean {
   let hasUnguarded = false;
   let seenUnguarded = false;
@@ -221,6 +221,9 @@ export const fsmContracts = {
         },
       );
 
+      // Watchers (4. allTargetStatesDeclared)
+      checkTransitionList(stateDef.watchers, stateName, undefined, states, violations);
+
       // 7. noCompetingWithUnguardedImmediate
       if (
         hasUnguardedImm &&
@@ -315,6 +318,12 @@ export const fsmContracts = {
           if (imm.to in states && !seen.has(imm.to)) {
             seen.add(imm.to);
             queue.push(imm.to);
+          }
+        }
+        for (const w of def.watchers) {
+          if (w.to in states && !seen.has(w.to)) {
+            seen.add(w.to);
+            queue.push(w.to);
           }
         }
       }

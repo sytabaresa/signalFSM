@@ -351,6 +351,19 @@ export function compileMachineToWasm<M extends MachineDef<any, any, any>>(
       }
     }
 
+    // 3. Watcher transitions
+    for (let j = 0; j < def.watchers.length; j++) {
+      const w = def.watchers[j]!;
+      const evId = getEventId(`__w${i}_${j}`);
+      const { guardId, actionId } = registerModifiers(w.m);
+      flatEdges.push({
+        event: evId,
+        target: stateIndexByName[w.to] ?? 0,
+        guardId,
+        actionId,
+      });
+    }
+
     const edgeCount = flatEdges.length - edgeStart;
     const flags =
       (def.final ? 1 : 0) |
@@ -470,11 +483,12 @@ export function interpretWasm<M extends MachineDef<any, any, any>>(
     // 1. Reactive watchers (unlimited in JS/Browser)
     for (let i = 0; i < def.watchers.length; i++) {
       const w = def.watchers[i]!;
+      const evName = `__w${stateIdx}_${i}`;
       const stop = effect(() => {
         const val = w.selector(context.peek());
         if (val && !disposed && wasm.exports.wasm_fsm_epoch(fsmPtr) === myEpoch) {
-          (send as unknown as (e: string, p?: unknown) => unknown)(w.event, {
-            type: w.event,
+          (send as unknown as (e: string, p?: unknown) => unknown)(evName, {
+            type: evName,
             value: val,
           });
         }

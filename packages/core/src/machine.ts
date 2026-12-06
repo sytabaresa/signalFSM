@@ -55,12 +55,18 @@ export function isMachine(value: unknown): value is MachineDef<any, any, any> {
  * @param ev - Event payload (or `undefined` for immediate transitions).
  * @returns The first matching {@link CompiledTransition}, or `undefined` if all guards fail.
  */
-export function matchTransitions(
-  list: CompiledTransition[],
+export function matchTransitions<
+  T extends {
+    readonly from: string | null;
+    readonly to: string;
+    readonly m: TransitionModifier<any, any, any>[];
+  },
+>(
+  list: ReadonlyArray<T>,
   ctx: unknown,
   ev: unknown,
   stateName = '',
-): CompiledTransition | undefined {
+): T | undefined {
   const evalGuard = debugHooks.evalGuard;
   outer: for (let i = 0; i < list.length; i++) {
     const t = list[i]!;
@@ -200,16 +206,23 @@ export function immediate<Target extends string = string>(
 }
 
 /**
- * Create a reactive watcher descriptor that dispatches `event` when `selector(context)` changes.
+ * Define a reactive watcher that transitions to `to` when `selector(context)` becomes truthy.
  * @param selector - Signal/context selector tracked inside reactive interpreters.
- * @param event - Event name dispatched when the selected value changes.
+ * @param to - Target state name.
+ * @param m - Optional transition modifiers (`guard`, `reduce`, `action`, `output`, `transduce`).
  * @returns A {@link WatchDef}.
  */
-export function watchEvent<C = any>(
-  selector: (context: C) => unknown,
-  event: string,
-): WatchDef<C> {
-  return { k: 5, selector, event };
+export function watch<
+  C = object,
+  Target extends string = string,
+  E = object,
+  R = boolean | object | string | number | null | undefined,
+>(
+  selector: (context: C) => R,
+  to: Target,
+  ...m: TransitionModifier<C, E>[]
+): WatchDef<Target, C, E> {
+  return { k: 5, from: null, to, m, selector };
 }
 
 /**

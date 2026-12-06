@@ -2,8 +2,6 @@ import {
   buildState,
   createMachine as baseCreateMachine,
   isMachine,
-  transition,
-  watchEvent,
 } from './machine.js';
 import type {
   ContextFactory,
@@ -15,90 +13,7 @@ import type {
   StateDef,
   StateItem,
   StatesMap,
-  TransitionDef,
-  TransitionModifier,
-  WatchDef,
 } from './types.js';
-
-let watchId = 0;
-
-interface InlineWatch<C = object, Target extends string = string, E = object> extends WatchDef<C> {
-  readonly _t?: TransitionDef<string, Target, C, E>;
-}
-
-/**
- * Expand inline `watch(selector, transition/target)` sugar items into flat `(watchEvent, transition)` pairs.
- * Returns the original array untouched if no inline watches are present.
- * @param items - State items passed to `state(...)` or `invoke(...)`.
- * @returns Normalized flat array of {@link StateItem}s.
- */
-function expandItems(items: ReadonlyArray<StateItem>): StateItem[] {
-  let out: StateItem[] | null = null;
-  for (let i = 0; i < items.length; i++) {
-    const item = items[i] as InlineWatch;
-    if (item.k === 5 && item._t) {
-      out ??= items.slice(0, i) as StateItem[];
-      out.push(watchEvent(item.selector, item.event), item._t);
-    } else if (out) {
-      out.push(item as StateItem);
-    }
-  }
-  return out ?? (items as StateItem[]);
-}
-
-/**
- * Define a state from transitions, immediates, and polymorphic `watch(...)` items.
- * @param items - State items.
- * @returns A compiled {@link StateDef}.
- */
-export function state<const Items extends ReadonlyArray<StateItem>>(
-  ...items: Items
-): StateDef<ExtractItemsEvents<Items>, never> {
-  return buildState(0, undefined, expandItems(items)) as StateDef<
-    ExtractItemsEvents<Items>,
-    never
-  >;
-}
-
-/**
- * Define a reactive watcher that dispatches an event or triggers a transition when `selector(context)` becomes truthy.
- * Supports event-name form `watch(selector, 'EVENT')`, target-state form `watch(selector, 'target', ...modifiers)`,
- * and transition-object form `watch(selector, transition('', 'target', ...))`.
- * @param selector - Reactive selector reading external signals or context.
- * @param eventOrTarget - Event name, target state name, or inline transition definition.
- * @param m - Optional transition modifiers when `eventOrTarget` is a target state name.
- * @returns A {@link WatchDef} descriptor.
- */
-export function watch<
-  C = object,
-  Target extends string = string,
-  E = object,
-  R = boolean | object | string | number | null | undefined,
->(
-  selector: (context: C) => R,
-  eventOrTarget: string | TransitionDef<string, Target, C, E>,
-  ...m: TransitionModifier<C, E>[]
-): WatchDef<C> {
-  if (typeof eventOrTarget === 'object' && eventOrTarget !== null) {
-    const ev = `__w${++watchId}`;
-    return {
-      k: 5,
-      selector,
-      event: ev,
-      _t: { ...eventOrTarget, from: ev },
-    } as InlineWatch<C, Target, E>;
-  }
-  if (m.length > 0) {
-    const ev = `__w${++watchId}`;
-    return {
-      k: 5,
-      selector,
-      event: ev,
-      _t: transition(ev, eventOrTarget as Target, ...m),
-    } as InlineWatch<C, Target, E>;
-  }
-  return watchEvent(selector, eventOrTarget);
-}
 
 /**
  * Polymorphic `invoke` helper accepting either a child {@link MachineDef} or an async/factory function.
@@ -107,9 +22,8 @@ export function watch<
  * @returns A compiled {@link StateDef}.
  */
 export function invoke<
-  T,
   M extends MachineDef = never,
-  R extends Promise<T | null | undefined> | MachineDef = Promise<T>,
+  R extends Promise<object | string | number | boolean | bigint | symbol | void | null | undefined> | MachineDef = Promise<object>,
   C = object,
   E = object,
   const Items extends ReadonlyArray<StateItem> = [],
@@ -120,7 +34,7 @@ export function invoke<
   ExtractItemsEvents<Items>,
   [M] extends [never] ? (R extends MachineDef ? R : never) : M
 > {
-  return buildState(isMachine(source) ? 2 : 1, source, expandItems(items)) as StateDef<
+  return buildState(isMachine(source) ? 2 : 1, source, items) as StateDef<
     ExtractItemsEvents<Items>,
     [M] extends [never] ? (R extends MachineDef ? R : never) : M
   >;

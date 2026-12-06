@@ -119,8 +119,7 @@ const syncMachine = createMachine({
     immediate('offline'),
   ),
   offline: state(
-    watch(() => isOnline(), 'RECONNECT'),
-    transition('RECONNECT', 'online'),
+    watch(() => isOnline(), 'online'),
   ),
   online: state(transition('DISCONNECT', 'offline')),
 });

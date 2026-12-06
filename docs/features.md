@@ -155,18 +155,17 @@ const router = createMachine(
 
 ## 5. Reactive Watchers (`watch`)
 
-`watch(selector, eventOrTarget, ...modifiers)` tracks reactive signals inside `selector(context)` and automatically dispatches an event or transition when the selected value becomes truthy:
+`watch(selector, target, ...modifiers)` tracks reactive signals inside `selector(context)` and automatically transitions to `target` when the selected value becomes truthy:
 
 ```ts
-import { createMachine, final, state, transition, watch } from '@signal-fsm/core';
+import { createMachine, final, state, watch } from '@signal-fsm/core';
 import { interpret, signal } from '@signal-fsm/signals';
 
 const online = signal(false);
 
 const syncMachine = createMachine({
   offline: state(
-    watch(() => online(), 'ONLINE'),
-    transition('ONLINE', 'synced'),
+    watch(() => online(), 'synced'),
   ),
   synced: final(),
 });

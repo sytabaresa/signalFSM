@@ -155,15 +155,27 @@ export type ImmediateDef<
   E = any,
 > = CompiledTransition<never, Target, C, E> & { readonly k: 4 };
 
-/** Compiled reactive watcher (`k: 5`) that dispatches an event when its selector value changes. */
-export interface CompiledWatcher<C = any> {
+/** Compiled reactive watcher (`k: 5`) that transitions to `to` when its selector value becomes truthy. */
+export interface CompiledWatcher<
+  Target extends string = string,
+  C = any,
+  E = any,
+  O = any,
+> {
   readonly k: 5;
+  readonly from: null;
+  readonly to: Target;
+  readonly m: TransitionModifier<C, E, O>[];
   readonly selector: (context: C) => unknown;
-  readonly event: string;
 }
 
 /** Alias for {@link CompiledWatcher}. */
-export type WatchDef<C = any> = CompiledWatcher<C>;
+export type WatchDef<
+  Target extends string = string,
+  C = any,
+  E = any,
+  O = any,
+> = CompiledWatcher<Target, C, E, O>;
 
 /** Any item accepted by `state(...)` or `invoke(...)`. */
 export type StateItem<
@@ -174,7 +186,7 @@ export type StateItem<
 > =
   | TransitionDef<Event, Target, C, E>
   | ImmediateDef<Target, C, E>
-  | WatchDef<C>;
+  | WatchDef<Target, C, E>;
 
 // --- State & Machine Definitions ---
 

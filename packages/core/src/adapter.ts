@@ -174,7 +174,7 @@ export function createInterpreter(adapter: SignalAdapter) {
             const stop = adapter.effect(() => {
               const val = w.selector(contextHandle.peek());
               if (val && !disposed && epoch === myEpoch) {
-                send(w.event, { type: w.event, value: val });
+                dispatchTransition([w], val, name, null, myEpoch);
               }
             });
             if (disposed || epoch !== myEpoch) {
@@ -284,6 +284,35 @@ export function createInterpreter(adapter: SignalAdapter) {
       if (notify && !disposed) onChange?.(service as unknown as Service<M>);
     }
 
+    function dispatchTransition(
+      list: ReadonlyArray<{
+        readonly from: string | null;
+        readonly to: string;
+        readonly m: any[];
+      }>,
+      payload: unknown,
+      stateName: string,
+      eventName: string | null,
+      expectedEpoch?: number,
+    ): readonly OutputOf<M>[] | null {
+      let result: readonly OutputOf<M>[] | null = null;
+      adapter.batch(() => {
+        adapter.untrack(() => {
+          if (disposed || (expectedEpoch !== undefined && epoch !== expectedEpoch)) return;
+          const ctx = contextHandle.peek();
+          const t = matchTransitions(list, ctx, payload, stateName);
+          if (t !== undefined) {
+            const outAcc: OutputOf<M>[] = [];
+            const next =
+              t.m.length > 0 ? runModifiers(t.m, ctx, payload, outAcc, stateName, eventName) : ctx;
+            enter(t.to, next, ctx, payload, false, true, outAcc);
+            result = outAcc.length > 0 ? outAcc : NO_OUTPUT;
+          }
+        });
+      });
+      return result;
+    }
+
     /**
      * Dispatch an event name and optional raw payload inside `adapter.batch` + `adapter.untrack`.
      * @param type - Event name.
@@ -306,26 +335,9 @@ export function createInterpreter(adapter: SignalAdapter) {
       });
 
       const list = def.transitions[type];
-      let handled = false;
-      let result: readonly OutputOf<M>[] | null = null;
-      if (list !== undefined) {
-        adapter.batch(() => {
-          adapter.untrack(() => {
-            if (disposed) return;
-            const ctx = contextHandle.peek();
-            const t = matchTransitions(list, ctx, payload, active);
-            if (t !== undefined) {
-              handled = true;
-              const outAcc: OutputOf<M>[] = [];
-              const next = t.m.length > 0 ? runModifiers(t.m, ctx, payload, outAcc, active, type) : ctx;
-              enter(t.to, next, ctx, payload, false, true, outAcc);
-              result = outAcc.length > 0 ? outAcc : NO_OUTPUT;
-            }
-          });
-        });
-      }
+      const result = list !== undefined ? dispatchTransition(list, payload, active, type) : null;
 
-      if (!handled && !disposed) {
+      if (result === null && !disposed) {
         if (list !== undefined) {
           debugHooks.onAllGuardsFailed?.(type, active, payload);
         }
