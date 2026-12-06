@@ -17,7 +17,7 @@ export default defineConfig({
   dts: true,
   clean: true,
   treeshake: true,
-  splitting: false,
+  splitting: true,
   minify: true,
   external: [
     'react',

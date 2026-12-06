@@ -16,6 +16,7 @@ export default defineConfig({
       '@signal-fsm/preact': r('./packages/preact/src/index.ts'),
       '@signal-fsm/solid': r('./packages/solid/src/index.ts'),
       '@signal-fsm/vue': r('./packages/vue/src/index.ts'),
+      '@signal-fsm/svelte': r('./packages/svelte/src/index.ts'),
       '@signal-fsm/wasm': r('./packages/wasm/src/index.ts'),
     },
   },

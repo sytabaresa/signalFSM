@@ -22,6 +22,7 @@ const alias = {
   '@signal-fsm/solid': path.join(rootDir, 'packages/solid/src/index.ts'),
   '@signal-fsm/preact': path.join(rootDir, 'packages/preact/src/index.ts'),
   '@signal-fsm/vue': path.join(rootDir, 'packages/vue/src/index.ts'),
+  '@signal-fsm/svelte': path.join(rootDir, 'packages/svelte/src/index.ts'),
 };
 
 const scenarios = [
@@ -57,14 +58,15 @@ const scenarios = [
   },
   {
     name: 'svelte-store',
-    description: 'Svelte store contract via service.subscribe (@signal-fsm/core + @signal-fsm/signals)',
+    description: 'Svelte store contract via @signal-fsm/svelte (@signal-fsm/core + @signal-fsm/signals)',
     external: [],
     code: `
       import { createMachine, state, final, transition } from '@signal-fsm/core';
       import { interpret } from '@signal-fsm/signals';
+      import { toSvelteStore } from '@signal-fsm/svelte';
       const m = createMachine('idle', { idle: state(transition('GO', 'done')), done: final() });
       const s = interpret(m);
-      const unsub = s.subscribe((snap) => console.log(snap.current));
+      const unsub = toSvelteStore(s).subscribe((snap) => console.log(snap.current));
       s.send('GO');
       unsub();
     `,

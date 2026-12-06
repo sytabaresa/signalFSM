@@ -30,6 +30,7 @@ import {
   transition as minimalTransition,
 } from '@signal-fsm/minimal';
 import { createInterpreter } from '@signal-fsm/core/adapter';
+import { toSvelteStore } from '@signal-fsm/svelte';
 
 describe('Transducer outputs & send() return values', () => {
   it('returns NO_OUTPUT on transitions without output/transduce and null when no transition fires', () => {
@@ -133,7 +134,7 @@ describe('Transducer outputs & send() return values', () => {
 
     const svc = interpret(machine);
     const snaps: Array<{ current: string; outputs: readonly unknown[] }> = [];
-    const unsub = svc.subscribe((s) => {
+    const unsub = toSvelteStore(svc).subscribe((s) => {
       snaps.push({ current: s.current, outputs: s.outputs });
     });
 

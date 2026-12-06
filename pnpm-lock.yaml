@@ -93,6 +93,15 @@ importers:
         specifier: '>=1.7.0'
         version: 1.9.20
 
+  packages/svelte:
+    dependencies:
+      '@signal-fsm/core':
+        specifier: workspace:*
+        version: link:../core
+      '@signal-fsm/signals':
+        specifier: workspace:*
+        version: link:../signals
+
   packages/vue:
     dependencies:
       '@signal-fsm/core':

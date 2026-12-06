@@ -14,7 +14,6 @@ import {
   type OutputOf,
   type ReadonlySignal,
   type Service,
-  type ServiceSnapshot,
   type SignalAdapter,
   type StateDef,
 } from './types.js';
@@ -358,18 +357,6 @@ export function createInterpreter(adapter: SignalAdapter) {
         return currentSignal() === name;
       },
       send: send as AdapterService<M>['send'],
-      subscribe(listener: (snapshot: ServiceSnapshot<M>) => void): () => void {
-        return adapter.effect(() => {
-          const snap: ServiceSnapshot<M> = {
-            current: currentSignal(),
-            context: contextSignal(),
-            outputs: outputsSignal(),
-            isFinal: isFinalSignal(),
-            child: childSignal(),
-          };
-          adapter.untrack(() => listener(snap));
-        });
-      },
       dispose() {
         if (disposed) return;
         disposed = true;

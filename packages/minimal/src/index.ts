@@ -75,10 +75,8 @@ export type {
  * Minimal zero-signal service returned by `@signal-fsm/minimal`'s {@link interpret}.
  * Exposes `.current()`, `.context()`, `.outputs()`, `.child()`, `.isFinal()`, and direct `send(type, payload?)`.
  */
-export type CoreService<M extends MachineDef<any, any, any> = MachineDef<any, any, any>> = Omit<
-  Service<M>,
-  'subscribe'
->;
+export type CoreService<M extends MachineDef<any, any, any> = MachineDef<any, any, any>> =
+  Service<M>;
 
 /**
  * Interpret a compiled machine without any signal graph or reactive subscriptions.

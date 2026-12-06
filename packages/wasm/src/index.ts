@@ -627,17 +627,6 @@ export function interpretWasm<M extends MachineDef<any, any, any>>(
     },
     matches: (s) => current() === s,
     send,
-    subscribe: (listener) =>
-      effect(() => {
-        const snap: ServiceSnapshot<M> = {
-          current: current() as ServiceSnapshot<M>['current'],
-          context: context(),
-          outputs: outputs(),
-          isFinal: isFinal(),
-          child: child(),
-        };
-        untrack(() => listener(snap));
-      }),
     dispose() {
       if (disposed) return;
       disposed = true;

@@ -333,7 +333,6 @@ export interface Service<M extends MachineDef<any, any, any> = MachineDef<any, a
   readonly isDisposed: boolean;
   matches(state: StateOf<M>): boolean;
   readonly send: SendFunction<EventsOf<M> | ChildEventsOf<M>, OutputOf<M>>;
-  subscribe(listener: (snapshot: ServiceSnapshot<M>) => void): () => void;
   dispose(): void;
 }
 
