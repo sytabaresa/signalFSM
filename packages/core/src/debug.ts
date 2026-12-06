@@ -1,14 +1,16 @@
 import { debugHooks } from './machine.js';
-import type {
-  CompiledTransition,
-  ContractReport,
-  ContractViolation,
-  DebugHooks,
-  GuardFunction,
-  MachineDef,
-  StatesMap,
-  TraceMessage,
-  TransitionModifier,
+import {
+  InvokeKind,
+  ModifierKind,
+  type CompiledTransition,
+  type ContractReport,
+  type ContractViolation,
+  type DebugHooks,
+  type GuardFunction,
+  type MachineDef,
+  type StatesMap,
+  type TraceMessage,
+  type TransitionModifier,
 } from './types.js';
 
 /** Configuration options for {@link configureDebug}. */
@@ -75,22 +77,22 @@ export class SignalFsmError extends Error {
 
 function isUnguarded(t: { readonly m: TransitionModifier<any, any, any>[] }): boolean {
   for (let i = 0; i < t.m.length; i++) {
-    if (t.m[i]!.k === 0) return false;
+    if (t.m[i]!.k === ModifierKind.Guard) return false;
   }
   return true;
 }
 
-function modifierKindLabel(k: TransitionModifier['k']): string {
+function modifierKindLabel(k: ModifierKind): string {
   switch (k) {
-    case 0:
+    case ModifierKind.Guard:
       return 'guard';
-    case 1:
+    case ModifierKind.Reduce:
       return 'reduce';
-    case 2:
+    case ModifierKind.Action:
       return 'action';
-    case 6:
+    case ModifierKind.Output:
       return 'output';
-    case 7:
+    case ModifierKind.Transduce:
       return 'transduce';
   }
 }
@@ -229,7 +231,7 @@ export const fsmContracts = {
         hasUnguardedImm &&
         (Object.keys(stateDef.transitions).length > 0 ||
           stateDef.watchers.length > 0 ||
-          stateDef.invokeKind !== 0)
+          stateDef.invokeKind !== InvokeKind.None)
       ) {
         violations.push({
           name: 'noCompetingWithUnguardedImmediate',
@@ -240,7 +242,7 @@ export const fsmContracts = {
       }
 
       // 10. validInvokeContracts
-      if (stateDef.invokeKind === 1) {
+      if (stateDef.invokeKind === InvokeKind.Function) {
         if (stateDef.transitions['error'] === undefined) {
           violations.push({
             name: 'validInvokeContracts',
@@ -249,7 +251,7 @@ export const fsmContracts = {
             message: `When using invoke [current state: ${stateName}] with Promise-returning function, you need to add 'error' transition. Otherwise, signalFSM will silently discard rejected errors.`,
           });
         }
-      } else if (stateDef.invokeKind === 2) {
+      } else if (stateDef.invokeKind === InvokeKind.Machine) {
         if (stateDef.transitions['done'] !== undefined) {
           const childStates = (stateDef.invokeSource as MachineDef<any, any, any>).states;
           const hasFinal = Object.keys(childStates).some((k) => childStates[k]!.final);

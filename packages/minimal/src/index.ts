@@ -1,4 +1,5 @@
 import {
+  InvokeKind,
   NO_OUTPUT,
   debugHooks,
   isMachine,
@@ -191,9 +192,9 @@ export function interpret<M extends MachineDef<any, any, any>>(
         continue;
       }
 
-      if (def.invokeKind) {
+      if (def.invokeKind !== InvokeKind.None) {
         let res: unknown;
-        if (def.invokeKind === 2) {
+        if (def.invokeKind === InvokeKind.Machine) {
           res = def.invokeSource;
         } else {
           try {

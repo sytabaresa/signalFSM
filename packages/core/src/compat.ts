@@ -14,6 +14,9 @@ import type {
   StateItem,
   StatesMap,
 } from './types.js';
+import {
+  InvokeKind,
+} from "./types.js"
 
 /**
  * Polymorphic `invoke` helper accepting either a child {@link MachineDef} or an async/factory function.
@@ -34,7 +37,7 @@ export function invoke<
   ExtractItemsEvents<Items>,
   [M] extends [never] ? (R extends MachineDef ? R : never) : M
 > {
-  return buildState(isMachine(source) ? 2 : 1, source, items) as StateDef<
+  return buildState(isMachine(source) ? InvokeKind.Machine : InvokeKind.Function, source, items) as StateDef<
     ExtractItemsEvents<Items>,
     [M] extends [never] ? (R extends MachineDef ? R : never) : M
   >;

@@ -88,33 +88,56 @@ export type TransduceFunction<C = any, E = any, O = any> = (
   event: E,
 ) => TransducerResult<C, O>;
 
-/** Compiled guard modifier (`k: 0`). */
+/** Discriminant kind for transition modifiers. */
+export enum ModifierKind {
+  Guard = 0,
+  Reduce = 1,
+  Action = 2,
+  Output = 6,
+  Transduce = 7,
+}
+
+/** Discriminant kind for state items. */
+export enum ItemKind {
+  Transition = 3,
+  Immediate = 4,
+  Watch = 5,
+}
+
+/** Invocation kind stored on {@link StateDef.invokeKind}. */
+export enum InvokeKind {
+  None = 0,
+  Function = 1,
+  Machine = 2,
+}
+
+/** Compiled guard modifier (`ModifierKind.Guard`). */
 export interface Guard<C = any, E = any> {
-  readonly k: 0;
+  readonly k: ModifierKind.Guard;
   readonly f: GuardFunction<C, E>;
 }
 
-/** Compiled reducer modifier (`k: 1`). */
+/** Compiled reducer modifier (`ModifierKind.Reduce`). */
 export interface Reducer<C = any, E = any> {
-  readonly k: 1;
+  readonly k: ModifierKind.Reduce;
   readonly f: ReduceFunction<C, E>;
 }
 
-/** Compiled action modifier (`k: 2`). */
+/** Compiled action modifier (`ModifierKind.Action`). */
 export interface Action<C = any, E = any> {
-  readonly k: 2;
+  readonly k: ModifierKind.Action;
   readonly f: ActionFunction<C, E>;
 }
 
-/** Compiled output modifier (`k: 6`). */
+/** Compiled output modifier (`ModifierKind.Output`). */
 export interface Output<C = any, E = any, O = any> {
-  readonly k: 6;
+  readonly k: ModifierKind.Output;
   readonly f: OutputFactory<C, E, O>;
 }
 
-/** Compiled transducer modifier (`k: 7`). */
+/** Compiled transducer modifier (`ModifierKind.Transduce`). */
 export interface Transducer<C = any, E = any, O = any> {
-  readonly k: 7;
+  readonly k: ModifierKind.Transduce;
   readonly f: TransduceFunction<C, E, O>;
 }
 
@@ -126,7 +149,7 @@ export type TransitionModifier<C = any, E = any, O = any> =
   | Output<C, E, O>
   | Transducer<C, E, O>;
 
-/** Compiled event-triggered (`k: 3`) or immediate (`k: 4`) transition descriptor. */
+/** Compiled event-triggered (`ItemKind.Transition`) or immediate (`ItemKind.Immediate`) transition descriptor. */
 export interface CompiledTransition<
   Event extends string = string,
   Target extends string = string,
@@ -134,7 +157,7 @@ export interface CompiledTransition<
   E = any,
   O = any,
 > {
-  readonly k: 3 | 4;
+  readonly k: ItemKind.Transition | ItemKind.Immediate;
   readonly from: Event | null;
   readonly to: Target;
   readonly m: TransitionModifier<C, E, O>[];
@@ -146,23 +169,23 @@ export type TransitionDef<
   Target extends string = string,
   C = any,
   E = any,
-> = CompiledTransition<Event, Target, C, E> & { readonly k: 3 };
+> = CompiledTransition<Event, Target, C, E> & { readonly k: ItemKind.Transition };
 
 /** Eventless (immediate) transition definition evaluated upon entering a state. */
 export type ImmediateDef<
   Target extends string = string,
   C = any,
   E = any,
-> = CompiledTransition<never, Target, C, E> & { readonly k: 4 };
+> = CompiledTransition<never, Target, C, E> & { readonly k: ItemKind.Immediate };
 
-/** Compiled reactive watcher (`k: 5`) that transitions to `to` when its selector value becomes truthy. */
+/** Compiled reactive watcher (`ItemKind.Watch`) that transitions to `to` when its selector value becomes truthy. */
 export interface CompiledWatcher<
   Target extends string = string,
   C = any,
   E = any,
   O = any,
 > {
-  readonly k: 5;
+  readonly k: ItemKind.Watch;
   readonly from: null;
   readonly to: Target;
   readonly m: TransitionModifier<C, E, O>[];
@@ -200,8 +223,8 @@ export interface StateDef<
   readonly immediates: CompiledTransition[];
   readonly watchers: CompiledWatcher[];
   readonly invokeSource: unknown;
-  /** `0`: plain state, `1`: invoked function/promise, `2`: invoked child machine. */
-  readonly invokeKind: 0 | 1 | 2;
+  /** Invocation kind (`InvokeKind.None`, `InvokeKind.Function`, or `InvokeKind.Machine`). */
+  readonly invokeKind: InvokeKind;
   readonly _events?: Events;
   readonly _child?: ChildM;
 }

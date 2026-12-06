@@ -26,6 +26,12 @@ import type {
   WatchDef,
 } from './types.js';
 
+import {
+  InvokeKind,
+  ItemKind,
+  ModifierKind,
+} from './types.js';
+
 const EMPTY: any[] = [];
 
 /** Shared frozen-empty output array sentinel (zero heap allocation). */
@@ -72,7 +78,7 @@ export function matchTransitions<
     const t = list[i]!;
     for (let j = 0; j < t.m.length; j++) {
       const mod = t.m[j]!;
-      if (mod.k === 0) {
+      if (mod.k === ModifierKind.Guard) {
         const ok = evalGuard ? evalGuard(mod.f, ctx, ev, stateName, t.from, t.to) : mod.f(ctx, ev);
         if (!ok) continue outer;
       }
@@ -103,13 +109,13 @@ export function runModifiers(
   const runMod = debugHooks.runModifier;
   for (let i = 0; i < m.length; i++) {
     const mod = m[i]!;
-    if (mod.k === 0) continue;
+    if (mod.k === ModifierKind.Guard) continue;
     const res = runMod ? runMod(mod, ctx, ev, stateName, eventName) : mod.f(ctx, ev);
-    if (mod.k === 1) {
+    if (mod.k === ModifierKind.Reduce) {
       ctx = res;
-    } else if (mod.k === 6) {
+    } else if (mod.k === ModifierKind.Output) {
       if (out) out.push(res);
-    } else if (mod.k === 7) {
+    } else if (mod.k === ModifierKind.Transduce) {
       const tr = res as TransducerResult;
       ctx = tr.context;
       if (out && tr.outputs !== undefined) {
@@ -130,7 +136,7 @@ export function runModifiers(
  * @returns A compiled {@link Guard}.
  */
 export function guard<C = any, E = any>(f: GuardFunction<C, E>): Guard<C, E> {
-  return { k: 0, f };
+  return { k: ModifierKind.Guard, f };
 }
 
 /**
@@ -139,7 +145,7 @@ export function guard<C = any, E = any>(f: GuardFunction<C, E>): Guard<C, E> {
  * @returns A compiled {@link Reducer}.
  */
 export function reduce<C = any, E = any>(f: ReduceFunction<C, E>): Reducer<C, E> {
-  return { k: 1, f };
+  return { k: ModifierKind.Reduce, f };
 }
 
 /**
@@ -148,7 +154,7 @@ export function reduce<C = any, E = any>(f: ReduceFunction<C, E>): Reducer<C, E>
  * @returns A compiled {@link Action}.
  */
 export function action<C = any, E = any>(f: ActionFunction<C, E>): Action<C, E> {
-  return { k: 2, f };
+  return { k: ModifierKind.Action, f };
 }
 
 /**
@@ -163,7 +169,7 @@ export function output<C = any, E = any, O = any>(
     typeof fnOrValue === 'function'
       ? (fnOrValue as OutputFactory<C, E, O>)
       : () => fnOrValue;
-  return { k: 6, f };
+  return { k: ModifierKind.Output, f };
 }
 
 /**
@@ -174,7 +180,7 @@ export function output<C = any, E = any, O = any>(
 export function transduce<C = any, E = any, O = any>(
   f: TransduceFunction<C, E, O>,
 ): Transducer<C, E, O> {
-  return { k: 7, f };
+  return { k: ModifierKind.Transduce, f };
 }
 
 /**
@@ -189,7 +195,7 @@ export function transition<Event extends string, Target extends string = string>
   to: Target,
   ...m: TransitionModifier<any, any>[]
 ): TransitionDef<Event, Target, any, any> {
-  return { k: 3, from, to, m };
+  return { k: ItemKind.Transition, from, to, m };
 }
 
 /**
@@ -202,7 +208,7 @@ export function immediate<Target extends string = string>(
   to: Target,
   ...m: TransitionModifier<any, any>[]
 ): ImmediateDef<Target, any, any> {
-  return { k: 4, from: null, to, m };
+  return { k: ItemKind.Immediate, from: null, to, m };
 }
 
 /**
@@ -222,12 +228,12 @@ export function watch<
   to: Target,
   ...m: TransitionModifier<C, E>[]
 ): WatchDef<Target, C, E> {
-  return { k: 5, from: null, to, m, selector };
+  return { k: ItemKind.Watch, from: null, to, m, selector };
 }
 
 /**
  * Compile a flat list of state items into a {@link StateDef} lookup structure.
- * @param invokeKind - `0` for plain/final state, `1` for async/function invoke, `2` for child machine invoke.
+ * @param invokeKind - {@link InvokeKind} for plain/final, function invoke, or child machine invoke.
  * @param invokeSource - Invoked function or child machine definition, if any.
  * @param items - Transitions, immediates, and watchers belonging to the state.
  * @returns A compiled {@link StateDef}.
@@ -236,7 +242,7 @@ export function buildState<
   Items extends ReadonlyArray<StateItem<any, any, any, any>>,
   ChildM extends MachineDef<any, any, any> | never = never,
 >(
-  invokeKind: 0 | 1 | 2,
+  invokeKind: InvokeKind,
   invokeSource: unknown,
   items: Items,
 ): StateDef<ExtractItemsEvents<Items>, ChildM> {
@@ -246,10 +252,10 @@ export function buildState<
 
   for (let i = 0; i < items.length; i++) {
     const item = items[i]!;
-    if (item.k === 3) {
+    if (item.k === ItemKind.Transition) {
       const ev = item.from!;
       (transitions[ev] ??= []).push(item);
-    } else if (item.k === 4) {
+    } else if (item.k === ItemKind.Immediate) {
       (immediates ??= []).push(item);
     } else {
       (watchers ??= []).push(item);
@@ -257,7 +263,7 @@ export function buildState<
   }
 
   return {
-    final: items.length === 0 && invokeKind === 0,
+    final: items.length === 0 && invokeKind === InvokeKind.None,
     transitions,
     immediates: immediates ?? EMPTY,
     watchers: watchers ?? EMPTY,
@@ -274,7 +280,7 @@ export function buildState<
 export function state<const Items extends ReadonlyArray<StateItem<any, any, any, any>>>(
   ...items: Items
 ): StateDef<ExtractItemsEvents<Items>, never> {
-  return buildState(0, undefined, items);
+  return buildState(InvokeKind.None, undefined, items);
 }
 
 /**
@@ -282,7 +288,7 @@ export function state<const Items extends ReadonlyArray<StateItem<any, any, any,
  * @returns A final {@link StateDef}.
  */
 export function final(): StateDef<never, never> {
-  return buildState(0, undefined, []);
+  return buildState(InvokeKind.None, undefined, []);
 }
 
 /**
@@ -302,7 +308,7 @@ export function invokeFn<
   ExtractItemsEvents<Items>,
   R extends MachineDef<any, any, any> ? R : never
 > {
-  return buildState(1, fn, items) as StateDef<
+  return buildState(InvokeKind.Function, fn, items) as StateDef<
     ExtractItemsEvents<Items>,
     R extends MachineDef<any, any, any> ? R : never
   >;
@@ -319,7 +325,7 @@ export function invokeMachine<
   M extends MachineDef<any, any, any>,
   const Items extends ReadonlyArray<StateItem<any, any, any, any>> = [],
 >(machine: M, ...items: Items): StateDef<ExtractItemsEvents<Items>, M> {
-  return buildState(2, machine, items);
+  return buildState(InvokeKind.Machine, machine, items);
 }
 
 /**

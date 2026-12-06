@@ -1,4 +1,6 @@
 import {
+  InvokeKind,
+  ModifierKind,
   NO_OUTPUT,
   debugHooks,
   isMachine,
@@ -20,8 +22,8 @@ import {
 
 function runModifiers(m: TransitionModifier[], ctx: unknown, ev: unknown): unknown {
   for (let i = 0; i < m.length; i++) {
-    if (m[i]!.k === 1) ctx = m[i]!.f(ctx, ev);
-    else if (m[i]!.k === 2) m[i]!.f(ctx, ev);
+    if (m[i]!.k === ModifierKind.Reduce) ctx = m[i]!.f(ctx, ev);
+    else if (m[i]!.k === ModifierKind.Action) m[i]!.f(ctx, ev);
   }
   return ctx;
 }
@@ -34,7 +36,7 @@ function matchTransitions<T extends { readonly m: TransitionModifier[] }>(
   outer: for (let i = 0; i < list.length; i++) {
     const t = list[i]!;
     for (let j = 0; j < t.m.length; j++) {
-      if (t.m[j]!.k === 0 && !t.m[j]!.f(ctx, ev)) continue outer;
+      if (t.m[j]!.k === ModifierKind.Guard && !t.m[j]!.f(ctx, ev)) continue outer;
     }
     return t;
   }
@@ -291,8 +293,10 @@ export function compileMachineToWasm<M extends MachineDef<any, any, any>>(
     let guardId = 0;
     let actionId = 0;
 
-    const hasGuards = mods.some((m) => m.k === 0);
-    const hasMutators = mods.some((m) => m.k === 1 || m.k === 2);
+    const hasGuards = mods.some((m) => m.k === ModifierKind.Guard);
+    const hasMutators = mods.some(
+      (m) => m.k === ModifierKind.Reduce || m.k === ModifierKind.Action,
+    );
 
     if (hasGuards && activeContexts) {
       guardId = wasm.registerGuard((fsmId) => {
@@ -300,7 +304,7 @@ export function compileMachineToWasm<M extends MachineDef<any, any, any>>(
         if (!slot) return false;
         for (let i = 0; i < mods.length; i++) {
           const mod = mods[i]!;
-          if (mod.k === 0 && !mod.f(slot.ctx, slot.payload)) return false;
+          if (mod.k === ModifierKind.Guard && !mod.f(slot.ctx, slot.payload)) return false;
         }
         return true;
       });
@@ -368,7 +372,7 @@ export function compileMachineToWasm<M extends MachineDef<any, any, any>>(
     const flags =
       (def.final ? 1 : 0) |
       (def.immediates.length > 0 ? 2 : 0) |
-      (def.invokeKind !== 0 ? 4 : 0);
+      (def.invokeKind !== InvokeKind.None ? 4 : 0);
 
     stateMeta.push({ edgeStart, edgeCount, flags });
   }
@@ -501,9 +505,9 @@ export function interpretWasm<M extends MachineDef<any, any, any>>(
     }
 
     // 2. Async / child machine invoke with AbortController + Wasm epoch guard
-    if (def.invokeKind !== 0) {
+    if (def.invokeKind !== InvokeKind.None) {
       let res: unknown;
-      if (def.invokeKind === 2) {
+      if (def.invokeKind === InvokeKind.Machine) {
         res = def.invokeSource;
       } else {
         let ac: AbortController | null = null;

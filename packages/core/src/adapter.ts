@@ -5,17 +5,18 @@ import {
   matchTransitions,
   runModifiers,
 } from './machine.js';
-import type {
-  ContextFactory,
-  InterpretOptions,
-  InvokeMeta,
-  MachineDef,
-  OutputOf,
-  ReadonlySignal,
-  Service,
-  ServiceSnapshot,
-  SignalAdapter,
-  StateDef,
+import {
+  InvokeKind,
+  type ContextFactory,
+  type InterpretOptions,
+  type InvokeMeta,
+  type MachineDef,
+  type OutputOf,
+  type ReadonlySignal,
+  type Service,
+  type ServiceSnapshot,
+  type SignalAdapter,
+  type StateDef,
 } from './types.js';
 
 /**
@@ -181,9 +182,9 @@ export function createInterpreter(adapter: SignalAdapter) {
           (cleanups ??= []).push(stop);
         }
 
-        if (def.invokeKind !== 0 && !disposed && epoch === myEpoch) {
+        if (def.invokeKind !== InvokeKind.None && !disposed && epoch === myEpoch) {
           let res: unknown;
-          if (def.invokeKind === 2) {
+          if (def.invokeKind === InvokeKind.Machine) {
             res = def.invokeSource;
           } else {
             const meta: InvokeMeta = {
