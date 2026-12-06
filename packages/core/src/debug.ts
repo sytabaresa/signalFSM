@@ -95,6 +95,48 @@ function modifierKindLabel(k: TransitionModifier['k']): string {
   }
 }
 
+function checkTransitionList(
+  list: CompiledTransition[],
+  stateName: string,
+  evName: string | undefined,
+  states: StatesMap,
+  violations: ContractViolation[],
+  onUnguarded?: (t: CompiledTransition) => void,
+): boolean {
+  let hasUnguarded = false;
+  let seenUnguarded = false;
+  for (const t of list) {
+    if (!(t.to in states)) {
+      violations.push({
+        name: 'allTargetStatesDeclared',
+        severity: 'error',
+        state: stateName,
+        event: evName,
+        target: t.to,
+        message: `Cannot transition from ${stateName} to unknown state: ${t.to}`,
+      });
+    }
+    if (seenUnguarded) {
+      violations.push({
+        name: 'noShadowedTransitions',
+        severity: 'warn',
+        state: stateName,
+        event: evName,
+        target: t.to,
+        message: evName
+          ? `Transition on "${evName}" to "${t.to}" in state "${stateName}" is shadowed by an earlier unguarded transition.`
+          : `Immediate transition to "${t.to}" in state "${stateName}" is shadowed by an earlier unguarded immediate transition.`,
+      });
+    }
+    if (isUnguarded(t)) {
+      hasUnguarded = true;
+      seenUnguarded = true;
+      onUnguarded?.(t);
+    }
+  }
+  return hasUnguarded;
+}
+
 /**
  * Built-in structural contract rules inspired by Kingly's `fsmContracts`.
  * Validates state graph integrity, unreachable states, shadowed transitions, immediate cycles, and invoke contracts.
@@ -136,80 +178,31 @@ export const fsmContracts = {
       });
     }
 
-    // Track incoming edges for reachability & unguarded immediate graph for cycles
-    const reachable = new Set<string>();
-    if (initial in states) reachable.add(initial);
+    // Track unguarded immediate graph for cycles
     const unguardedImmEdges = new Map<string, string[]>();
 
     for (const stateName of stateNames) {
       const stateDef = states[stateName]!;
 
-      // Transitions
+      // Transitions (4. allTargetStatesDeclared, 8. noShadowedTransitions)
       for (const evName of Object.keys(stateDef.transitions)) {
-        const candidates = stateDef.transitions[evName]!;
-        let seenUnguarded = false;
-        for (const t of candidates) {
-          // 4. allTargetStatesDeclared
-          if (!(t.to in states)) {
-            violations.push({
-              name: 'allTargetStatesDeclared',
-              severity: 'error',
-              state: stateName,
-              event: evName,
-              target: t.to,
-              message: `Cannot transition from ${stateName} to unknown state: ${t.to}`,
-            });
-          } else {
-            reachable.add(t.to);
-          }
-
-          // 8. noShadowedTransitions
-          if (seenUnguarded) {
-            violations.push({
-              name: 'noShadowedTransitions',
-              severity: 'warn',
-              state: stateName,
-              event: evName,
-              target: t.to,
-              message: `Transition on "${evName}" to "${t.to}" in state "${stateName}" is shadowed by an earlier unguarded transition.`,
-            });
-          }
-          if (isUnguarded(t)) {
-            seenUnguarded = true;
-          }
-        }
+        checkTransitionList(
+          stateDef.transitions[evName]!,
+          stateName,
+          evName,
+          states,
+          violations,
+        );
       }
 
-      // Immediates
-      let hasUnguardedImm = false;
-      let seenUnguardedImm = false;
-      for (const imm of stateDef.immediates) {
-        if (!(imm.to in states)) {
-          violations.push({
-            name: 'allTargetStatesDeclared',
-            severity: 'error',
-            state: stateName,
-            target: imm.to,
-            message: `Cannot transition from ${stateName} to unknown state: ${imm.to}`,
-          });
-        } else {
-          reachable.add(imm.to);
-        }
-
-        if (seenUnguardedImm) {
-          violations.push({
-            name: 'noShadowedTransitions',
-            severity: 'warn',
-            state: stateName,
-            target: imm.to,
-            message: `Immediate transition to "${imm.to}" in state "${stateName}" is shadowed by an earlier unguarded immediate transition.`,
-          });
-        }
-
-        if (isUnguarded(imm)) {
-          hasUnguardedImm = true;
-          seenUnguardedImm = true;
-          // 5. noStationaryImmediate
+      // Immediates (4, 5. noStationaryImmediate, 8)
+      const hasUnguardedImm = checkTransitionList(
+        stateDef.immediates,
+        stateName,
+        undefined,
+        states,
+        violations,
+        (imm) => {
           if (imm.to === stateName) {
             violations.push({
               name: 'noStationaryImmediate',
@@ -225,8 +218,8 @@ export const fsmContracts = {
             unguardedImmEdges.set(stateName, list);
           }
           list.push(imm.to);
-        }
-      }
+        },
+      );
 
       // 7. noCompetingWithUnguardedImmediate
       if (
@@ -363,14 +356,9 @@ function defaultValidateMachine(
   states: StatesMap,
   warnOnly = false,
 ): void {
-  const violations = fsmContracts.check(initial, states);
-  const report: ContractReport = {
-    isFulfilled: violations.every((v) => v.severity !== 'error'),
-    failingContracts: violations,
-  };
-  debugHooks.tracer?.({ type: 'CONTRACTS', report });
+  const { failingContracts } = checkContracts({ initial, states } as MachineDef<any, any, any>);
 
-  for (const v of violations) {
+  for (const v of failingContracts) {
     if (v.severity === 'error' && !warnOnly) {
       throw new Error(v.message);
     }
@@ -484,6 +472,21 @@ let activeStrictGuard = false;
 let activeWrapErrors = false;
 let activeThrowOnUnhandled = false;
 
+function traceError(
+  err: unknown,
+  stateName: string,
+  eventName: string | null,
+  ctx: unknown,
+): void {
+  debugHooks.tracer?.({
+    type: 'ERROR',
+    error: err instanceof Error ? err : new Error(String(err)),
+    state: stateName,
+    event: eventName ?? undefined,
+    context: ctx,
+  });
+}
+
 function syncDebugExecutionHooks(): void {
   const needsEvalGuard = activeStrictGuard || activeWrapErrors || Boolean(debugHooks.tracer);
   debugHooks.evalGuard = needsEvalGuard
@@ -516,13 +519,7 @@ function syncDebugExecutionHooks(): void {
                 },
               )
             : err;
-          debugHooks.tracer?.({
-            type: 'ERROR',
-            error: wrapped instanceof Error ? wrapped : new Error(String(wrapped)),
-            state: stateName,
-            event: eventName ?? undefined,
-            context: ctx,
-          });
+          traceError(wrapped, stateName, eventName, ctx);
           throw wrapped;
         }
 
@@ -540,13 +537,7 @@ function syncDebugExecutionHooks(): void {
               probableCause: `Guard predicate "${guardName}" must return a strict boolean.`,
             },
           );
-          debugHooks.tracer?.({
-            type: 'ERROR',
-            error: err,
-            state: stateName,
-            event: eventName ?? undefined,
-            context: ctx,
-          });
+          traceError(err, stateName, eventName, ctx);
           throw err;
         }
 
@@ -590,13 +581,7 @@ function syncDebugExecutionHooks(): void {
               cause: err,
             },
           );
-          debugHooks.tracer?.({
-            type: 'ERROR',
-            error: wrapped,
-            state: stateName,
-            event: eventName ?? undefined,
-            context: ctx,
-          });
+          traceError(wrapped, stateName, eventName, ctx);
           throw wrapped;
         }
       }
