@@ -52,26 +52,23 @@ export const vueAdapter: SignalAdapter = {
   },
   effect(fn: () => void | (() => void)) {
     let cleanup: (() => void) | undefined;
+    const runCleanup = () => {
+      if (cleanup) {
+        const c = cleanup;
+        cleanup = undefined;
+        c();
+      }
+    };
     const runner = effect(
       () => {
-        if (cleanup) {
-          const c = cleanup;
-          cleanup = undefined;
-          c();
-        }
+        runCleanup();
         const ret = fn();
         if (typeof ret === 'function') {
           cleanup = ret;
         }
       },
       {
-        onStop() {
-          if (cleanup) {
-            const c = cleanup;
-            cleanup = undefined;
-            c();
-          }
-        },
+        onStop: runCleanup,
       },
     );
     return () => stop(runner);
@@ -103,7 +100,7 @@ export function interpretVue<M extends MachineDef<any, any, any>>(
   options?: InterpretOptions<M>,
 ): AdapterService<M> {
   const service = baseInterpretVue(machine, options);
-  if (getCurrentScope() !== undefined) {
+  if (getCurrentScope()) {
     onScopeDispose(() => service.dispose());
   }
   return service;

@@ -147,7 +147,7 @@ export function interpret<M extends MachineDef<any, any, any>>(
     ev: unknown,
     isInit: number,
     notify: number,
-    outAcc?: unknown[],
+    outAcc: unknown[],
   ) => {
     if (disposed) return;
     if (!isInit) clear();
@@ -207,19 +207,18 @@ export function interpret<M extends MachineDef<any, any, any>>(
           let initing = 1;
           const cSvc = interpret(res, {
             onChange: (changed) => {
-              if (disposed || epoch !== myEpoch) return;
+              if (epoch !== myEpoch) return;
               onChange?.(changed as Service<any>);
               if (!initing && activeChild === cSvc && cSvc.isFinal()) {
                 const data = cSvc.context();
-                activeChild = undefined;
-                cSvc.dispose();
+                clear();
                 send('done', { type: 'done', data });
               }
             },
             initialContext: nextCtx as Record<string, any>,
             event: ev,
           });
-          if (disposed || epoch !== myEpoch) {
+          if (epoch !== myEpoch) {
             cSvc.dispose();
             break;
           }
@@ -245,16 +244,16 @@ export function interpret<M extends MachineDef<any, any, any>>(
           break;
         } else {
           Promise.resolve(res).then(
-            (data) => !disposed && epoch === myEpoch && send('done', { type: 'done', data }),
-            (error) => !disposed && epoch === myEpoch && send('error', { type: 'error', error }),
+            (data) => epoch === myEpoch && send('done', { type: 'done', data }),
+            (error) => epoch === myEpoch && send('error', { type: 'error', error }),
           );
         }
       }
       break;
     }
 
-    const settledOutputs = outAcc && outAcc.length > 0 ? outAcc : NO_OUTPUT;
-    if (!isInit || settledOutputs.length > 0) {
+    const settledOutputs = outAcc.length ? outAcc : NO_OUTPUT;
+    if (!isInit || settledOutputs.length) {
       lastOutputs = settledOutputs;
     }
     debugHooks.tracer?.({
@@ -289,7 +288,7 @@ export function interpret<M extends MachineDef<any, any, any>>(
         const outAcc: OutputOf<M>[] = [];
         const nextCtx = runModifiers(t.m, ctx, payload, outAcc, cur, type);
         enter(t.to, nextCtx, ctx, payload, 0, 1, outAcc);
-        return outAcc.length > 0 ? outAcc : NO_OUTPUT;
+        return outAcc.length ? outAcc : NO_OUTPUT;
       }
       debugHooks.onAllGuardsFailed?.(type, cur, payload);
     }

@@ -149,14 +149,17 @@ export function computed<T>(get: () => T): ReadonlySignal<T> {
 export function effect(fn: () => void | (() => void)): () => void {
   let off = 0;
   let clean: (() => void) | undefined;
-  const exec = () => {
-    if (off) return;
-    unlink(sub);
+  const runClean = () => {
     if (clean) {
       const c = clean;
       clean = undefined;
       c();
     }
+  };
+  const exec = () => {
+    if (off) return;
+    unlink(sub);
+    runClean();
     const prev = active;
     active = sub;
     let ret: void | (() => void) = undefined;
@@ -187,11 +190,7 @@ export function effect(fn: () => void | (() => void)): () => void {
       off = 1;
       sub.q = 0;
       unlink(sub);
-      if (clean) {
-        const c = clean;
-        clean = undefined;
-        c();
-      }
+      runClean();
     }
   };
 }

@@ -115,7 +115,7 @@ function isSameSnapshot<M extends MachineDef<any, any, any>>(
   ) {
     return false;
   }
-  if (a.child === undefined) return true;
+  if (!a.child) return true;
   return (
     a.activeState.service === b.activeState.service &&
     Object.is(a.activeState.current, b.activeState.current) &&
@@ -162,22 +162,21 @@ export function useMachine<M extends MachineDef<any, any, any>>(
     return svc;
   };
 
+  const needsRestart = (targetMachine: M): boolean =>
+    !serviceRef.current || serviceRef.current.isDisposed || machineRef.current !== targetMachine;
+
   /** Ensure an undisposed service exists for `targetMachine`, recreating it if needed. */
   const ensureAliveService = (targetMachine: M): Service<M> => {
-    if (
-      serviceRef.current === null ||
-      serviceRef.current.isDisposed ||
-      machineRef.current !== targetMachine
-    ) {
-      if (serviceRef.current !== null && !serviceRef.current.isDisposed) {
+    if (needsRestart(targetMachine)) {
+      if (serviceRef.current && !serviceRef.current.isDisposed) {
         serviceRef.current.dispose();
       }
       return startService(targetMachine);
     }
-    return serviceRef.current;
+    return serviceRef.current!;
   };
 
-  if (serviceRef.current === null) {
+  if (!serviceRef.current) {
     startService(machine);
   }
 
@@ -218,7 +217,7 @@ export function useMachine<M extends MachineDef<any, any, any>>(
     const svc = serviceRef.current!;
     const next = createSnapshot(svc);
     const prev = snapshotRef.current;
-    if (prev !== null && isSameSnapshot(prev, next)) {
+    if (prev && isSameSnapshot(prev, next)) {
       return prev;
     }
     snapshotRef.current = next;
@@ -226,14 +225,10 @@ export function useMachine<M extends MachineDef<any, any, any>>(
   }, []);
 
   useEffect(() => {
-    if (
-      serviceRef.current === null ||
-      serviceRef.current.isDisposed ||
-      machineRef.current !== machine
-    ) {
+    if (needsRestart(machine)) {
       const nextSvc = ensureAliveService(machine);
       stopSubRef.current?.();
-      if (onStoreChangeRef.current !== null) {
+      if (onStoreChangeRef.current) {
         stopSubRef.current = attachEffect(nextSvc, onStoreChangeRef.current);
         onStoreChangeRef.current();
       }
@@ -242,7 +237,7 @@ export function useMachine<M extends MachineDef<any, any, any>>(
     return () => {
       stopSubRef.current?.();
       stopSubRef.current = null;
-      if (serviceRef.current !== null && !serviceRef.current.isDisposed) {
+      if (serviceRef.current && !serviceRef.current.isDisposed) {
         serviceRef.current.dispose();
       }
     };
@@ -253,7 +248,7 @@ export function useMachine<M extends MachineDef<any, any, any>>(
   const send = useCallback(
     ((...args: Parameters<Service<M>['send']>) => {
       const svc = serviceRef.current;
-      if (svc !== null && !svc.isDisposed) {
+      if (svc && !svc.isDisposed) {
         (svc.send as (...a: any[]) => void)(...args);
       }
     }) as Service<M>['send'],

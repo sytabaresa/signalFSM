@@ -82,19 +82,23 @@ export function createInterpreter(adapter: SignalAdapter) {
     let cleanups: (() => void)[] | null = null;
     let activeChild: AdapterService<any> | undefined;
 
-    /** Abort pending invocations, dispose child machines, and run registered cleanups in reverse order. */
-    function cleanupEntry(): void {
-      if (ac !== null) {
-        ac.abort();
-        ac = null;
-      }
-      if (activeChild !== undefined) {
+    function clearChild(): void {
+      if (activeChild) {
         const c = activeChild;
         activeChild = undefined;
         childHandle.set(undefined);
         c.dispose();
       }
-      if (cleanups !== null) {
+    }
+
+    /** Abort pending invocations, dispose child machines, and run registered cleanups in reverse order. */
+    function cleanupEntry(): void {
+      if (ac) {
+        ac.abort();
+        ac = null;
+      }
+      clearChild();
+      if (cleanups) {
         const list = cleanups;
         cleanups = null;
         while (list.length) list.pop()!();
@@ -117,8 +121,9 @@ export function createInterpreter(adapter: SignalAdapter) {
       ev: unknown,
       isInit: boolean,
       notify: boolean,
-      outAcc?: unknown[],
+      outAcc: unknown[],
     ): void {
+      if (disposed) return;
       let name = target;
       let ctx = nextCtx;
       let prev = prevCtx;
@@ -149,14 +154,12 @@ export function createInterpreter(adapter: SignalAdapter) {
         }
 
         const def: StateDef<any, any> | undefined = machine.states[name];
-        if (def === undefined) break;
+        if (!def) break;
 
         const imm = matchTransitions(def.immediates, ctx, eventArg, name);
-        if (imm !== undefined) {
+        if (imm) {
           if (++steps > maxSteps) {
-            throw new Error(
-              `Infinite immediate transition loop detected at state "${name}" (exceeded ${maxSteps} steps).`,
-            );
+            throw new Error(`Infinite immediate loop at "${name}"`);
           }
           debugHooks.tracer?.({ type: 'IMMEDIATE', from: name, to: imm.to, context: ctx });
           prev = ctx;
@@ -168,18 +171,18 @@ export function createInterpreter(adapter: SignalAdapter) {
         for (const w of def.watchers) {
           const stop = adapter.effect(() => {
             const val = w.selector(contextHandle.peek());
-            if (val && !disposed && epoch === myEpoch) {
+            if (val && epoch === myEpoch) {
               dispatchTransition([w], val, name, null, myEpoch);
             }
           });
-          if (disposed || epoch !== myEpoch) {
+          if (epoch !== myEpoch) {
             stop();
             break;
           }
           (cleanups ??= []).push(stop);
         }
 
-        if (def.invokeKind !== InvokeKind.None && !disposed && epoch === myEpoch) {
+        if (def.invokeKind && epoch === myEpoch) {
           let res: unknown;
           if (def.invokeKind === InvokeKind.Machine) {
             res = def.invokeSource;
@@ -207,13 +210,11 @@ export function createInterpreter(adapter: SignalAdapter) {
             let initing = true;
             const childSvc = interpretAdapter(res, {
               onChange: (changed) => {
-                if (disposed || epoch !== myEpoch) return;
+                if (epoch !== myEpoch) return;
                 onChange?.(changed);
                 if (!initing && activeChild === childSvc && childSvc.isFinal.peek()) {
                   const data = childSvc.context.peek();
-                  activeChild = undefined;
-                  childHandle.set(undefined);
-                  childSvc.dispose();
+                  clearChild();
                   send('done', { type: 'done', data });
                 }
               },
@@ -221,7 +222,7 @@ export function createInterpreter(adapter: SignalAdapter) {
               event: eventArg,
             });
 
-            if (disposed || epoch !== myEpoch) {
+            if (epoch !== myEpoch) {
               childSvc.dispose();
               break;
             }
@@ -232,9 +233,9 @@ export function createInterpreter(adapter: SignalAdapter) {
               const doneEv = { type: 'done', data };
               const doneList = def.transitions['done'];
               const doneT = doneList && matchTransitions(doneList, ctx, doneEv, name);
-              if (doneT !== undefined) {
+              if (doneT) {
                 if (++steps > maxSteps) {
-                  throw new Error(`Infinite immediate/invoke loop detected at state "${name}".`);
+                  throw new Error(`Infinite invoke loop at "${name}"`);
                 }
                 prev = ctx;
                 ctx = runModifiers(doneT.m, ctx, doneEv, outAcc, name, 'done');
@@ -252,10 +253,10 @@ export function createInterpreter(adapter: SignalAdapter) {
           } else {
             Promise.resolve(res)
               .then((data) => {
-                if (!disposed && epoch === myEpoch) send('done', { type: 'done', data });
+                if (epoch === myEpoch) send('done', { type: 'done', data });
               })
               .catch((error) => {
-                if (!disposed && epoch === myEpoch) send('error', { type: 'error', error });
+                if (epoch === myEpoch) send('error', { type: 'error', error });
               });
           }
         }
@@ -263,8 +264,8 @@ export function createInterpreter(adapter: SignalAdapter) {
         break;
       }
 
-      const settledOutputs = outAcc && outAcc.length > 0 ? outAcc : NO_OUTPUT;
-      if (!isInit || settledOutputs.length > 0) {
+      const settledOutputs = outAcc.length ? outAcc : NO_OUTPUT;
+      if (!isInit || settledOutputs.length) {
         outputsHandle.set(settledOutputs);
       }
       debugHooks.tracer?.({
@@ -291,14 +292,14 @@ export function createInterpreter(adapter: SignalAdapter) {
       let result: readonly OutputOf<M>[] | null = null;
       adapter.batch(() => {
         adapter.untrack(() => {
-          if (disposed || (expectedEpoch !== undefined && epoch !== expectedEpoch)) return;
+          if (disposed || (expectedEpoch && epoch !== expectedEpoch)) return;
           const ctx = contextHandle.peek();
           const t = matchTransitions(list, ctx, payload, stateName);
-          if (t !== undefined) {
+          if (t) {
             const outAcc: OutputOf<M>[] = [];
             const next = runModifiers(t.m, ctx, payload, outAcc, stateName, eventName);
             enter(t.to, next, ctx, payload, false, true, outAcc);
-            result = outAcc.length > 0 ? outAcc : NO_OUTPUT;
+            result = outAcc.length ? outAcc : NO_OUTPUT;
           }
         });
       });
@@ -316,7 +317,7 @@ export function createInterpreter(adapter: SignalAdapter) {
 
       const active = currentHandle.peek();
       const def = machine.states[active];
-      if (def === undefined) return null;
+      if (!def) return null;
 
       debugHooks.tracer?.({
         type: 'INPUT',
@@ -327,16 +328,16 @@ export function createInterpreter(adapter: SignalAdapter) {
       });
 
       const list = def.transitions[type];
-      const result = list !== undefined ? dispatchTransition(list, payload, active, type) : null;
+      const result = list ? dispatchTransition(list, payload, active, type) : null;
 
       if (result === null && !disposed) {
-        if (list !== undefined) {
+        if (list) {
           debugHooks.onAllGuardsFailed?.(type, active, payload);
         }
         const activeChild = childHandle.peek();
-        if (activeChild !== undefined) {
+        if (activeChild) {
           return activeChild.send(type, payload);
-        } else if (list === undefined) {
+        } else if (!list) {
           debugHooks.onUnhandledEvent?.(type, active);
         }
       }

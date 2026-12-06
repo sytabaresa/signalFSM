@@ -69,7 +69,7 @@ export function interpretSolid<M extends MachineDef<any, any, any>>(
   options?: InterpretOptions<M>,
 ): AdapterService<M> {
   const service = baseInterpretSolid(machine, options);
-  if (getOwner() !== null) {
+  if (getOwner()) {
     onCleanup(() => service.dispose());
   }
   return service;
@@ -115,7 +115,7 @@ export function useStoreMachine<M extends MachineDef<any, any, any>>(
   const service = useMachine(machine, options);
   const initialCtx = untrack(() => service.context.peek());
   const cloned =
-    initialCtx !== null && typeof initialCtx === 'object' && !Array.isArray(initialCtx)
+    initialCtx && typeof initialCtx === 'object' && !Array.isArray(initialCtx)
       ? { ...(initialCtx as Record<string, any>) }
       : initialCtx;
 
@@ -140,7 +140,7 @@ export function useStoreMachine<M extends MachineDef<any, any, any>>(
     service.dispose();
   };
 
-  if (getOwner() !== null) {
+  if (getOwner()) {
     onCleanup(disposeAll);
   }
 
