@@ -23,29 +23,31 @@ flowchart TD
   subgraph Core["Zero-Dependency Core"]
     SIG["Micro-Signals Engine (packages/core/src/signals.ts)"]
     DSL["Declarative DSL (packages/core/src/machine.ts)"]
-    INT["Fast-Path Interpreter (packages/core/src/interpret.ts)"]
+    ADP_CORE["Unified Adapter Interpreter (packages/core/src/adapter.ts)"]
+    INT["Micro-Signals Consumer (packages/core/src/interpret.ts)"]
   end
 
   IDX --> SIG
   IDX --> DSL
   IDX --> INT
   INT --> SIG
-  INT --> DSL
+  INT --> ADP_CORE
+  ADP_CORE --> DSL
 
   MIN --> DSL
-  ADP --> DSL
+  ADP --> ADP_CORE
   RCT --> IDX
-  RCT --> ADP
-  SLD --> ADP
-  PRT --> ADP
-  VUE --> ADP
+  RCT --> ADP_CORE
+  SLD --> ADP_CORE
+  PRT --> ADP_CORE
+  VUE --> ADP_CORE
   WSM --> IDX
   DBG --> DSL
 ```
 
 1. **Micro-Signals Engine ([signals.ts](file:///home/syta/Documents/repos/signalFSM/packages/core/src/signals.ts))**: Provides glitch-free `signal`, `computed`, `effect`, `batch`, and `untrack`.
 2. **Declarative Machine DSL ([machine.ts](file:///home/syta/Documents/repos/signalFSM/packages/core/src/machine.ts))**: Pure, immutable state-graph builders (`createMachine`, `state`, `final`, `transition`, `immediate`, `watch`, `guard`, `reduce`, `action`, `output`, `transduce`, `invoke`) that pre-index transitions into prototype-less lookup tables.
-3. **Fast-Path Interpreter ([interpret.ts](file:///home/syta/Documents/repos/signalFSM/packages/core/src/interpret.ts))**: Direct, stateful interpreter bound to the built-in micro-signals with zero adapter indirection for maximum transition and instantiation speed, tracking `outputs` and returning `outputs | null` from `send()`.
+3. **Unified Adapter Interpreter ([adapter.ts](file:///home/syta/Documents/repos/signalFSM/packages/core/src/adapter.ts)) & Micro-Signals Consumer ([interpret.ts](file:///home/syta/Documents/repos/signalFSM/packages/core/src/interpret.ts))**: `createInterpreter(SignalAdapter)` in `adapter.ts` implements the shared stateful interpreter loop (tracking `outputs` and returning `outputs | null` from `send()`) with zero `signals.ts` imports. `interpret.ts` simply passes `microSignalAdapter` (backed by `signals.ts`) to `createInterpreter` (`8,435 B` min / `3,521 B` gzip for `@signal-fsm/core`).
 4. **Zero-Signal Minimal ([minimal.ts](file:///home/syta/Documents/repos/signalFSM/packages/core/src/minimal.ts))**: Re-exports the DSL (`createMachine`, `state`, `final`, `transition`, `immediate`, `guard`, `reduce`, `action`, `output`, `transduce`, `invoke`) plus a minimal callback-only `interpret()` (`4,375 B` min / `1,935 B` gzip) with zero imports from `signals.ts` and no `Set`, `Symbol.for`, or `AbortController`. Ideal for embedded JS runtimes and callback-only usage.
 5. **Adapter & Framework Layers ([adapter.ts](file:///home/syta/Documents/repos/signalFSM/packages/core/src/adapter.ts), `@signal-fsm/react`, `@signal-fsm/solid`, `@signal-fsm/preact`, `@signal-fsm/vue`, `@signal-fsm/wasm`)**: Isolate `createInterpreter(SignalAdapter)` and framework/Wasm bindings so unused runtimes add zero bytes to the core bundle.
 6. **Opt-in Debug, Contracts & Tracer ([debug.ts](file:///home/syta/Documents/repos/signalFSM/packages/core/src/debug.ts))**: Isolates all debugging logic (`fsmContracts`, `checkContracts`, `SignalFsmError`, `strictGuardReturn`, `wrapErrors`, `TraceMessage` `tracer` / `createConsoleTracer`, and `configureDebug`) behind `debugHooks` so production core bundles incur zero overhead when `debug` is not imported.

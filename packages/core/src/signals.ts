@@ -77,26 +77,6 @@ const notify = (subs: Sub[]) => {
 };
 
 /**
- * Enter a non-tracking, batched interpreter step.
- * @returns The previous active subscriber to restore in {@link _stepExit}.
- */
-export function _stepEnter(): Sub | null {
-  depth++;
-  const prev = active;
-  active = null;
-  return prev;
-}
-
-/**
- * Exit an interpreter step, restoring the previous subscriber and flushing queued effects if at depth 0.
- * @param prev - Subscriber returned by {@link _stepEnter}.
- */
-export function _stepExit(prev: Sub | null): void {
-  active = prev;
-  if (!--depth && queue.length) flush();
-}
-
-/**
  * Create a reactive writable signal.
  * @param v - Initial value of the signal.
  * @returns A callable {@link WritableSignal} with a `.peek()` helper.
