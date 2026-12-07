@@ -30,6 +30,7 @@ export {
   transduce,
   invokeFn,
   invokeMachine,
+  withHistory,
   isMachine,
   debugHook,
 } from '@signal-fsm/core';

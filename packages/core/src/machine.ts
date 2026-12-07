@@ -330,6 +330,64 @@ export function invokeMachine<
 }
 
 /**
+ * Wrap a {@link MachineDef} so it remembers its last active non-final state across exits/disposals
+ * and resumes from that state on re-entry (resets to `machine.initial` after reaching a `final()` state).
+ * Zero runtime overhead in interpreters when not imported.
+ * @param machine - Machine definition to wrap with history memory.
+ * @returns A wrapped {@link MachineDef} preserving the original state, event, and context types.
+ */
+export function withHistory<M extends MachineDef<any, any, any>>(machine: M): M {
+  let lastState: string | undefined;
+  const states: StatesMap = Object.create(null);
+  const nonFinalNames: string[] = [];
+
+  const wrapEdges = <T extends { readonly to: string; readonly m: TransitionModifier[] }>(
+    edges: T[],
+  ): T[] =>
+    edges.map((e) => {
+      const isTargetFinal = !!machine.states[e.to]?.final;
+      return {
+        ...e,
+        m: [
+          ...e.m,
+          action(() => {
+            lastState = isTargetFinal ? undefined : e.to;
+          }),
+        ],
+      };
+    });
+
+  for (const name of Object.keys(machine.states)) {
+    const def = machine.states[name]!;
+    if (!def.final) nonFinalNames.push(name);
+
+    const transitions: Record<string, CompiledTransition[]> = Object.create(null);
+    for (const ev of Object.keys(def.transitions)) {
+      transitions[ev] = wrapEdges(def.transitions[ev]!);
+    }
+
+    states[name] = {
+      ...def,
+      transitions,
+      immediates: wrapEdges(def.immediates),
+      watchers: wrapEdges(def.watchers),
+    };
+  }
+
+  states['__hist'] = state(
+    ...nonFinalNames.map((s) => immediate(s, guard(() => lastState === s))),
+    immediate(
+      machine.initial,
+      action(() => {
+        lastState = machine.states[machine.initial]?.final ? undefined : machine.initial;
+      }),
+    ),
+  );
+
+  return createMachine('__hist', states, machine.contextInit) as unknown as M;
+}
+
+/**
  * Create a compiled {@link MachineDef} with an explicit initial state and optional context factory.
  * @param initial - Name of the initial state.
  * @param states - Map of state names to {@link StateDef} definitions.
