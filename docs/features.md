@@ -8,7 +8,7 @@ A practical reference for every feature across `@signal-fsm/*` packages.
 
 | Package | Purpose |
 | :--- | :--- |
-| `@signal-fsm/core` | Signal-agnostic DSL (`createMachine`, `state`, `final`, `transition`, `immediate`, `guard`, `reduce`, `action`, `output`, `transduce`, `watch`, `invoke`) and types. |
+| `@signal-fsm/core` | Signal-agnostic DSL (`createMachine`, `state`, `final`, `transition`, `immediate`, `guard`, `reduce`, `action`, `output`, `transduce`, `watch`, `invoke`, `withHistory`) and types. |
 | `@signal-fsm/signals` | Built-in micro-signals (`signal`, `computed`, `effect`, `batch`, `untrack`) and `interpret(machine, options?)`. |
 | `@signal-fsm/minimal` | Zero-signal callback-only `interpret(machine, options?)` and DSL re-exports. |
 | `@signal-fsm/core/adapter` | `createInterpreter(SignalAdapter)` for custom reactive engines. |
@@ -202,6 +202,35 @@ const fetchMachine = createMachine(
 ```
 
 When invoking a child `MachineDef` (`invoke(childMachine, transition('done', 'next'))`), unhandled events in the parent are automatically forwarded to `service.child()`, and when the child reaches a `final()` state, the parent receives `'done'` with `{ type: 'done', data: childContext }`.
+
+### History Memory (`withHistory`)
+
+Wrap any `MachineDef` with `withHistory(machine)` to remember its last active non-final state across parent exits/disposals and resume from that state on re-entry (automatically resetting to `machine.initial` once the child reaches a `final()` state):
+
+```ts
+import { createMachine, final, invokeMachine, state, transition, withHistory } from '@signal-fsm/core';
+import { interpret } from '@signal-fsm/signals';
+
+const wizard = withHistory(
+  createMachine('step1', {
+    step1: state(transition('NEXT', 'step2')),
+    step2: state(transition('FINISH', 'done')),
+    done: final(),
+  }),
+);
+
+const app = createMachine('idle', {
+  idle: state(transition('RESUME', 'working')),
+  working: invokeMachine(wizard, transition('PAUSE', 'idle'), transition('done', 'completed')),
+  completed: final(),
+});
+
+const svc = interpret(app);
+svc.send('RESUME'); // child -> 'step1'
+svc.send('NEXT');   // child -> 'step2'
+svc.send('PAUSE');  // parent -> 'idle' ('step2' saved)
+svc.send('RESUME'); // child resumes at 'step2'
+```
 
 ---
 
