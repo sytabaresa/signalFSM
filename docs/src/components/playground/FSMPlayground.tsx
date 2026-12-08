@@ -368,13 +368,17 @@ export function FSMPlayground({
           )}
 
           {/* Tab Body */}
-          <div className="min-h-0 flex-1 overflow-auto">
+          <div
+            className={`min-h-0 flex-1 ${
+              activeTab === "code" ? "overflow-hidden" : "overflow-auto"
+            }`}
+          >
             {activeTab === "code" && (
               <textarea
                 value={sourceCode}
                 onChange={(e) => setSourceCode(e.target.value)}
                 spellCheck={false}
-                className="h-full w-full resize-none bg-[#12151e] p-3 font-mono text-[12px] leading-relaxed text-slate-200 focus:outline-none"
+                className="block h-full w-full resize-none overflow-y-auto bg-[#12151e] p-3 font-mono text-[12px] leading-relaxed text-slate-200 focus:outline-none"
               />
             )}
 

@@ -43,8 +43,11 @@ export function stripTypeScript(source: string): string {
     "$1(",
   );
 
-  // 6. Strip `as Type` assertions (simple identifiers, unions, or object/array types)
-  code = code.replace(/\s+as\s+(?:const|[A-Za-z_$][\w$.]*(?:<[^;\n,)]+>)?(?:\[\])?)/g, "");
+  // 6. Strip `as Type` assertions (including unions/intersections and array types)
+  code = code.replace(
+    /\s+as\s+(?:const|[A-Za-z_$][\w$.]*(?:<[^;\n,)]+>)?(?:\[\])?(?:\s*[|&]\s*[A-Za-z_$][\w$.]*(?:<[^;\n,)]+>)?(?:\[\])?)*)/g,
+    "",
+  );
 
   // 7. Strip parameter type annotations inside arrow/function parameter lists
   code = stripParamTypes(code);
@@ -143,8 +146,8 @@ export function evaluateMachineCode(source: string): EvalResult {
   let lastMachine: MachineDef | null = null;
   let lastService: Service<any> | null = null;
 
-  const trackedCreateMachine: typeof core.createMachine = (...args: any[]) => {
-    const m = (core.createMachine as any)(...args);
+  const trackedCreateMachine = (...args: any[]) => {
+    const m = (compat.createMachine as any)(...args);
     lastMachine = m;
     return m;
   };
