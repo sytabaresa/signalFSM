@@ -1,12 +1,221 @@
 "use client";
 
-import React, { useMemo, useRef, useState } from "react";
+import React, { useMemo } from "react";
+import {
+  Background,
+  BackgroundVariant,
+  BaseEdge,
+  Controls,
+  EdgeLabelRenderer,
+  getBezierPath,
+  Handle,
+  MarkerType,
+  Position,
+  ReactFlow,
+  ReactFlowProvider,
+  type EdgeProps,
+  type NodeProps,
+} from "@xyflow/react";
 import { InvokeKind, type MachineDef } from "@signal-fsm/core";
-import { computeMachineLayout } from "./graph-layout";
+import {
+  buildReactFlowGraph,
+  type GroupNodeData,
+  type HistoryNodeData,
+  type StateNodeData,
+  type TransitionEdgeData,
+} from "./graph-layout";
+
+function StateNode({ data }: NodeProps) {
+  const d = data as StateNodeData;
+  return (
+    <div
+      className={`relative flex h-12 min-w-[140px] items-center justify-center gap-2 rounded-lg border-2 px-3.5 font-mono text-xs font-semibold transition-all ${
+        d.isCurrent
+          ? "border-blue-400 bg-[#1e293b] text-white shadow-[0_0_20px_rgba(59,130,246,0.45)]"
+          : "border-slate-600/80 bg-[#232834] text-slate-300"
+      }`}
+    >
+      <Handle type="target" position={Position.Left} className="!h-2 !w-2 !border-0 !bg-transparent" />
+      {d.isFinal && (
+        <span
+          title="Final state"
+          className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded border border-slate-400"
+        >
+          <span className="h-2 w-2 rounded-xs bg-slate-300" />
+        </span>
+      )}
+      <span className="truncate">{d.label}</span>
+      {d.invokeKind === InvokeKind.Function && (
+        <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[9px] font-medium text-amber-300">
+          async
+        </span>
+      )}
+      <Handle type="source" position={Position.Right} className="!h-2 !w-2 !border-0 !bg-transparent" />
+    </div>
+  );
+}
+
+function GroupNode({ data }: NodeProps) {
+  const d = data as GroupNodeData;
+  return (
+    <div
+      className={`h-full w-full rounded-xl border-2 transition-all ${
+        d.isCurrent
+          ? "border-blue-400/90 bg-[#182032]/75 shadow-[0_0_22px_rgba(59,130,246,0.3)]"
+          : "border-slate-600/70 bg-[#181c26]/70"
+      }`}
+    >
+      <Handle type="target" position={Position.Left} className="!h-2 !w-2 !border-0 !bg-transparent" />
+      <div className="flex items-center justify-between border-b border-slate-700/60 bg-[#1e2330]/90 px-3 py-1.5 rounded-t-[10px]">
+        <span className="font-mono text-[11px] font-semibold text-slate-200">{d.label}</span>
+        <div className="flex items-center gap-1.5">
+          {d.hasHistory && (
+            <span className="rounded bg-purple-500/20 px-1.5 py-0.5 font-mono text-[9px] text-purple-300">
+              H
+            </span>
+          )}
+          <span className="rounded bg-amber-500/20 px-1.5 py-0.5 font-mono text-[9px] text-amber-300">
+            child
+          </span>
+        </div>
+      </div>
+      <Handle type="source" position={Position.Right} className="!h-2 !w-2 !border-0 !bg-transparent" />
+    </div>
+  );
+}
+
+function InitialNode() {
+  return (
+    <div className="flex h-4 w-4 items-center justify-center rounded-full bg-slate-200 shadow">
+      <Handle type="source" position={Position.Right} className="!h-1 !w-1 !border-0 !bg-transparent" />
+    </div>
+  );
+}
+
+function HistoryNode({ data }: NodeProps) {
+  const d = data as HistoryNodeData;
+  return (
+    <div
+      title={`Shallow history (resumes "${d.rememberedState}")`}
+      className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-purple-400 bg-[#1f1a2e] font-mono text-xs font-bold text-purple-200 shadow"
+    >
+      H
+      <Handle type="source" position={Position.Right} className="!h-1 !w-1 !border-0 !bg-transparent" />
+    </div>
+  );
+}
+
+function TransitionEdge({
+  id,
+  sourceX,
+  sourceY,
+  targetX,
+  targetY,
+  sourcePosition,
+  targetPosition,
+  data,
+}: EdgeProps) {
+  const d = (data ?? {}) as TransitionEdgeData;
+
+  let edgePath = "";
+  let labelX = 0;
+  let labelY = 0;
+
+  if (d.isSelfLoop) {
+    const loopW = 46;
+    const loopH = 54;
+    edgePath = `M ${sourceX - 24} ${sourceY - 24} C ${sourceX - 24} ${sourceY - 24 - loopH}, ${sourceX + loopW} ${sourceY - 24 - loopH}, ${sourceX + 18} ${sourceY - 24}`;
+    labelX = sourceX + 6;
+    labelY = sourceY - 24 - loopH * 0.72;
+  } else {
+    const [path, lx, ly] = getBezierPath({
+      sourceX,
+      sourceY,
+      sourcePosition,
+      targetX,
+      targetY,
+      targetPosition,
+    });
+    edgePath = path;
+    labelX = lx;
+    labelY = ly;
+  }
+
+  const stroke =
+    d.kind === "history"
+      ? "#c084fc"
+      : d.kind === "initial"
+        ? "#e2e8f0"
+        : d.isHighlighted
+          ? "#60a5fa"
+          : "#475569";
+
+  const strokeDasharray =
+    d.kind === "immediate" ? "5 4" : d.kind === "watch" ? "2 3" : d.kind === "history" ? "4 3" : undefined;
+
+  return (
+    <>
+      <BaseEdge
+        id={id}
+        path={edgePath}
+        style={{
+          stroke,
+          strokeWidth: d.isHighlighted ? 2 : 1.5,
+          strokeDasharray,
+        }}
+        markerEnd={MarkerType.ArrowClosed}
+      />
+      {d.label && d.kind !== "initial" && d.kind !== "history" && (
+        <EdgeLabelRenderer>
+          <div
+            style={{
+              position: "absolute",
+              transform: `translate(-50%, -50%) translate(${labelX}px,${labelY}px)`,
+              pointerEvents: "all",
+            }}
+            className="nodrag nopan flex flex-col items-center gap-0.5"
+          >
+            <button
+              type="button"
+              disabled={!d.isEnabled || d.kind !== "transition"}
+              onClick={() => d.isEnabled && d.kind === "transition" && d.onSendEvent?.(d.label)}
+              className={`rounded-full px-2.5 py-0.5 font-mono text-[11px] font-semibold tracking-tight shadow transition-all ${
+                d.isEnabled && d.kind === "transition"
+                  ? "cursor-pointer bg-[#3b82f6] text-white hover:bg-[#2563eb] hover:scale-105 ring-2 ring-blue-400/30"
+                  : d.isHighlighted
+                    ? "cursor-default border border-slate-500 bg-slate-700 text-slate-200"
+                    : "cursor-not-allowed border border-slate-700/80 bg-[#2a303d] text-slate-400 opacity-85"
+              }`}
+            >
+              {d.label}
+            </button>
+            {d.modifiers.length > 0 && (
+              <span className="rounded border border-slate-700/60 bg-[#14171f]/90 px-1.5 font-mono text-[9px] text-slate-400">
+                {d.modifiers.join(" · ")}
+              </span>
+            )}
+          </div>
+        </EdgeLabelRenderer>
+      )}
+    </>
+  );
+}
+
+const nodeTypes = {
+  stateNode: StateNode,
+  groupNode: GroupNode,
+  initialNode: InitialNode,
+  historyNode: HistoryNode,
+};
+
+const edgeTypes = {
+  transitionEdge: TransitionEdge,
+};
 
 interface FSMCanvasProps {
   machine: MachineDef | null;
   currentState: string;
+  childCurrentState?: string | null;
   isFinal: boolean;
   title?: string;
   onSendEvent: (event: string) => void;
@@ -16,59 +225,18 @@ interface FSMCanvasProps {
 export function FSMCanvas({
   machine,
   currentState,
+  childCurrentState,
   isFinal,
   title = "machine",
   onSendEvent,
   onReset,
 }: FSMCanvasProps) {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [zoom, setZoom] = useState(1);
-  const [pan, setPan] = useState({ x: 0, y: 0 });
-  const [dragging, setDragging] = useState(false);
-  const dragOrigin = useRef({ x: 0, y: 0, panX: 0, panY: 0 });
+  const { nodes, edges } = useMemo(() => {
+    if (!machine) return { nodes: [], edges: [] };
+    return buildReactFlowGraph(machine, currentState, childCurrentState, onSendEvent);
+  }, [machine, currentState, childCurrentState, onSendEvent]);
 
-  const layout = useMemo(() => {
-    if (!machine) return null;
-    return computeMachineLayout(machine);
-  }, [machine]);
-
-  const initialNode = layout?.nodes.find((n) => n.isInitial);
-
-  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if ((e.target as HTMLElement).closest("button")) return;
-    setDragging(true);
-    dragOrigin.current = { x: e.clientX, y: e.clientY, panX: pan.x, panY: pan.y };
-    e.currentTarget.setPointerCapture(e.pointerId);
-  };
-
-  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!dragging) return;
-    setPan({
-      x: dragOrigin.current.panX + (e.clientX - dragOrigin.current.x),
-      y: dragOrigin.current.panY + (e.clientY - dragOrigin.current.y),
-    });
-  };
-
-  const handlePointerUp = () => {
-    setDragging(false);
-  };
-
-  const handleFit = () => {
-    if (!containerRef.current || !layout) return;
-    const rect = containerRef.current.getBoundingClientRect();
-    const scaleX = (rect.width - 48) / layout.width;
-    const scaleY = (rect.height - 64) / layout.height;
-    const nextZoom = Math.min(1.15, Math.max(0.45, Math.min(scaleX, scaleY)));
-    setZoom(Number(nextZoom.toFixed(2)));
-    setPan({ x: 0, y: 0 });
-  };
-
-  const handleCenter = () => {
-    setZoom(1);
-    setPan({ x: 0, y: 0 });
-  };
-
-  if (!layout || !machine) {
+  if (!machine) {
     return (
       <div className="flex h-full min-h-[260px] items-center justify-center bg-[#14171f] text-sm text-slate-400">
         Fix code errors to visualize the state machine.
@@ -77,256 +245,72 @@ export function FSMCanvas({
   }
 
   return (
-    <div
-      ref={containerRef}
-      onPointerDown={handlePointerDown}
-      onPointerMove={handlePointerMove}
-      onPointerUp={handlePointerUp}
-      className="relative flex h-full w-full select-none items-center justify-center overflow-hidden bg-[#14171f] text-slate-100"
-      style={{
-        cursor: dragging ? "grabbing" : "grab",
-        backgroundImage:
-          "radial-gradient(circle at 1px 1px, rgba(148,163,184,0.12) 1px, transparent 0)",
-        backgroundSize: "20px 20px",
-      }}
-    >
-      {/* Transformed Graph Container */}
-      <div
-        className="relative transition-transform duration-75"
-        style={{
-          width: layout.width,
-          height: layout.height,
-          transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
-          transformOrigin: "center center",
-        }}
-      >
-        {/* Outer Machine Frame (Stately-style) */}
-        <div
-          className="absolute inset-3 rounded-lg border-2 border-[#3b82f6]/80 bg-[#181c26]/90 shadow-2xl"
-        >
-          <div className="flex items-center justify-between border-b border-slate-700/70 bg-[#1e2330] px-3.5 py-2 rounded-t-md">
-            <span className="font-mono text-xs font-semibold tracking-wide text-slate-200">
-              {title}
-            </span>
-            <span
-              className={`rounded-full px-2 py-0.5 font-mono text-[11px] font-medium ${
-                isFinal
-                  ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/40"
-                  : "bg-blue-500/15 text-blue-300 border border-blue-500/40"
-              }`}
-            >
-              {currentState}
-              {isFinal ? " (final)" : ""}
-            </span>
-          </div>
+    <div className="relative h-full w-full bg-[#14171f]">
+      {/* Top Machine Header Pill */}
+      <div className="pointer-events-none absolute left-3 right-3 top-3 z-10 flex items-center justify-between">
+        <div className="pointer-events-auto flex items-center gap-2 rounded-md border border-slate-700/80 bg-[#1e2330]/95 px-2.5 py-1 shadow">
+          <span className="font-mono text-xs font-semibold text-slate-200">{title}</span>
+          <span
+            className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-medium ${
+              isFinal
+                ? "border border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
+                : "border border-blue-500/40 bg-blue-500/15 text-blue-300"
+            }`}
+          >
+            {currentState}
+            {isFinal ? " (final)" : ""}
+          </span>
         </div>
 
-        {/* SVG Edges Layer */}
-        <svg
-          width={layout.width}
-          height={layout.height}
-          className="pointer-events-none absolute inset-0"
-        >
-          <defs>
-            <marker
-              id="fsm-arrow-active"
-              viewBox="0 0 10 10"
-              refX="8"
-              refY="5"
-              markerWidth="6"
-              markerHeight="6"
-              orient="auto-start-reverse"
-            >
-              <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#60a5fa" />
-            </marker>
-            <marker
-              id="fsm-arrow-muted"
-              viewBox="0 0 10 10"
-              refX="8"
-              refY="5"
-              markerWidth="6"
-              markerHeight="6"
-              orient="auto-start-reverse"
-            >
-              <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#475569" />
-            </marker>
-          </defs>
-
-          {/* Initial entry arrow */}
-          {initialNode && (
-            <g>
-              <circle
-                cx={initialNode.x - 28}
-                cy={initialNode.y + initialNode.height / 2 - 14}
-                r={4.5}
-                fill="#e2e8f0"
-              />
-              <path
-                d={`M ${initialNode.x - 25} ${initialNode.y + initialNode.height / 2 - 12} Q ${initialNode.x - 16} ${initialNode.y + initialNode.height / 2 + 2}, ${initialNode.x - 2} ${initialNode.y + initialNode.height / 2}`}
-                fill="none"
-                stroke="#e2e8f0"
-                strokeWidth={1.75}
-                markerEnd="url(#fsm-arrow-active)"
-              />
-            </g>
-          )}
-
-          {/* Transition edges */}
-          {layout.edges.map((edge) => {
-            const isActiveSource = edge.from === currentState;
-            const stroke = isActiveSource ? "#60a5fa" : "#475569";
-            const dash =
-              edge.kind === "immediate"
-                ? "5 4"
-                : edge.kind === "watch"
-                  ? "2 3"
-                  : undefined;
-            return (
-              <path
-                key={edge.id}
-                d={edge.path}
-                fill="none"
-                stroke={stroke}
-                strokeWidth={isActiveSource ? 2 : 1.5}
-                strokeDasharray={dash}
-                markerEnd={isActiveSource ? "url(#fsm-arrow-active)" : "url(#fsm-arrow-muted)"}
-              />
-            );
-          })}
-        </svg>
-
-        {/* State Nodes Layer */}
-        {layout.nodes.map((node) => {
-          const isCurrent = node.id === currentState;
-          return (
-            <div
-              key={node.id}
-              style={{
-                left: node.x,
-                top: node.y,
-                width: node.width,
-                height: node.height,
-              }}
-              className={`absolute flex items-center justify-center gap-2 rounded-lg border-2 px-3 font-mono text-xs font-semibold transition-all ${
-                isCurrent
-                  ? "border-blue-400 bg-[#1e293b] text-white shadow-[0_0_18px_rgba(59,130,246,0.45)]"
-                  : "border-slate-600/80 bg-[#232834] text-slate-300"
-              }`}
-            >
-              {node.isFinal && (
-                <span
-                  title="Final state"
-                  className="inline-flex h-4 w-4 items-center justify-center rounded border border-slate-400"
-                >
-                  <span className="h-2 w-2 rounded-xs bg-slate-300" />
-                </span>
-              )}
-              <span className="truncate">{node.id}</span>
-              {node.invokeKind !== InvokeKind.None && (
-                <span
-                  title={
-                    node.invokeKind === InvokeKind.Machine
-                      ? "Invokes child machine"
-                      : "Invokes async function"
-                  }
-                  className="rounded bg-amber-500/20 px-1 py-0.5 text-[9px] font-medium text-amber-300"
-                >
-                  {node.invokeKind === InvokeKind.Machine ? "child" : "async"}
-                </span>
-              )}
-            </div>
-          );
-        })}
-
-        {/* Clickable Transition Event Pills Layer */}
-        {layout.edges.map((edge) => {
-          const isEnabled = edge.from === currentState && edge.kind === "transition";
-          const isHighlighted = edge.from === currentState;
-          return (
-            <div
-              key={`${edge.id}-pill`}
-              style={{
-                left: edge.labelX,
-                top: edge.labelY,
-                transform: "translate(-50%, -50%)",
-              }}
-              className="absolute z-10 flex flex-col items-center gap-0.5"
-            >
-              <button
-                type="button"
-                disabled={!isEnabled}
-                onClick={() => isEnabled && onSendEvent(edge.label)}
-                title={
-                  isEnabled
-                    ? `Send "${edge.label}" event`
-                    : edge.kind === "transition"
-                      ? `Available when in "${edge.from}"`
-                      : `Automatic (${edge.kind})`
-                }
-                className={`rounded-full px-2.5 py-0.5 font-mono text-[11px] font-semibold tracking-tight shadow transition-all ${
-                  isEnabled
-                    ? "cursor-pointer bg-[#3b82f6] text-white hover:bg-[#2563eb] hover:scale-105 active:scale-95 ring-2 ring-blue-400/30"
-                    : isHighlighted
-                      ? "cursor-default bg-slate-700 text-slate-200 border border-slate-500"
-                      : "cursor-not-allowed bg-[#2a303d] text-slate-400 border border-slate-700/80 opacity-80"
-                }`}
-              >
-                {edge.label}
-              </button>
-              {edge.modifiers.length > 0 && (
-                <span className="rounded bg-[#14171f]/90 px-1.5 py-0.2 font-mono text-[9px] text-slate-400 border border-slate-700/60">
-                  {edge.modifiers.join(" · ")}
-                </span>
-              )}
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Bottom-Left Canvas Controls (Zoom, Fit, Center, Reset) */}
-      <div className="absolute bottom-3 left-3 z-20 flex items-center gap-1 rounded-md border border-slate-700/80 bg-[#1e2330]/95 p-1 shadow-lg">
-        <button
-          type="button"
-          onClick={() => setZoom((z) => Math.max(0.4, Number((z - 0.15).toFixed(2))))}
-          title="Zoom out"
-          className="flex h-6 w-6 items-center justify-center rounded text-xs font-bold text-slate-300 hover:bg-slate-700 hover:text-white"
-        >
-          −
-        </button>
-        <button
-          type="button"
-          onClick={() => setZoom((z) => Math.min(1.8, Number((z + 0.15).toFixed(2))))}
-          title="Zoom in"
-          className="flex h-6 w-6 items-center justify-center rounded text-xs font-bold text-slate-300 hover:bg-slate-700 hover:text-white"
-        >
-          +
-        </button>
-        <button
-          type="button"
-          onClick={handleFit}
-          title="Fit to view"
-          className="rounded px-1.5 py-1 font-mono text-[10px] text-slate-300 hover:bg-slate-700 hover:text-white"
-        >
-          FIT
-        </button>
-        <button
-          type="button"
-          onClick={handleCenter}
-          title="Reset zoom & pan"
-          className="rounded px-1.5 py-1 font-mono text-[10px] text-slate-300 hover:bg-slate-700 hover:text-white"
-        >
-          100%
-        </button>
-        <div className="mx-0.5 h-4 w-px bg-slate-700" />
         <button
           type="button"
           onClick={onReset}
-          title="Reset machine to initial state"
-          className="rounded bg-slate-700/80 px-2 py-1 font-mono text-[10px] font-semibold text-slate-100 hover:bg-slate-600"
+          className="pointer-events-auto rounded-md border border-slate-700/80 bg-[#1e2330]/95 px-2.5 py-1 font-mono text-[11px] font-semibold text-slate-200 shadow hover:bg-slate-700"
         >
           RESET
         </button>
       </div>
+
+      <ReactFlowProvider>
+        <ReactFlow
+          nodes={nodes}
+          edges={edges}
+          nodeTypes={nodeTypes}
+          edgeTypes={edgeTypes}
+          fitView
+          fitViewOptions={{ padding: 0.28 }}
+          minZoom={0.35}
+          maxZoom={1.8}
+          nodesDraggable={false}
+          nodesConnectable={false}
+          elementsSelectable={false}
+          proOptions={{ hideAttribution: true }}
+          colorMode="dark"
+        >
+          <Background variant={BackgroundVariant.Dots} gap={20} size={1} color="#334155" />
+          <Controls showInteractive={false} position="bottom-left" />
+        </ReactFlow>
+      </ReactFlowProvider>
+
+      <ReactFlowProvider>
+        <ReactFlow
+          nodes={nodes}
+          edges={edges}
+          nodeTypes={nodeTypes}
+          edgeTypes={edgeTypes}
+          fitView
+          fitViewOptions={{ padding: 0.28 }}
+          minZoom={0.35}
+          maxZoom={1.8}
+          nodesDraggable={false}
+          nodesConnectable={false}
+          elementsSelectable={false}
+          proOptions={{ hideAttribution: true }}
+        >
+          <Background variant={BackgroundVariant.Dots} gap={20} size={1} color="#334155" />
+          <Controls showInteractive={false} position="bottom-left" />
+        </ReactFlow>
+      </ReactFlowProvider>
     </div>
   );
 }

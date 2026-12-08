@@ -4,6 +4,7 @@ export interface PlaygroundExample {
   category: "Concepts" | "Tutorials" | "Cookbook";
   description: string;
   code: string;
+  codes?: Partial<Record<string, string>>;
 }
 
 export const PLAYGROUND_EXAMPLES: PlaygroundExample[] = [
@@ -42,6 +43,78 @@ const fetchMachine = createMachine<Context>(
 );
 
 const service = interpret(fetchMachine);`,
+    codes: {
+      js: `import { createMachine, state, final, transition, reduce, guard } from '@signal-fsm/core';
+import { interpret } from '@signal-fsm/signals';
+
+const fetchMachine = createMachine(
+  {
+    idle: state(
+      transition('FETCH', 'loading'),
+    ),
+    loading: state(
+      transition('RESOLVE', 'success'),
+      transition('REJECT', 'failure'),
+    ),
+    success: final(),
+    failure: state(
+      transition(
+        'RETRY',
+        'loading',
+        guard((ctx) => ctx.retries < 3),
+        reduce((ctx) => ({ retries: ctx.retries + 1 })),
+      ),
+    ),
+  },
+  { retries: 0 },
+);
+
+const service = interpret(fetchMachine);`,
+      c: `#include "signalfsm.h"
+
+typedef enum { STATE_IDLE, STATE_LOADING, STATE_SUCCESS, STATE_FAILURE } FetchState;
+typedef enum { EV_FETCH, EV_RESOLVE, EV_REJECT, EV_RETRY } FetchEvent;
+
+static bool can_retry(void *ctx, int arg) {
+  return ((int *)ctx)[0] < 3;
+}
+
+static void inc_retry(void *ctx, int arg) {
+  ((int *)ctx)[0] += 1;
+}
+
+/* Flash-friendly CSR transition table (0 malloc) */
+static const sfsm_edge_t FETCH_EDGES[] = {
+  { EV_FETCH,   STATE_LOADING, NULL,      NULL },
+  { EV_RESOLVE, STATE_SUCCESS, NULL,      NULL },
+  { EV_REJECT,  STATE_FAILURE, NULL,      NULL },
+  { EV_RETRY,   STATE_LOADING, can_retry, inc_retry },
+};`,
+      python: `from signalfsm import Machine, state, final, transition, guard, reduce
+
+fetch_machine = Machine(
+    initial="idle",
+    states={
+        "idle": state(
+            transition("FETCH", "loading"),
+        ),
+        "loading": state(
+            transition("RESOLVE", "success"),
+            transition("REJECT", "failure"),
+        ),
+        "success": final(),
+        "failure": state(
+            transition(
+                "RETRY",
+                "loading",
+                guard(lambda ctx, _ev: ctx["retries"] < 3),
+                reduce(lambda ctx, _ev: {"retries": ctx["retries"] + 1}),
+            ),
+        ),
+    },
+    context={"retries": 0},
+)`,
+    },
   },
   {
     id: "counter",

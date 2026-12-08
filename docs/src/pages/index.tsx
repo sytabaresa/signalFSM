@@ -107,9 +107,11 @@ export default function HomePage() {
           </div>
           <FSMPlayground
             code={fetchExample.code}
+            codes={fetchExample.codes}
+            highlightActiveState={true}
             title="fetch"
             defaultTab="code"
-            height={440}
+            height={460}
           />
         </section>
 

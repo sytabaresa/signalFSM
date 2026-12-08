@@ -11,12 +11,15 @@
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
+    "@dagrejs/dagre": "^3.1.4",
+    "@xyflow/react": "^13.0.3",
     "fumadocs-core": "^16.19.4",
     "fumadocs-mdx": "^15.6.3",
     "fumadocs-ui": "npm:@fumadocs/base-ui@^16.19.4",
     "fumapress": "2.0.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "shiki": "^4.6.1",
     "sucrase": "^3.35.1"
   },
   "devDependencies": {

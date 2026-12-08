@@ -22,7 +22,10 @@ function formatLogArg(arg: unknown): string {
   }
 }
 
-export function evaluateMachineCode(source: string): EvalResult {
+export function evaluateMachineCode(
+  source: string,
+  lang: "ts" | "js" | string = "ts",
+): EvalResult {
   const logs: string[] = [];
   let lastMachine: MachineDef | null = null;
   let lastService: Service<any> | null = null;
@@ -90,7 +93,7 @@ export function evaluateMachineCode(source: string): EvalResult {
 
   try {
     const { code } = transform(source, {
-      transforms: ["typescript", "imports"],
+      transforms: lang === "js" ? ["imports"] : ["typescript", "imports"],
     });
 
     const exports: Record<string, unknown> = {};
