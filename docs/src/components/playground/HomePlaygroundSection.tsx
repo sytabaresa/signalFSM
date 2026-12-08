@@ -4,6 +4,12 @@ import React, { useState } from "react";
 import Link from "fumadocs-core/link";
 import { FSMPlayground } from "./FSMPlayground";
 import { PLAYGROUND_EXAMPLES } from "./examples";
+import {
+  renderGhostOverlay,
+  renderGhostStateContent,
+  renderSemaphoreOverlay,
+  renderSemaphoreStateContent,
+} from "./demos/CanvasOverlays";
 
 const HOME_EXAMPLE_IDS = [
   "fetch",
@@ -47,11 +53,10 @@ export function HomePlaygroundSection() {
               key={ex.id}
               type="button"
               onClick={() => setSelectedId(ex.id)}
-              className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
-                isSelected
+              className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${isSelected
                   ? "border-indigo-500/60 bg-indigo-500/15 text-indigo-500 dark:text-indigo-300"
                   : "border-fd-border bg-fd-card text-fd-muted-foreground hover:text-fd-foreground"
-              }`}
+                }`}
             >
               {ex.title}
             </button>
@@ -64,10 +69,25 @@ export function HomePlaygroundSection() {
         code={active.code}
         codes={active.codes}
         direction={active.direction}
+        proximity={0.55}
         highlightActiveState={true}
         title={active.id}
         defaultTab="code"
-        height={470}
+        height={600}
+        renderStateContent={
+          active.id === "traffic-light"
+            ? renderSemaphoreStateContent
+            : active.id === "pacman-ghost"
+              ? renderGhostStateContent
+              : undefined
+        }
+        renderOverlay={
+          active.id === "traffic-light"
+            ? renderSemaphoreOverlay
+            : active.id === "pacman-ghost"
+              ? renderGhostOverlay
+              : undefined
+        }
       />
     </section>
   );

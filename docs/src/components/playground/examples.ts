@@ -289,6 +289,7 @@ const service = interpret(orderMachine);`,
     id: "pacman-ghost",
     title: "Pacman Ghost AI",
     category: "Cookbook",
+    direction: "TB",
     description: "Classic Pacman ghost statechart: scatter, chase, frightened, and eaten.",
     code: `import { createMachine, state, transition, guard, reduce, output } from '@signal-fsm/core';
 import { interpret } from '@signal-fsm/signals';

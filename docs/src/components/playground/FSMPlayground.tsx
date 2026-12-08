@@ -1,14 +1,29 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { MachineDef, Service } from "@signal-fsm/core";
 import { effect } from "@signal-fsm/signals";
 import { CodeEditor } from "./CodeEditor";
-import { FSMCanvas } from "./FSMCanvas";
+import type { FSMSnapshot, OverlayPosition } from "./FSMGraph";
 import type { DiagramDirection } from "./graph-layout";
 import { evaluateMachineCode } from "./transpile";
 import { PLAYGROUND_EXAMPLES, type PlaygroundExample } from "./examples";
 import { resolveLanguageConfigs, type LanguageConfig } from "./languages";
+
+const LazyFSMGraph = React.lazy(() => import("./FSMGraph"));
+
+function CanvasSkeleton() {
+  return (
+    <div className="flex h-full min-h-[260px] flex-col items-center justify-center gap-3 bg-[#14171f] text-xs text-slate-400">
+      <div className="flex items-center gap-4">
+        <div className="h-10 w-24 animate-pulse rounded-lg border border-slate-700/70 bg-slate-800/70" />
+        <div className="h-0.5 w-10 animate-pulse bg-slate-700" />
+        <div className="h-10 w-24 animate-pulse rounded-lg border border-slate-700/70 bg-slate-800/70" />
+      </div>
+      <span className="font-mono text-[11px] text-slate-500">Loading interactive statechart...</span>
+    </div>
+  );
+}
 
 type InspectorTab = "code" | "state" | "events" | "outputs" | "child";
 
@@ -26,11 +41,18 @@ export interface FSMPlaygroundProps {
   languages?: Record<string, Partial<LanguageConfig>>;
   highlightActiveState?: boolean;
   direction?: DiagramDirection;
+  proximity?: number;
   title?: string;
   defaultTab?: InspectorTab;
   height?: number | string;
   mode?: "inline" | "page";
   examples?: PlaygroundExample[];
+  renderStateContent?: (stateName: string, snapshot: FSMSnapshot) => ReactNode;
+  renderOverlay?: (
+    snapshot: FSMSnapshot,
+    send: (event: string, payload?: unknown) => void,
+  ) => ReactNode;
+  overlayPosition?: OverlayPosition;
 }
 
 function nowStamp(): string {
@@ -45,11 +67,15 @@ export function FSMPlayground({
   languages: languageOverrides,
   highlightActiveState: initialHighlight = false,
   direction: initialDirection = "LR",
+  proximity = 1,
   title: initialTitle = "signalFSM Machine",
   defaultTab = "code",
   height = 460,
   mode = "inline",
   examples = PLAYGROUND_EXAMPLES,
+  renderStateContent,
+  renderOverlay,
+  overlayPosition = "bottom-right",
 }: FSMPlaygroundProps) {
   const langConfigs = useMemo(
     () => resolveLanguageConfigs(languageOverrides),
@@ -95,6 +121,10 @@ export function FSMPlayground({
   const activeCode = codeByLang[activeLangId] ?? "";
 
   const [title, setTitle] = useState<string>(initialTitle);
+  const [isClient, setIsClient] = useState<boolean>(false);
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
   const [direction, setDirection] = useState<DiagramDirection>(
     initialDirection ?? defaultExample.direction ?? "LR",
   );
@@ -429,20 +459,32 @@ export function FSMPlayground({
               </select>
             </div>
           )}
-          <FSMCanvas
-            machine={machine}
-            currentState={currentState}
-            childCurrentState={childInfo?.current ?? null}
-            isFinal={isFinal}
-            title={title}
-            direction={direction}
-            onSendEvent={handleSendEvent}
-            onReset={() => {
-              const runner = activeLang.executable ? activeLang : langConfigs.ts!;
-              const src = activeLang.executable ? activeCode : (codeByLang.ts ?? "");
-              void compileAndRun(src, runner);
-            }}
-          />
+          {isClient ? (
+            <Suspense fallback={<CanvasSkeleton />}>
+              <LazyFSMGraph
+                machine={machine}
+                currentState={currentState}
+                childCurrentState={childInfo?.current ?? null}
+                context={contextValue}
+                outputs={latestOutputs}
+                isFinal={isFinal}
+                title={title}
+                direction={direction}
+                proximity={proximity}
+                renderStateContent={renderStateContent}
+                renderOverlay={renderOverlay}
+                overlayPosition={overlayPosition}
+                onSendEvent={handleSendEvent}
+                onReset={() => {
+                  const runner = activeLang.executable ? activeLang : langConfigs.ts!;
+                  const src = activeLang.executable ? activeCode : (codeByLang.ts ?? "");
+                  void compileAndRun(src, runner);
+                }}
+              />
+            </Suspense>
+          ) : (
+            <CanvasSkeleton />
+          )}
         </div>
 
         {/* Right: Code / State / Events / Outputs Inspector */}

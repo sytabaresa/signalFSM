@@ -14,6 +14,9 @@ export default defineConfig({
     fumadocsMdx(),
     tailwindcss(),
   ],
+  optimizeDeps: {
+    include: ["elkjs/lib/elk.bundled.js", "@xyflow/react"],
+  },
   resolve: {
     alias: {
       "@signal-fsm/core/compat": path.join(packagesDir, "core/src/compat.ts"),

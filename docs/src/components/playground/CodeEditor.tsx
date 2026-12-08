@@ -168,8 +168,9 @@ export function CodeEditor({
       <pre
         ref={preRef}
         aria-hidden={editable}
-        className={`relative m-0 h-full w-full overflow-auto py-3 ${editable ? "pointer-events-none select-none" : "select-text"
-          }`}
+        className={`relative m-0 h-full w-full overflow-auto py-3 ${
+          editable ? "pointer-events-none select-none" : "select-text"
+        }`}
         style={{ tabSize: 2 }}
       >
         {/* Smoothly sliding active-state highlight band */}

@@ -1,6 +1,13 @@
-import dagre from "@dagrejs/dagre";
+import ELK, { type ElkExtendedEdge, type ElkNode } from "elkjs/lib/elk.bundled.js";
 import { InvokeKind, ModifierKind, type MachineDef } from "@signal-fsm/core";
 import type { Edge, Node } from "@xyflow/react";
+
+export type DiagramDirection = "LR" | "TB";
+
+export interface Point2D {
+  x: number;
+  y: number;
+}
 
 export interface StateNodeData extends Record<string, unknown> {
   label: string;
@@ -22,24 +29,32 @@ export interface HistoryNodeData extends Record<string, unknown> {
   rememberedState: string;
 }
 
-export type DiagramDirection = "LR" | "TB";
-
 export interface TransitionEdgeData extends Record<string, unknown> {
   label: string;
-  kind: "transition" | "immediate" | "watch" | "initial" | "history";
+  kind: "transition" | "immediate" | "watch" | "history";
   modifiers: string[];
   isEnabled: boolean;
   isHighlighted: boolean;
   isSelfLoop: boolean;
-  isBackward?: boolean;
-  direction?: DiagramDirection;
-  slotIndex?: number;
+  points?: Point2D[];
+  labelX?: number;
+  labelY?: number;
+  customCenter?: Point2D;
+  pairIndex?: number;
   pairTotal?: number;
   onSendEvent?: (event: string) => void;
 }
 
-const NODE_WIDTH = 148;
+const NODE_MIN_WIDTH = 144;
 const NODE_HEIGHT = 48;
+
+let elkInstance: InstanceType<typeof ELK> | null = null;
+function getElk(): InstanceType<typeof ELK> {
+  if (!elkInstance) {
+    elkInstance = new ELK();
+  }
+  return elkInstance;
+}
 
 function getModifierNames(mods: readonly { readonly k: ModifierKind }[]): string[] {
   const names: string[] = [];
@@ -53,407 +68,377 @@ function getModifierNames(mods: readonly { readonly k: ModifierKind }[]): string
   return names;
 }
 
-interface SubgraphLayout {
-  nodes: Node[];
-  edges: Edge[];
-  width: number;
-  height: number;
+interface NodeMeta {
+  type: "stateNode" | "groupNode" | "historyNode";
+  parentGroupId?: string;
+  data: Record<string, unknown>;
 }
 
-/**
- * Lay out a single MachineDef using a flat (non-compound) Dagre graph.
- * Child machines invoked via `invokeMachine` are laid out recursively first,
- * avoiding Dagre's compound-graph `rank` crashes when edges connect to groups.
- */
-function layoutMachineFlat(
-  m: MachineDef,
-  prefix: string,
-  parentGroupId: string | undefined,
-  activeState: string,
-  childCurrentState: string | null | undefined,
-  onSendEvent: ((event: string) => void) | undefined,
-  edgeCounter: { value: number },
-  direction: DiagramDirection,
-): SubgraphLayout {
-  const stateNames = Object.keys(m.states);
-  if (stateNames.length === 0) {
-    return { nodes: [], edges: [], width: 220, height: 120 };
-  }
-
-  const g = new dagre.graphlib.Graph({ multigraph: true });
-  g.setGraph({
-    rankdir: direction,
-    nodesep: direction === "LR" ? 78 : 96,
-    ranksep: direction === "LR" ? 155 : 115,
-    marginx: 24,
-    marginy: 24,
-  });
-  g.setDefaultEdgeLabel(() => ({}));
-
-  const nodeId = (name: string) => `${prefix}${name}`;
-  const rawNodes: Node[] = [];
-  const rawEdges: Edge[] = [];
-  const childSubgraphs = new Map<string, SubgraphLayout>();
-
-  // 1. Register state nodes (and lay out any child machines recursively)
-  for (const name of stateNames) {
-    const def = m.states[name]!;
-    const id = nodeId(name);
-    const isChildMachine =
-      def.invokeKind === InvokeKind.Machine &&
-      def.invokeSource &&
-      typeof def.invokeSource === "object" &&
-      "states" in (def.invokeSource as object);
-
-    if (isChildMachine) {
-      const childMachine = def.invokeSource as MachineDef;
-      const sub = layoutMachineFlat(
-        childMachine,
-        `${id}::`,
-        id,
-        name === activeState ? (childCurrentState ?? childMachine.initial) : "",
-        null,
-        onSendEvent,
-        edgeCounter,
-        direction,
-      );
-      childSubgraphs.set(id, sub);
-
-      const groupWidth = Math.max(260, sub.width + 56);
-      const groupHeight = Math.max(150, sub.height + 76);
-      g.setNode(id, { width: groupWidth, height: groupHeight });
-
-      rawNodes.push({
-        id,
-        type: "groupNode",
-        position: { x: 0, y: 0 },
-        width: groupWidth,
-        height: groupHeight,
-        data: {
-          label: name,
-          stateName: name,
-          isCurrent: name === activeState,
-          hasHistory: Boolean(childMachine._h),
-        } satisfies GroupNodeData,
-        ...(parentGroupId ? { parentId: parentGroupId, extent: "parent" as const } : {}),
-      });
-    } else {
-      const width = Math.max(NODE_WIDTH, name.length * 9.5 + 54);
-      g.setNode(id, { width, height: NODE_HEIGHT });
-
-      rawNodes.push({
-        id,
-        type: "stateNode",
-        position: { x: 0, y: 0 },
-        width,
-        height: NODE_HEIGHT,
-        data: {
-          label: name,
-          stateName: name,
-          isInitial: name === m.initial,
-          isFinal: Boolean(def.final),
-          isCurrent: name === activeState,
-          invokeKind: def.invokeKind ?? InvokeKind.None,
-        } satisfies StateNodeData,
-        ...(parentGroupId ? { parentId: parentGroupId, extent: "parent" as const } : {}),
-      });
-    }
-  }
-
-  // 2. History pseudo-state (H) when withHistory() is active
-  if (m._h && m.states[m._h]) {
-    const histId = `${prefix}__history__`;
-    g.setNode(histId, { width: 32, height: 32 });
-    rawNodes.push({
-      id: histId,
-      type: "historyNode",
-      position: { x: 0, y: 0 },
-      width: 32,
-      height: 32,
-      data: { rememberedState: m._h } satisfies HistoryNodeData,
-      ...(parentGroupId ? { parentId: parentGroupId, extent: "parent" as const } : {}),
-    });
-
-    const eid = `e-${++edgeCounter.value}`;
-    g.setEdge(histId, nodeId(m._h), {}, eid);
-    rawEdges.push({
-      id: eid,
-      source: histId,
-      target: nodeId(m._h),
-      type: "transitionEdge",
-      data: {
-        label: "H",
-        kind: "history",
-        modifiers: [],
-        isEnabled: false,
-        isHighlighted: true,
-        isSelfLoop: false,
-      } satisfies TransitionEdgeData,
-    });
-  }
-
-  // 3. Transitions, immediates, watchers
-  for (const from of stateNames) {
-    const def = m.states[from]!;
-    const srcId = nodeId(from);
-    const isCurrentSource = from === activeState;
-
-    for (const ev of Object.keys(def.transitions)) {
-      for (const tr of def.transitions[ev] ?? []) {
-        if (!m.states[tr.to]) continue;
-        const dstId = nodeId(tr.to);
-        const eid = `e-${++edgeCounter.value}`;
-        if (srcId !== dstId) {
-          g.setEdge(srcId, dstId, { minlen: 1 }, eid);
-        }
-        rawEdges.push({
-          id: eid,
-          source: srcId,
-          target: dstId,
-          type: "transitionEdge",
-          data: {
-            label: ev,
-            kind: "transition",
-            modifiers: getModifierNames(tr.m),
-            isEnabled: isCurrentSource,
-            isHighlighted: isCurrentSource,
-            isSelfLoop: srcId === dstId,
-            onSendEvent,
-          } satisfies TransitionEdgeData,
-        });
-      }
-    }
-
-    for (const im of def.immediates) {
-      if (!m.states[im.to]) continue;
-      const dstId = nodeId(im.to);
-      const eid = `e-${++edgeCounter.value}`;
-      if (srcId !== dstId) {
-        g.setEdge(srcId, dstId, { minlen: 1 }, eid);
-      }
-      rawEdges.push({
-        id: eid,
-        source: srcId,
-        target: dstId,
-        type: "transitionEdge",
-        data: {
-          label: "immediate",
-          kind: "immediate",
-          modifiers: getModifierNames(im.m),
-          isEnabled: false,
-          isHighlighted: isCurrentSource,
-          isSelfLoop: srcId === dstId,
-        } satisfies TransitionEdgeData,
-      });
-    }
-
-    for (const w of def.watchers) {
-      if (!m.states[w.to]) continue;
-      const dstId = nodeId(w.to);
-      const eid = `e-${++edgeCounter.value}`;
-      if (srcId !== dstId) {
-        g.setEdge(srcId, dstId, { minlen: 1 }, eid);
-      }
-      rawEdges.push({
-        id: eid,
-        source: srcId,
-        target: dstId,
-        type: "transitionEdge",
-        data: {
-          label: "watch",
-          kind: "watch",
-          modifiers: getModifierNames(w.m),
-          isEnabled: false,
-          isHighlighted: isCurrentSource,
-          isSelfLoop: srcId === dstId,
-        } satisfies TransitionEdgeData,
-      });
-    }
-  }
-
-  dagre.layout(g);
-
-  // 4. Compute positioned nodes & bounding box
-  let minX = Infinity;
-  let minY = Infinity;
-  let maxX = -Infinity;
-  let maxY = -Infinity;
-  const placedById = new Map<string, Node>();
-
-  const positionedNodes = rawNodes.map((node) => {
-    const dn = g.node(node.id);
-    if (!dn) return node;
-    const w = dn.width ?? NODE_WIDTH;
-    const h = dn.height ?? NODE_HEIGHT;
-    const x = dn.x - w / 2;
-    const y = dn.y - h / 2;
-    minX = Math.min(minX, x);
-    minY = Math.min(minY, y);
-    maxX = Math.max(maxX, x + w);
-    maxY = Math.max(maxY, y + h);
-
-    const placed: Node = {
-      ...node,
-      width: w,
-      height: h,
-      position: { x, y },
-      style: node.type === "groupNode" ? { width: w, height: h } : undefined,
-    };
-    placedById.set(node.id, placed);
-    return placed;
-  });
-
-  // Normalize coordinates if inside a parent group so children start at (28, 52)
-  if (parentGroupId && Number.isFinite(minX)) {
-    for (const n of positionedNodes) {
-      n.position = {
-        x: n.position.x - minX + 28,
-        y: n.position.y - minY + 52,
-      };
-    }
-  }
-
-  // 5. Add compact initial pseudostate node next to m.initial
-  if (m.states[m.initial]) {
-    const target = placedById.get(nodeId(m.initial));
-    if (target) {
-      positionedNodes.push({
-        id: `${prefix}__init__`,
-        type: "initialNode",
-        width: 24,
-        height: 24,
-        position: {
-          x: target.position.x - 24,
-          y: target.position.y - 8,
-        },
-        data: {},
-        ...(parentGroupId ? { parentId: parentGroupId } : {}),
-      });
-    }
-  }
-
-  // 6. Compute forward & backward edge slots
-  const forwardTotals = new Map<string, number>();
-  const forwardCounts = new Map<string, number>();
-  const backwardCounts = new Map<string, number>();
-
-  for (const edge of rawEdges) {
-    const d = edge.data as TransitionEdgeData;
-    if (d.kind === "initial" || d.kind === "history" || d.isSelfLoop) continue;
-    const srcDagre = g.node(edge.source);
-    const dstDagre = g.node(edge.target);
-    const isBackward =
-      direction === "LR"
-        ? ((dstDagre?.x ?? 0) - (srcDagre?.x ?? 0)) < -10
-        : ((dstDagre?.y ?? 0) - (srcDagre?.y ?? 0)) < -10;
-    if (!isBackward) {
-      const key = `${edge.source}->${edge.target}`;
-      forwardTotals.set(key, (forwardTotals.get(key) ?? 0) + 1);
-    }
-  }
-
-  const edgesWithSlots = rawEdges.map((edge) => {
-    const d = edge.data as TransitionEdgeData;
-    if (d.kind === "initial" || d.kind === "history") return edge;
-    if (d.isSelfLoop) {
-      return {
-        ...edge,
-        sourceHandle: "top-src",
-        targetHandle: "top-tgt",
-        data: { ...d, direction } satisfies TransitionEdgeData,
-      };
-    }
-
-    const srcDagre = g.node(edge.source);
-    const dstDagre = g.node(edge.target);
-    const dx = (dstDagre?.x ?? 0) - (srcDagre?.x ?? 0);
-    const dy = (dstDagre?.y ?? 0) - (srcDagre?.y ?? 0);
-
-    const primaryDelta = direction === "LR" ? dx : dy;
-    const secondaryDelta = direction === "LR" ? dy : dx;
-    const isBackward = primaryDelta < -10;
-    const isSameRank = Math.abs(primaryDelta) <= 10;
-
-    let sourceHandle = direction === "LR" ? "right-src" : "bottom-src";
-    let targetHandle = direction === "LR" ? "left-tgt" : "top-tgt";
-    let slotIndex = 0;
-    let pairTotal = 1;
-
-    if (isBackward) {
-      const key = `${edge.source}->${edge.target}`;
-      slotIndex = backwardCounts.get(key) ?? 0;
-      backwardCounts.set(key, slotIndex + 1);
-      const useAlt = slotIndex % 2 === 1;
-      if (direction === "LR") {
-        sourceHandle = useAlt ? "bottom-src" : "top-src";
-        targetHandle = useAlt ? "bottom-tgt" : "top-tgt";
-      } else {
-        sourceHandle = useAlt ? "left-src" : "right-src";
-        targetHandle = useAlt ? "left-tgt" : "right-tgt";
-      }
-    } else if (isSameRank) {
-      const key = `${edge.source}->${edge.target}`;
-      slotIndex = forwardCounts.get(key) ?? 0;
-      forwardCounts.set(key, slotIndex + 1);
-      pairTotal = forwardTotals.get(key) ?? 1;
-      if (direction === "LR") {
-        sourceHandle = secondaryDelta >= 0 ? "bottom-src" : "top-src";
-        targetHandle = secondaryDelta >= 0 ? "top-tgt" : "bottom-tgt";
-      } else {
-        sourceHandle = secondaryDelta >= 0 ? "right-src" : "left-src";
-        targetHandle = secondaryDelta >= 0 ? "left-tgt" : "right-tgt";
-      }
-    } else {
-      const key = `${edge.source}->${edge.target}`;
-      slotIndex = forwardCounts.get(key) ?? 0;
-      forwardCounts.set(key, slotIndex + 1);
-      pairTotal = forwardTotals.get(key) ?? 1;
-    }
-
-    return {
-      ...edge,
-      sourceHandle,
-      targetHandle,
-      data: { ...d, isBackward, direction, slotIndex, pairTotal } satisfies TransitionEdgeData,
-    };
-  });
-
-  // 7. Merge child subgraphs right after their parent group nodes
-  const allNodes: Node[] = [];
-  const allEdges: Edge[] = [...edgesWithSlots];
-  for (const n of positionedNodes) {
-    allNodes.push(n);
-    const sub = childSubgraphs.get(n.id);
-    if (sub) {
-      allNodes.push(...sub.nodes);
-      allEdges.push(...sub.edges);
-    }
-  }
-
-  return {
-    nodes: allNodes,
-    edges: allEdges,
-    width: Number.isFinite(maxX - minX) ? maxX - minX : 240,
-    height: Number.isFinite(maxY - minY) ? maxY - minY : 120,
+interface EdgeMeta {
+  data: {
+    label: string;
+    kind: "transition" | "immediate" | "watch" | "history";
+    modifiers: string[];
+    isEnabled: boolean;
+    isHighlighted: boolean;
+    isSelfLoop: boolean;
+    onSendEvent?: (event: string) => void;
   };
 }
 
-export function buildReactFlowGraph(
+export async function buildElkReactFlowGraph(
   machine: MachineDef,
   currentState: string,
   childCurrentState?: string | null,
   onSendEvent?: (event: string) => void,
   direction: DiagramDirection = "LR",
-): { nodes: Node[]; edges: Edge[] } {
-  const layout = layoutMachineFlat(
-    machine,
-    "",
-    undefined,
-    currentState,
-    childCurrentState,
-    onSendEvent,
-    { value: 0 },
-    direction,
-  );
-  return { nodes: layout.nodes, edges: layout.edges };
+  proximity = 1,
+): Promise<{ nodes: Node[]; edges: Edge[] }> {
+  const scale = Math.max(0.35, Math.min(2.5, proximity));
+  const px = (base: number, min = 8) => String(Math.max(min, Math.round(base * scale)));
+  const nodeMetas = new Map<string, NodeMeta>();
+  const edgeMetas = new Map<string, EdgeMeta>();
+  const initialTargets: Array<{ targetId: string; parentGroupId?: string }> = [];
+  let edgeSeq = 0;
+
+  function buildElkSubgraph(
+    m: MachineDef,
+    prefix: string,
+    parentGroupId: string | undefined,
+    activeState: string,
+  ): { children: ElkNode[]; edges: ElkExtendedEdge[] } {
+    const stateNames = Object.keys(m.states);
+    const children: ElkNode[] = [];
+    const edges: ElkExtendedEdge[] = [];
+    const nodeId = (name: string) => `${prefix}${name}`;
+
+    if (m.states[m.initial]) {
+      initialTargets.push({ targetId: nodeId(m.initial), parentGroupId });
+    }
+
+    for (const name of stateNames) {
+      const def = m.states[name]!;
+      const id = nodeId(name);
+      const isChildMachine =
+        def.invokeKind === InvokeKind.Machine &&
+        def.invokeSource &&
+        typeof def.invokeSource === "object" &&
+        "states" in (def.invokeSource as object);
+
+      if (isChildMachine) {
+        const childMachine = def.invokeSource as MachineDef;
+        const sub = buildElkSubgraph(
+          childMachine,
+          `${id}::`,
+          id,
+          name === activeState ? (childCurrentState ?? childMachine.initial) : "",
+        );
+        nodeMetas.set(id, {
+          type: "groupNode",
+          parentGroupId,
+          data: {
+            label: name,
+            stateName: name,
+            isCurrent: name === activeState,
+            hasHistory: Boolean(childMachine._h),
+          } satisfies GroupNodeData,
+        });
+        children.push({
+          id,
+          layoutOptions: {
+            "elk.padding": `[top=${px(48, 36)},left=${px(28, 20)},bottom=${px(20, 14)},right=${px(24, 16)}]`,
+          },
+          children: sub.children,
+          edges: sub.edges,
+        });
+      } else {
+        const width = Math.max(NODE_MIN_WIDTH, name.length * 9.5 + 56);
+        nodeMetas.set(id, {
+          type: "stateNode",
+          parentGroupId,
+          data: {
+            label: name,
+            stateName: name,
+            isInitial: name === m.initial,
+            isFinal: Boolean(def.final),
+            isCurrent: name === activeState,
+            invokeKind: def.invokeKind ?? InvokeKind.None,
+          } satisfies StateNodeData,
+        });
+        children.push({
+          id,
+          width,
+          height: NODE_HEIGHT,
+        });
+      }
+    }
+
+    if (m._h && m.states[m._h]) {
+      const histId = `${prefix}__history__`;
+      nodeMetas.set(histId, {
+        type: "historyNode",
+        parentGroupId,
+        data: { rememberedState: m._h } satisfies HistoryNodeData,
+      });
+      children.push({ id: histId, width: 32, height: 32 });
+
+      const eid = `e-${++edgeSeq}`;
+      edgeMetas.set(eid, {
+        data: {
+          label: "H",
+          kind: "history",
+          modifiers: [],
+          isEnabled: false,
+          isHighlighted: true,
+          isSelfLoop: false,
+        },
+      });
+      edges.push({
+        id: eid,
+        sources: [histId],
+        targets: [nodeId(m._h)],
+      });
+    }
+
+    for (const from of stateNames) {
+      const def = m.states[from]!;
+      const srcId = nodeId(from);
+      const isCurrentSource = from === activeState;
+
+      const pushEdge = (
+        to: string,
+        label: string,
+        kind: "transition" | "immediate" | "watch",
+        mods: readonly { readonly k: ModifierKind }[],
+      ) => {
+        if (!m.states[to]) return;
+        const dstId = nodeId(to);
+        const eid = `e-${++edgeSeq}`;
+        const modifiers = getModifierNames(mods);
+        const isSelfLoop = srcId === dstId;
+
+        edgeMetas.set(eid, {
+          data: {
+            label,
+            kind,
+            modifiers,
+            isEnabled: isCurrentSource && kind === "transition",
+            isHighlighted: isCurrentSource,
+            isSelfLoop,
+            onSendEvent,
+          },
+        });
+
+        const labelW = Math.max(58, label.length * 8 + 26, modifiers.join(" · ").length * 6.5 + 20);
+        const labelH = modifiers.length > 0 ? 40 : 24;
+
+        edges.push({
+          id: eid,
+          sources: [srcId],
+          targets: [dstId],
+          labels: [
+            {
+              text: label,
+              width: labelW,
+              height: labelH,
+            },
+          ],
+        });
+      };
+
+      for (const ev of Object.keys(def.transitions)) {
+        for (const tr of def.transitions[ev] ?? []) {
+          pushEdge(tr.to, ev, "transition", tr.m);
+        }
+      }
+      for (const im of def.immediates) {
+        pushEdge(im.to, "immediate", "immediate", im.m);
+      }
+      for (const w of def.watchers) {
+        pushEdge(w.to, "watch", "watch", w.m);
+      }
+    }
+
+    return { children, edges };
+  }
+
+  const rootGraph = buildElkSubgraph(machine, "", undefined, currentState);
+  const elkRoot: ElkNode = {
+    id: "root",
+    layoutOptions: {
+      "elk.algorithm": "layered",
+      "elk.direction": direction === "TB" ? "DOWN" : "RIGHT",
+      "elk.edgeRouting": "ORTHOGONAL",
+      "elk.hierarchyHandling": "INCLUDE_CHILDREN",
+      "elk.layered.spacing.nodeNodeBetweenLayers": px(direction === "LR" ? 88 : 76, 36),
+      "elk.spacing.nodeNode": px(52, 22),
+      "elk.spacing.edgeNode": px(34, 14),
+      "elk.spacing.edgeEdge": px(24, 10),
+      "elk.spacing.edgeLabel": px(14, 6),
+      "elk.layered.crossingMinimization.strategy": "LAYER_SWEEP",
+      "elk.edgeLabels.placement": "CENTER",
+      "elk.layered.considerModelOrder.strategy": "NODES_AND_EDGES",
+    },
+    children: rootGraph.children,
+    edges: rootGraph.edges,
+  };
+
+  const laidOut = await getElk().layout(elkRoot);
+
+  const rfNodes: Node[] = [];
+  const rfEdges: Edge[] = [];
+  const placedLocalById = new Map<string, Node>();
+
+  function collectResults(elkNode: ElkNode, absOffsetX: number, absOffsetY: number) {
+    for (const child of elkNode.children ?? []) {
+      const meta = nodeMetas.get(child.id);
+      const x = child.x ?? 0;
+      const y = child.y ?? 0;
+      const w = child.width ?? NODE_MIN_WIDTH;
+      const h = child.height ?? NODE_HEIGHT;
+
+      if (meta) {
+        const rfNode: Node = {
+          id: child.id,
+          type: meta.type,
+          position: { x, y },
+          width: w,
+          height: h,
+          zIndex: meta.type === "groupNode" ? -1 : 2,
+          data: meta.data,
+          ...(meta.parentGroupId
+            ? { parentId: meta.parentGroupId, extent: "parent" as const }
+            : {}),
+          ...(meta.type === "groupNode" ? { style: { width: w, height: h } } : {}),
+        };
+        rfNodes.push(rfNode);
+        placedLocalById.set(child.id, rfNode);
+      }
+
+      if (child.children && child.children.length > 0) {
+        collectResults(child, absOffsetX + x, absOffsetY + y);
+      }
+    }
+
+    for (const edge of elkNode.edges ?? []) {
+      const meta = edgeMetas.get(edge.id);
+      if (!meta) continue;
+
+      const section = edge.sections?.[0];
+      const points: Point2D[] | undefined = section
+        ? [
+          { x: section.startPoint.x + absOffsetX, y: section.startPoint.y + absOffsetY },
+          ...(section.bendPoints ?? []).map((p) => ({
+            x: p.x + absOffsetX,
+            y: p.y + absOffsetY,
+          })),
+          { x: section.endPoint.x + absOffsetX, y: section.endPoint.y + absOffsetY },
+        ]
+        : undefined;
+
+      const pickHandle = (
+        pt: Point2D | undefined,
+        nodeIdStr: string,
+        kind: "src" | "tgt",
+      ): string => {
+        const n = placedLocalById.get(nodeIdStr);
+        if (!pt || !n) {
+          if (direction === "TB") return kind === "src" ? "bottom-src" : "top-tgt";
+          return kind === "src" ? "right-src" : "left-tgt";
+        }
+        const nx = n.position.x + absOffsetX - (metaParentOffset(n.parentId)?.x ?? 0);
+        const ny = n.position.y + absOffsetY - (metaParentOffset(n.parentId)?.y ?? 0);
+        const w = n.width ?? NODE_MIN_WIDTH;
+        const h = n.height ?? NODE_HEIGHT;
+        const dLeft = Math.abs(pt.x - nx);
+        const dRight = Math.abs(pt.x - (nx + w));
+        const dTop = Math.abs(pt.y - ny);
+        const dBottom = Math.abs(pt.y - (ny + h));
+        const min = Math.min(dLeft, dRight, dTop, dBottom);
+        if (min === dRight) return `right-${kind}`;
+        if (min === dLeft) return `left-${kind}`;
+        if (min === dTop) return `top-${kind}`;
+        return `bottom-${kind}`;
+      };
+
+      const metaParentOffset = (pId?: string): Point2D | undefined => {
+        if (!pId) return undefined;
+        const p = placedLocalById.get(pId);
+        return p ? p.position : undefined;
+      };
+
+      const sourceHandle = pickHandle(points?.[0], edge.sources[0]!, "src");
+      const targetHandle = pickHandle(points?.[points.length - 1], edge.targets[0]!, "tgt");
+
+      const lbl = edge.labels?.[0];
+      const labelX =
+        lbl && lbl.x !== undefined && lbl.width !== undefined
+          ? lbl.x + lbl.width / 2 + absOffsetX
+          : undefined;
+      const labelY =
+        lbl && lbl.y !== undefined && lbl.height !== undefined
+          ? lbl.y + lbl.height / 2 + absOffsetY
+          : undefined;
+
+      rfEdges.push({
+        id: edge.id,
+        source: edge.sources[0]!,
+        target: edge.targets[0]!,
+        sourceHandle,
+        targetHandle,
+        type: "transitionEdge",
+        data: {
+          ...meta.data,
+          points,
+          labelX,
+          labelY,
+        } satisfies TransitionEdgeData,
+      });
+    }
+  }
+
+  collectResults(laidOut, 0, 0);
+
+  // Add compact initial pseudostates next to each machine's initial state
+  for (const init of initialTargets) {
+    const target = placedLocalById.get(init.targetId);
+    if (!target) continue;
+    rfNodes.push({
+      id: `${init.parentGroupId ? `${init.parentGroupId}::` : ""}__init__`,
+      type: "initialNode",
+      width: 24,
+      height: 24,
+      zIndex: 3,
+      position: {
+        x: target.position.x - 24,
+        y: target.position.y - 8,
+      },
+      data: { targetId: init.targetId },
+      ...(init.parentGroupId ? { parentId: init.parentGroupId } : {}),
+    });
+  }
+
+  // Compute unordered pair counts so live-dragged edges stay separated
+  const pairTotals = new Map<string, number>();
+  const pairCounts = new Map<string, number>();
+  for (const e of rfEdges) {
+    const key = e.source <= e.target ? `${e.source}<->${e.target}` : `${e.target}<->${e.source}`;
+    pairTotals.set(key, (pairTotals.get(key) ?? 0) + 1);
+  }
+  const finalEdges = rfEdges.map((e) => {
+    const key = e.source <= e.target ? `${e.source}<->${e.target}` : `${e.target}<->${e.source}`;
+    const pairIndex = pairCounts.get(key) ?? 0;
+    pairCounts.set(key, pairIndex + 1);
+    const pairTotal = pairTotals.get(key) ?? 1;
+    return {
+      ...e,
+      data: {
+        ...(e.data as TransitionEdgeData),
+        pairIndex,
+        pairTotal,
+      } satisfies TransitionEdgeData,
+    };
+  });
+
+  return { nodes: rfNodes, edges: finalEdges };
 }
