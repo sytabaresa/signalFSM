@@ -53,10 +53,11 @@ export function createInterpreter(adapter: SignalAdapter) {
     options?: InterpretOptions<M>,
   ): AdapterService<M> {
     const onChange = options?.onChange;
+    const initState = machine._h || machine.initial;
     const initialContext = options?.initialContext;
     const initialEvent = options?.event;
 
-    const currentHandle = adapter.signal<string>(machine.initial);
+    const currentHandle = adapter.signal<string>(initState);
     const initialCtx = adapter.untrack(() =>
       machine.contextInit
         ? (machine.contextInit as ContextFactory<any>)(initialContext, initialEvent)
@@ -147,6 +148,7 @@ export function createInterpreter(adapter: SignalAdapter) {
 
         const def: StateDef<any, any> | undefined = machine.states[name];
         if (!def) break;
+        if (machine._h) machine._h = def.final ? machine.initial : name;
 
         const imm = matchTransitions(def.immediates, ctx, eventArg, name);
         if (imm) {
@@ -349,7 +351,7 @@ export function createInterpreter(adapter: SignalAdapter) {
 
     adapter.batch(() => {
       adapter.untrack(() => {
-        enter(machine.initial, initialCtx, initialCtx, initialEvent, true, false, []);
+        enter(initState, initialCtx, initialCtx, initialEvent, true, false, []);
       });
     });
 

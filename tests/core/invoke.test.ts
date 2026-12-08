@@ -1,19 +1,18 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   action,
-  createMachine,
-  debugHooks,
   final,
   guard,
   immediate,
-  interpret,
-  invoke,
   reduce,
   state,
   transition,
   type InvokeMeta,
   type Service,
-} from '../../src/index.js';
+} from '@signal-fsm/core';
+import { createMachine, invoke } from '@signal-fsm/core/compat';
+import { configureDebug, resetDebug } from '@signal-fsm/core/debug';
+import { interpret } from '@signal-fsm/signals';
 
 const wait = (ms: number) => () => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
@@ -195,11 +194,13 @@ describe('Invoke', () => {
       });
 
       const seen: Array<{ self: boolean; current: string }> = [];
-      const service = interpret(parent, (thisService) => {
-        seen.push({
-          self: thisService === service,
-          current: service.current(),
-        });
+      const service = interpret(parent, {
+        onChange: (thisService) => {
+          seen.push({
+            self: thisService === service,
+            current: service.current(),
+          });
+        },
       });
 
       service.send('go');
@@ -232,31 +233,33 @@ describe('Invoke', () => {
       });
 
       let c = 0;
-      const service = interpret(root, (thisService) => {
-        switch (c) {
-          case 0:
-            expect(service.current()).toBe('two');
-            break;
-          case 1:
-            expect(thisService).not.toBe(service);
-            expect(thisService.current()).toBe('nestedTwo');
-            break;
-          case 2:
-            expect(thisService).toBe(service);
-            expect(service.current()).toBe('three');
-            break;
-          case 3:
-            expect(service.current()).toBe('four');
-            break;
-          case 4:
-            expect(thisService).not.toBe(service);
-            expect(thisService.current()).toBe('nestedFour');
-            break;
-          case 5:
-            expect(service.current()).toBe('five');
-            break;
-        }
-        c++;
+      const service = interpret(root, {
+        onChange: (thisService) => {
+          switch (c) {
+            case 0:
+              expect(service.current()).toBe('two');
+              break;
+            case 1:
+              expect(thisService).not.toBe(service);
+              expect(thisService.current()).toBe('nestedTwo');
+              break;
+            case 2:
+              expect(thisService).toBe(service);
+              expect(service.current()).toBe('three');
+              break;
+            case 3:
+              expect(service.current()).toBe('four');
+              break;
+            case 4:
+              expect(thisService).not.toBe(service);
+              expect(thisService.current()).toBe('nestedFour');
+              break;
+            case 5:
+              expect(service.current()).toBe('five');
+              break;
+          }
+          c++;
+        },
       });
 
       service.send('go');
@@ -350,43 +353,45 @@ describe('Invoke', () => {
       });
 
       let c = 0;
-      const service = interpret(one, (thisService: Service<any>) => {
-        switch (c) {
-          case 0:
-            expect(service.current()).toBe('start');
-            break;
-          case 1:
-            expect(thisService.machine.states).not.toBe(service.machine.states);
-            expect(service.child()).toBeDefined();
-            expect(service.child()?.current()).toBe('start');
-            break;
-          case 2:
-            expect(service.child()?.child()).toBeDefined();
-            expect(service.child()?.current()).toBe('start');
-            expect(service.child()?.child()?.current()).toBe('start');
-            break;
-          case 3:
-            expect(service.child()?.child()?.child()).toBeDefined();
-            expect(service.child()?.child()?.current()).toBe('start');
-            expect(service.child()?.child()?.child()?.current()).toBe('start');
-            break;
-          case 4:
-            expect(service.child()?.child()?.child()?.current()).toBe('done');
-            break;
-          case 5:
-            expect(service.child()?.child()?.current()).toBe('done');
-            expect(service.child()?.child()?.child()).toBeUndefined();
-            break;
-          case 6:
-            expect(service.child()?.current()).toBe('done');
-            expect(service.child()?.child()).toBeUndefined();
-            break;
-          case 7:
-            expect(service.current()).toBe('done');
-            expect(service.child()).toBeUndefined();
-            break;
-        }
-        c++;
+      const service = interpret(one, {
+        onChange: (thisService: Service<any>) => {
+          switch (c) {
+            case 0:
+              expect(service.current()).toBe('start');
+              break;
+            case 1:
+              expect(thisService.machine.states).not.toBe(service.machine.states);
+              expect(service.child()).toBeDefined();
+              expect(service.child()?.current()).toBe('start');
+              break;
+            case 2:
+              expect(service.child()?.child()).toBeDefined();
+              expect(service.child()?.current()).toBe('start');
+              expect(service.child()?.child()?.current()).toBe('start');
+              break;
+            case 3:
+              expect(service.child()?.child()?.child()).toBeDefined();
+              expect(service.child()?.child()?.current()).toBe('start');
+              expect(service.child()?.child()?.child()?.current()).toBe('start');
+              break;
+            case 4:
+              expect(service.child()?.child()?.child()?.current()).toBe('done');
+              break;
+            case 5:
+              expect(service.child()?.child()?.current()).toBe('done');
+              expect(service.child()?.child()?.child()).toBeUndefined();
+              break;
+            case 6:
+              expect(service.child()?.current()).toBe('done');
+              expect(service.child()?.child()).toBeUndefined();
+              break;
+            case 7:
+              expect(service.current()).toBe('done');
+              expect(service.child()).toBeUndefined();
+              break;
+          }
+          c++;
+        },
       });
 
       service.send('START');
@@ -410,8 +415,10 @@ describe('Invoke', () => {
       });
 
       const onChangeStates: string[] = [];
-      const service = interpret(parent, (s) => {
-        onChangeStates.push(s.current());
+      const service = interpret(parent, {
+        onChange: (s) => {
+          onChangeStates.push(s.current());
+        },
       });
 
       service.send('next');
@@ -423,7 +430,7 @@ describe('Invoke', () => {
 
   describe('Parent-to-child fallback delegation', () => {
     afterEach(() => {
-      debugHooks.onUnhandledEvent = undefined;
+      resetDebug();
     });
 
     it('Acts on parent when parent handles the event, and delegates to child when parent does not', () => {
@@ -493,9 +500,8 @@ describe('Invoke', () => {
       expect(svc.child()).toBeUndefined();
     });
 
-    it('Only fires onUnhandledEvent when neither parent nor child handles the event', () => {
-      const unhandled = vi.fn();
-      debugHooks.onUnhandledEvent = unhandled;
+    it('Only throws unhandled error when neither parent nor child handles the event', () => {
+      configureDebug({ throwOnUnhandledEvent: true });
 
       const child = createMachine({
         cOne: state(transition('CHILD_EV', 'cTwo')),
@@ -507,13 +513,11 @@ describe('Invoke', () => {
       });
 
       const svc = interpret(parent);
-      (svc.send as (ev: string) => void)('UNKNOWN_EV');
-      expect(unhandled).toHaveBeenCalledTimes(1);
-      expect(unhandled).toHaveBeenCalledWith('UNKNOWN_EV', 'cOne');
+      expect(() => (svc.send as (ev: string) => void)('UNKNOWN_EV')).toThrow(
+        /No transitions for event UNKNOWN_EV from the current state \[cOne\]/,
+      );
 
-      unhandled.mockClear();
       (svc.send as (ev: string) => void)('CHILD_EV');
-      expect(unhandled).not.toHaveBeenCalled();
       expect(svc.current()).toBe('pDone');
     });
   });

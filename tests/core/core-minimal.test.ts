@@ -11,7 +11,7 @@ import {
   reduce,
   state,
   transition,
-} from '../../src/minimal.js';
+} from '@signal-fsm/minimal';
 
 describe('signal-fsm/minimal (strict zero-signal core)', () => {
   it('Handles transitions, guards, reducers, actions, and onChange callbacks', () => {

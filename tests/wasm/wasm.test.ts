@@ -1,18 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import {
   action,
-  createMachine,
   final,
   guard,
   immediate,
-  invoke,
   reduce,
-  signal,
   state,
   transition,
   watch,
-} from '../../src/index.js';
-import { interpretWasm, loadSignalFsmWasm } from '../../packages/wasm/src/index.js';
+} from '@signal-fsm/core';
+import { createMachine, invoke } from '@signal-fsm/core/compat';
+import { signal } from '@signal-fsm/signals';
+import { interpretWasm, loadSignalFsmWasm } from '@signal-fsm/wasm';
+import { toSvelteStore } from '@signal-fsm/svelte';
 
 describe('@signal-fsm/wasm (Clang C99 -> Wasm + Browser Full Expansion)', () => {
   it('Lifts 32/64 limit in Wasm multi-word bitmask signal runtime (110 subscribers + batching)', async () => {
@@ -72,14 +72,13 @@ describe('@signal-fsm/wasm (Clang C99 -> Wasm + Browser Full Expansion)', () => 
     const machine = createMachine(
       {
         idle: state(
-          watch(() => !online(), 'OFFLINE'),
+          watch(() => !online(), 'offline'),
           transition(
             'GO',
             'check',
             guard((_ctx, ev: { n: number }) => ev.n > 0),
             reduce((ctx: { total: number }, ev: { n: number }) => ({ total: ctx.total + ev.n })),
           ),
-          transition('OFFLINE', 'offline'),
         ),
         check: state(
           immediate(
@@ -111,7 +110,7 @@ describe('@signal-fsm/wasm (Clang C99 -> Wasm + Browser Full Expansion)', () => 
 
     const svc = interpretWasm(wasm, machine);
     const seen: string[] = [];
-    const unsub = svc.subscribe((snap) => seen.push(snap.current));
+    const unsub = toSvelteStore(svc).subscribe((snap) => seen.push(snap.current));
 
     expect(svc.current()).toBe('idle');
 

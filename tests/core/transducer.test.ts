@@ -65,7 +65,7 @@ describe('Transducer outputs & send() return values', () => {
             'RUN',
             'done',
             reduce<{ count: number }>((c) => ({ count: c.count + 1 })),
-            output<{ count: number }>((c) => `out1:${c.count}`),
+            output<{ count: number }>((c: { count: number }) => `out1:${c.count}`),
             action<{ count: number }>((c) => {
               log.push(`action:${c.count}`);
               return 'ignored-action-return';
@@ -83,7 +83,7 @@ describe('Transducer outputs & send() return values', () => {
     );
 
     const svc = interpret(machine);
-    const observed: readonly string[][] = [];
+    const observed: string[][] = [];
     const stop = effect(() => {
       observed.push([...svc.outputs()]);
     });
@@ -154,7 +154,7 @@ describe('Transducer outputs & send() return values', () => {
           'INC',
           'done',
           minimalReduce<{ n: number }>((c) => ({ n: c.n + 1 })),
-          minimalOutput<{ n: number }>((c) => `min:${c.n}`),
+          minimalOutput<{ n: number }>((c: { n: number }) => `min:${c.n}`),
           minimalTransduce<{ n: number }>((c) => ({
             context: { n: c.n * 10 },
             outputs: `tr:${c.n * 10}`,

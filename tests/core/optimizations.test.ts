@@ -1,22 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import {
   action,
-  batch,
-  computed,
-  createMachine,
-  effect,
   final,
   guard,
   immediate,
-  interpret,
-  invoke,
   reduce,
-  signal,
   state,
   transition,
   watch,
+} from '@signal-fsm/core';
+import { createMachine, invoke } from '@signal-fsm/core/compat';
+import {
+  batch,
+  computed,
+  effect,
+  interpret,
+  signal,
   type WritableSignal,
-} from '../../src/index.js';
+} from '@signal-fsm/signals';
 
 describe('Zero-Set micro-signals: dynamic unlinking, re-entrant flush, and deep diamonds', () => {
   it('Dynamically unlinks stale branch dependencies via swap-pop without Set', () => {
@@ -171,7 +172,7 @@ describe('Complex structs & nested stateful compositions', () => {
           ),
         ),
         paying: invoke(
-          (ctx) =>
+          (ctx: ComplexOrderCtx) =>
             createMachine(
               paymentChild.states,
               () => ({ trace: ctx.metrics.auditLog }),

@@ -1,14 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { action, computed, effect, final, signal } from '../../src/index.js';
+import { action, final, watch } from '@signal-fsm/core';
+import { computed, effect, interpret as interpretSignals, signal } from '@signal-fsm/signals';
 import {
   createMachine as createMinimalMachine,
   interpret as interpretMinimal,
   isMachine,
   state as minimalState,
   transition as minimalTransition,
-} from '../../src/minimal.js';
-import { interpret as interpretSignals } from '../../packages/core/src/interpret.js';
-import { watchEvent } from '../../packages/core/src/machine.js';
+} from '@signal-fsm/minimal';
 
 describe('Monomorphic invariants', () => {
   it('Passes raw payload directly in direct send(type, payload) with zero wrapper allocation', () => {
@@ -72,12 +71,11 @@ describe('Monomorphic invariants', () => {
     expect(svc.isFinal()).toBe(true);
   });
 
-  it('watchEvent triggers directly through state transitions table in interpret', () => {
+  it('watch triggers directly through state transitions table in interpret', () => {
     const trigger = signal(false);
     const m = createMinimalMachine('waiting', {
       waiting: minimalState(
-        watchEvent(() => trigger(), 'GO'),
-        minimalTransition('GO', 'done'),
+        watch(() => trigger(), 'done'),
       ),
       done: final(),
     });

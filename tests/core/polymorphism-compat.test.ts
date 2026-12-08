@@ -1,15 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
-  createMachine,
   final,
-  interpret,
-  invoke,
   reduce,
-  signal,
   state,
   transition,
   watch,
-} from '../../src/index.js';
+} from '@signal-fsm/core';
+import { createMachine, invoke } from '@signal-fsm/core/compat';
+import { interpret, signal } from '@signal-fsm/signals';
 
 describe('Polymorphic compat layer', () => {
   it('createMachine supports implicit initial state + static object template cloned per service', () => {
@@ -82,20 +80,24 @@ describe('Polymorphic compat layer', () => {
       expect(svc).toBe(service);
     });
 
-    const service = interpret(machine, onChange, { name: 'ada' }, { tag: 'v1' });
+    const service = interpret(machine, {
+      onChange,
+      initialContext: { name: 'ada' },
+      event: { tag: 'v1' },
+    });
     service.send('NEXT');
 
     expect(onChange).toHaveBeenCalledTimes(1);
     expect(seen).toEqual([{ state: 'end', name: 'ada:v1' }]);
   });
 
-  it('watch supports event-name, inline target + modifiers, and transition(...) forms', () => {
+  it('watch supports direct target, inline modifiers, and multiple instances', () => {
     const s1 = signal(false);
     const s2 = signal(false);
     const s3 = signal(false);
 
     const m1 = createMachine({
-      wait: state(watch(() => s1(), 'PING'), transition('PING', 'done')),
+      wait: state(watch(() => s1(), 'done')),
       done: final(),
     });
     const m2 = createMachine(
@@ -112,7 +114,7 @@ describe('Polymorphic compat layer', () => {
       { hit: false },
     );
     const m3 = createMachine({
-      wait: state(watch(() => s3(), transition('', 'done'))),
+      wait: state(watch(() => s3(), 'done')),
       done: final(),
     });
 

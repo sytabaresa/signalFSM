@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { effect, effectScope } from '@vue/reactivity';
-import { createMachine, final, reduce, state, transition } from '../../packages/core/src/minimal.js';
-import { interpretVue, useMachine } from '../../packages/vue/src/index.js';
+import { createMachine, final, reduce, state, transition } from '@signal-fsm/minimal';
+import { interpretVue, useMachine } from '@signal-fsm/vue';
 
 describe('@signal-fsm/vue adapter', () => {
   it('Tracks current(), context(), and isFinal() reactively via @vue/reactivity effect', () => {

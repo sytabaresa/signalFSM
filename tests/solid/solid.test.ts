@@ -2,16 +2,15 @@ import { createComputed, createEffect, createMemo, createRoot, createSignal } fr
 import { describe, expect, it } from 'vitest';
 import {
   action,
-  createMachine,
   final,
   guard,
-  invoke,
   reduce,
   state,
   transition,
   watch,
-} from '../../src/index.js';
-import { useMachine, useStoreMachine } from '../../src/solid.js';
+} from '@signal-fsm/core';
+import { createMachine, invoke } from '@signal-fsm/core/compat';
+import { useMachine, useStoreMachine } from '@signal-fsm/solid';
 
 describe('signal-fsm/solid', () => {
   it('Drives native SolidJS createMemo and createEffect reactively and disposes on root cleanup', () => {
@@ -69,7 +68,7 @@ describe('signal-fsm/solid', () => {
       const syncMachine = createMachine(
         {
           online: state(
-            watch(() => !isOnline(), 'DROPPED'),
+            watch(() => !isOnline(), 'offline'),
             transition(
               'SYNC',
               'online',
@@ -77,11 +76,9 @@ describe('signal-fsm/solid', () => {
               action(() => setWrites((n) => n + 1)),
               reduce((ctx) => ({ ...ctx, synced: ctx.synced + 1 })),
             ),
-            transition('DROPPED', 'offline'),
           ),
           offline: state(
-            watch(() => isOnline(), 'RECOVERED'),
-            transition('RECOVERED', 'online'),
+            watch(() => isOnline(), 'online'),
           ),
         },
         { synced: 0 },

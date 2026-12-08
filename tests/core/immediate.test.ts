@@ -1,15 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
-  createMachine,
-  effect,
   final,
   guard,
   immediate,
-  interpret,
   reduce,
   state,
   transition,
-} from '../../src/index.js';
+} from '@signal-fsm/core';
+import { createMachine } from '@signal-fsm/core/compat';
+import { effect, interpret } from '@signal-fsm/signals';
 
 describe('Immediate', () => {
   it('Will immediately transition', () => {

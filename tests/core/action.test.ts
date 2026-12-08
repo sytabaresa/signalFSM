@@ -1,15 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
   action,
-  createMachine,
-  effect,
   final,
-  interpret,
   reduce,
-  signal,
   state,
   transition,
-} from '../../src/index.js';
+} from '@signal-fsm/core';
+import { createMachine } from '@signal-fsm/core/compat';
+import { effect, interpret, signal } from '@signal-fsm/signals';
 
 describe('Action', () => {
   it('Can be used to do side-effects without changing context reference', () => {

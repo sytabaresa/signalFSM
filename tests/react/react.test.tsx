@@ -3,16 +3,15 @@ import React, { StrictMode, act, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
-  createMachine,
   final,
-  interpret,
-  invoke,
   reduce,
   state,
   transition,
   type Service,
-} from '../../src/index.js';
-import { useMachine, useSelector } from '../../src/react.js';
+} from '@signal-fsm/core';
+import { createMachine, invoke } from '@signal-fsm/core/compat';
+import { interpret } from '@signal-fsm/signals';
+import { useMachine, useSelector } from '@signal-fsm/react';
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT =
   true;

@@ -242,6 +242,8 @@ export interface MachineDef<
   readonly states: S;
   readonly contextInit: ContextInit<C> | undefined;
   readonly _context?: C;
+  /** @internal */
+  _h?: string;
 }
 
 // --- Type Extractors ---

@@ -1,14 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
-  createMachine,
-  effect,
   final,
-  interpret,
-  invoke,
   reduce,
   state,
   transition,
-} from '../../src/index.js';
+} from '@signal-fsm/core';
+import { createMachine, invoke } from '@signal-fsm/core/compat';
+import { effect, interpret } from '@signal-fsm/signals';
 
 describe('States', () => {
   it('Basic state change with onChange and reactive effect', () => {
@@ -18,7 +16,7 @@ describe('States', () => {
     });
 
     const onChange = vi.fn();
-    const service = interpret(machine, onChange);
+    const service = interpret(machine, { onChange });
 
     const seen: string[] = [];
     const stop = effect(() => {

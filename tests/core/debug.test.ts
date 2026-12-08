@@ -1,15 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
-  createMachine,
-  debugHooks,
   final,
-  interpret,
-  invoke,
   reduce,
+  setDebugHook,
   state,
   transition,
-} from '../../src/index.js';
-import { configureDebug, enableLogging, resetDebug } from '../../src/debug.js';
+} from '@signal-fsm/core';
+import { createMachine, invoke } from '@signal-fsm/core/compat';
+import { interpret } from '@signal-fsm/signals';
+import { configureDebug, enableLogging, resetDebug } from '@signal-fsm/core/debug';
 
 // Note: importing src/debug.ts activates validateMachine + throwOnUnhandledEvent.
 // We reset after each test and re-configure explicitly inside tests so order is isolated.
@@ -92,7 +91,7 @@ describe('signal-fsm/debug & logging', () => {
 
     const service = interpret(machine);
     const onEnterSpy = vi.fn();
-    debugHooks.onEnter = onEnterSpy;
+    configureDebug({ onEnter: onEnterSpy });
 
     service.send('go');
 

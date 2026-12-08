@@ -10,6 +10,7 @@ import {
 import { checkContracts } from '@signal-fsm/core/debug';
 import { interpret as interpretMinimal } from '@signal-fsm/minimal';
 import { interpret as interpretSignals } from '@signal-fsm/signals';
+import { interpretWasm, loadSignalFsmWasm } from '@signal-fsm/wasm';
 
 describe('withHistory() MachineDef wrapper', () => {
   const buildMachines = () => {
@@ -126,6 +127,29 @@ describe('withHistory() MachineDef wrapper', () => {
     const standalone = interpretMinimal(child);
     expect(standalone.current()).toBe('step2');
     standalone.dispose();
+  });
+
+  it('Works in @signal-fsm/wasm across parent exit and re-entry', async () => {
+    const { parent } = buildMachines();
+    const wasm = await loadSignalFsmWasm();
+    const svc = interpretWasm(wasm, parent);
+
+    svc.send('RESUME');
+    expect(svc.child()?.current()).toBe('step1');
+    svc.send('NEXT');
+    expect(svc.child()?.current()).toBe('step2');
+
+    svc.send('PAUSE');
+    expect(svc.current()).toBe('idle');
+
+    svc.send('RESUME');
+    expect(svc.child()?.current()).toBe('step2');
+
+    svc.send('NEXT');
+    svc.send('FINISH');
+    expect(svc.current()).toBe('completed');
+    expect(svc.isFinal()).toBe(true);
+    svc.dispose();
   });
 });
 

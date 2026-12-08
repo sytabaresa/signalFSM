@@ -6,16 +6,15 @@ import {
 import { describe, expect, it } from 'vitest';
 import {
   action,
-  createMachine,
   final,
   guard,
-  invoke,
   reduce,
   state,
   transition,
   watch,
-} from '../../src/index.js';
-import { interpretPreact, useMachine } from '../../src/preact.js';
+} from '@signal-fsm/core';
+import { createMachine, invoke } from '@signal-fsm/core/compat';
+import { interpretPreact, useMachine } from '@signal-fsm/preact';
 
 describe('signal-fsm/preact', () => {
   it('Drives @preact/signals-core computed and effect reactively', () => {
@@ -66,7 +65,7 @@ describe('signal-fsm/preact', () => {
     const syncMachine = createMachine(
       {
         online: state(
-          watch(() => !isOnline.value, 'DROPPED'),
+          watch(() => !isOnline.value, 'offline'),
           transition(
             'SYNC',
             'online',
@@ -76,11 +75,9 @@ describe('signal-fsm/preact', () => {
             }),
             reduce((ctx) => ({ ...ctx, synced: ctx.synced + 1 })),
           ),
-          transition('DROPPED', 'offline'),
         ),
         offline: state(
-          watch(() => isOnline.value, 'RECOVERED'),
-          transition('RECOVERED', 'online'),
+          watch(() => isOnline.value, 'online'),
         ),
       },
       { synced: 0 },

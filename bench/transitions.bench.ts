@@ -1,24 +1,22 @@
 import { bench, describe } from 'vitest';
 import {
   action as signalAction,
-  createMachine as createSignalMachine,
-  effect as signalEffect,
   final as signalFinal,
   guard as signalGuard,
   immediate as signalImmediate,
-  interpret as interpretSignal,
-  invoke as signalInvoke,
   reduce as signalReduce,
   state as signalState,
   transition as signalTransition,
-} from '../src/index.js';
+} from '@signal-fsm/core';
+import { createMachine as createSignalMachine, invoke as signalInvoke } from '@signal-fsm/core/compat';
+import { effect as signalEffect, interpret as interpretSignal } from '@signal-fsm/signals';
 import {
   createMachine as createCoreMachine,
   final as coreFinal,
   interpret as interpretCore,
   state as coreState,
   transition as coreTransition,
-} from '../src/minimal.js';
+} from '@signal-fsm/minimal';
 import {
   action as robotAction,
   createMachine as createRobotMachine,

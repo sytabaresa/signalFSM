@@ -1,10 +1,7 @@
 import { expectTypeOf } from 'expect-type';
 import { describe, expect, it } from 'vitest';
 import {
-  createMachine,
   final,
-  interpret,
-  invoke,
   reduce,
   state,
   transition,
@@ -12,7 +9,9 @@ import {
   type ReadonlySignal,
   type Service,
   type StateOf,
-} from '../../src/index.js';
+} from '@signal-fsm/core';
+import { createMachine, invoke } from '@signal-fsm/core/compat';
+import { interpret } from '@signal-fsm/signals';
 
 describe('TypeScript type inference', () => {
   it('send(event, payload?) types event names strictly and allows any payload', () => {
@@ -98,7 +97,9 @@ describe('TypeScript type inference', () => {
       Parameters<Service<typeof stoplight>['send']>[0],
       string
     >;
-    expectTypeOf<ParentEvent>().toEqualTypeOf<'next' | 'done'>();
+    expectTypeOf<ParentEvent>().toEqualTypeOf<
+      'next' | 'done' | 'startBlinking' | 'finishBlinking'
+    >();
 
     type ChildEvent = Extract<
       Parameters<Service<typeof stopwalk>['send']>[0],

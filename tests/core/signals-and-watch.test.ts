@@ -1,23 +1,24 @@
 import { describe, expect, it } from 'vitest';
 import {
-  batch,
-  computed,
-  createMachine,
-  effect,
   final,
   guard,
-  interpret,
-  invoke,
-  isSignal,
   reduce,
-  signal,
   state,
   transition,
-  untrack,
   watch,
   type SignalAdapter,
-} from '../../src/index.js';
-import { createInterpreter } from '../../src/adapter.js';
+} from '@signal-fsm/core';
+import { createInterpreter } from '@signal-fsm/core/adapter';
+import { toSvelteStore } from '@signal-fsm/svelte';
+import { createMachine, invoke, isSignal } from '@signal-fsm/core/compat';
+import {
+  batch,
+  computed,
+  effect,
+  interpret,
+  signal,
+  untrack,
+} from '@signal-fsm/signals';
 
 describe('Micro-Signals Engine & Watch Paradigm', () => {
   it('Supports callable s() / s(next) / s.peek() with glitch-free diamond computeds', () => {
@@ -75,12 +76,10 @@ describe('Micro-Signals Engine & Watch Paradigm', () => {
     const connectionMachine = createMachine(
       {
         online: state(
-          watch(() => !isOnline(), 'LOST_CONNECTION'),
-          transition('LOST_CONNECTION', 'offline'),
+          watch(() => !isOnline(), 'offline'),
         ),
         offline: state(
-          watch(() => isOnline() && retryReady(), 'RESTORED'),
-          transition('RESTORED', 'online'),
+          watch(() => isOnline() && retryReady(), 'online'),
           transition('FORCE_STOP', 'stopped'),
         ),
         stopped: final(),
@@ -118,7 +117,7 @@ describe('Micro-Signals Engine & Watch Paradigm', () => {
           watch(
             () => (threshold() > 10 ? threshold() : false),
             'alert',
-            reduce((ctx, ev: { value: number }) => ({ ...ctx, peak: ev.value })),
+            reduce((ctx, ev: number) => ({ ...ctx, peak: ev })),
           ),
         ),
         alert: final(),
@@ -138,8 +137,7 @@ describe('Micro-Signals Engine & Watch Paradigm', () => {
     const alreadyOffline = signal(true);
     const machine = createMachine({
       online: state(
-        watch(() => alreadyOffline(), 'LOST'),
-        transition('LOST', 'offline'),
+        watch(() => alreadyOffline(), 'offline'),
       ),
       offline: final(),
     });
@@ -200,7 +198,7 @@ describe('Micro-Signals Engine & Watch Paradigm', () => {
     const service = interpret(machine);
     const snapshots: Array<{ current: string; n: number }> = [];
 
-    const unsub = service.subscribe((snap) => {
+    const unsub = toSvelteStore(service).subscribe((snap) => {
       snapshots.push({ current: snap.current, n: snap.context.n });
     });
 

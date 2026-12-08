@@ -1,15 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
-  computed,
-  createMachine,
-  effect,
   final,
   guard,
-  interpret,
-  signal,
   state,
   transition,
-} from '../../src/index.js';
+} from '@signal-fsm/core';
+import { createMachine } from '@signal-fsm/core/compat';
+import { computed, effect, interpret, signal } from '@signal-fsm/signals';
 
 describe('Guards', () => {
   it('Can prevent changing states', () => {

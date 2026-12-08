@@ -1,14 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
   action,
-  createMachine,
   final,
-  interpret,
   reduce,
-  signal,
   state,
   transition,
-} from '../../src/index.js';
+} from '@signal-fsm/core';
+import { createMachine } from '@signal-fsm/core/compat';
+import { interpret, signal } from '@signal-fsm/signals';
 
 describe('Reduce', () => {
   it('Runs stacked reducers in order', () => {

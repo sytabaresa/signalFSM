@@ -93,8 +93,9 @@ export function interpret<M extends MachineDef<any, any, any>>(
   const onChange = options?.onChange;
   const initData = options?.initialContext;
   const initEv = options?.event;
+  const initState = machine._h || machine.initial;
 
-  let cur: string = machine.initial;
+  let cur: string = initState;
   let ctx: any = machine.contextInit
     ? (machine.contextInit as ContextFactory<any>)(initData, initEv)
     : (initData ?? {});
@@ -169,6 +170,7 @@ export function interpret<M extends MachineDef<any, any, any>>(
 
       const def = machine.states[name];
       if (!def) break;
+      if (machine._h) machine._h = def.final ? machine.initial : name;
 
       const imm = matchTransitions(def.immediates, nextCtx, ev, name);
       if (imm) {
@@ -302,7 +304,7 @@ export function interpret<M extends MachineDef<any, any, any>>(
     },
   };
 
-  enter(machine.initial, ctx, ctx, initEv, 1, 0, []);
+  enter(initState, ctx, ctx, initEv, 1, 0, []);
   return service;
 }
 

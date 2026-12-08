@@ -377,7 +377,7 @@ export function compileMachineToWasm<M extends MachineDef<any, any, any>>(
     stateMeta.push({ edgeStart, edgeCount, flags });
   }
 
-  const initialIdx = stateIndexByName[machine.initial] ?? 0;
+  const initialIdx = stateIndexByName[machine._h || machine.initial] ?? 0;
   const defPtr = wasm.exports.wasm_def_create(stateNames.length, flatEdges.length, initialIdx);
 
   for (let i = 0; i < stateMeta.length; i++) {
@@ -483,6 +483,7 @@ export function interpretWasm<M extends MachineDef<any, any, any>>(
 
     const def = machine.states[stateName];
     if (!def) return;
+    if (machine._h) machine._h = def.final ? machine.initial : stateName;
 
     // 1. Reactive watchers (unlimited in JS/Browser)
     for (let i = 0; i < def.watchers.length; i++) {
