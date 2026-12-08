@@ -11,18 +11,21 @@ Detailed usage examples for every package in the `signalFSM` workspace and every
 
 ## Package Matrix
 
-| Package              | Umbrella Subpath    | Purpose                                                           | Peer / Runtime Dependencies   |
-| -------------------- | ------------------- | ----------------------------------------------------------------- | ----------------------------- |
-| `@signal-fsm/core`   | `signal-fsm`        | Core FSM, micro-signals, `compat`, `minimal`, `adapter`, `debug`  | None                          |
-| `@signal-fsm/react`  | `signal-fsm/react`  | `useMachine`, `useSelector` via `useSyncExternalStore`            | `react >= 18`                 |
-| `@signal-fsm/solid`  | `signal-fsm/solid`  | `solidAdapter`, `interpretSolid`, `useMachine`, `useStoreMachine` | `solid-js >= 1.7`             |
-| `@signal-fsm/preact` | `signal-fsm/preact` | `preactAdapter`, `interpretPreact`, `useMachine`                  | `@preact/signals-core >= 1.5` |
-| `@signal-fsm/vue`    | `signal-fsm/vue`    | `vueAdapter`, `interpretVue`, `useMachine`                        | `@vue/reactivity >= 3.4`      |
-| `@signal-fsm/wasm`   | —                   | Clang-compiled C99 `.wasm` core + browser expansion               | `@signal-fsm/core`            |
+| Package                | Purpose                                                             | Peer / Runtime Dependencies   |
+| ---------------------- | ------------------------------------------------------------------- | ----------------------------- |
+| `@signal-fsm/core`     | Core FSM DSL, `withHistory`, `compat`, `adapter`, `debug`           | None                          |
+| `@signal-fsm/signals`  | Built-in micro-signals (`signal`, `computed`, `effect`) & `interpret` | `@signal-fsm/core`            |
+| `@signal-fsm/minimal`  | Zero-signal callback-only `interpret()` + minimal DSL               | `@signal-fsm/core`            |
+| `@signal-fsm/react`    | `useMachine`, `useSelector` via `useSyncExternalStore`              | `react >= 18`                 |
+| `@signal-fsm/solid`    | `solidAdapter`, `interpretSolid`, `useMachine`, `useStoreMachine`   | `solid-js >= 1.7`             |
+| `@signal-fsm/preact`   | `preactAdapter`, `interpretPreact`, `useMachine`                    | `@preact/signals-core >= 1.5` |
+| `@signal-fsm/vue`      | `vueAdapter`, `interpretVue`, `useMachine`                          | `@vue/reactivity >= 3.4`      |
+| `@signal-fsm/svelte`   | `toSvelteStore(service)` Svelte store contract wrapper              | `@signal-fsm/core`            |
+| `@signal-fsm/wasm`     | Clang-compiled C99 `.wasm` core + browser expansion                 | `@signal-fsm/core`            |
 
 ---
 
-## Core & Vanilla JS (`signal-fsm` / `@signal-fsm/core`)
+## Core & Vanilla JS (`@signal-fsm/core` + `@signal-fsm/signals`)
 
 ```ts
 import {
@@ -35,23 +38,20 @@ import {
   action,
   invoke,
   watch,
-  interpret,
-  signal,
-  effect,
-} from 'signal-fsm';
+} from '@signal-fsm/core';
+import { interpret, signal, effect } from '@signal-fsm/signals';
 
 const isOnline = signal(true);
 
 const machine = createMachine(
   {
     idle: state(
-      watch(() => !isOnline(), 'OFFLINE'),
+      watch(() => !isOnline(), 'offline'),
       transition(
         'FETCH',
         'loading',
         guard(() => isOnline()),
       ),
-      transition('OFFLINE', 'offline'),
     ),
     loading: invoke(
       async (ctx, _ev, meta) => {

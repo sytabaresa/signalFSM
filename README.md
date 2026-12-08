@@ -2,18 +2,20 @@
 
 A small (~2kB), functional, and immutable Finite State Machine (FSM) / Statecharts library powered by **push-pull Signals**. Using state machines for your components brings a declarative programming approach to application state—spanning React, Solid, Preact, and Vue in the browser down to C99 microcontrollers, WebAssembly, and MicroPython in the hardware.
 
-> **Looking for package-by-package API docs and framework snippets?** See [PACKAGES.md](./PACKAGES.md).
+> **Looking for package-by-package API docs and framework snippets?** See [docs/PACKAGES.md](./docs/PACKAGES.md).
 
 ---
 
 ## ✨ Features
 
-- ⚡ **Signals-native state**: `service.current()` and `service.context()` are callable reactive signals (`.peek()` for untracked reads, `.subscribe()` for Svelte/external stores).
+- ⚡ **Signals-native state**: `service.current()`, `service.context()`, `service.outputs()`, and `service.child()` are callable reactive signals (`.peek()` for untracked reads, `toSvelteStore(service)` in `@signal-fsm/svelte` for Svelte stores).
 - 🔀 **Glitch-free `immediate()` chains**: Eventless transitions settle synchronously inside a single batched frame before effects flush.
-- 👀 **Reactive `watch()` transitions**: Trigger machine events automatically when external or context signals change.
+- 👀 **Reactive `watch()` transitions**: `watch(selector, target, ...modifiers)` transitions directly to `target` when external or context signals become truthy.
+- 🕰️ **Zero-loop `withHistory(machine)`**: Shallow history wrapper (`_h`) that resumes the last active non-final state across `@signal-fsm/core`, `@signal-fsm/minimal`, and `@signal-fsm/wasm` with zero state wrapping or map loops.
+- 📤 **Transducer & Mealy outputs**: `output()` and `transduce()` emit declarative outputs accumulated across `send()`, `immediate()`, and child `done` hops (preserving falsy values like `0`, `false`, `""`, and `null`).
 - 🛑 **Safe async cancellation**: Lazy `AbortController` (`meta.signal`) and `meta.onCleanup` in JS/Wasm, backed by an `epoch` counter that discards stale completions in 2 instructions across every target (JS, C99, Wasm, MicroPython).
-- 🧱 **Monomorphic core + optional ergonomic layer**: Core builders avoid polymorphic `Object.keys()` heuristics and `Symbol.for` / `Set` allocations; `compat` wraps them cleanly when you want `robot3`-style shorthand.
-- 🔌 **First-class framework adapters**: `@signal-fsm/react`, `@signal-fsm/solid` (including `solid-js/store` reconciliation), `@signal-fsm/preact`, `@signal-fsm/vue`, or bring your own `SignalAdapter` via `createInterpreter`.
+- 🧱 **Monomorphic core + optional layers**: Core builders avoid polymorphic `Object.keys()` heuristics and `Symbol.for` / `Set` allocations; `@signal-fsm/core/compat` adds `robot3`-style shorthand and `@signal-fsm/core/debug` adds static contracts, tracer, and `configureDebug()`.
+- 🔌 **First-class framework adapters**: `@signal-fsm/react`, `@signal-fsm/solid` (including `solid-js/store` reconciliation), `@signal-fsm/preact`, `@signal-fsm/vue`, `@signal-fsm/svelte`, `@signal-fsm/minimal`, or bring your own `SignalAdapter` via `createInterpreter`.
 - 📦 **ES2015 ESM + CJS**: Published with dual `.js` / `.cjs` bundles and full `.d.ts` / `.d.cts` type inference.
 
 ---
@@ -21,7 +23,8 @@ A small (~2kB), functional, and immutable Finite State Machine (FSM) / Statechar
 ## ⚡ Quick Example (TypeScript)
 
 ```ts
-import { createMachine, state, final, transition, reduce, interpret, effect } from 'signal-fsm';
+import { createMachine, state, final, transition, reduce } from '@signal-fsm/core';
+import { interpret, effect } from '@signal-fsm/signals';
 
 const counter = createMachine(
   {
@@ -75,7 +78,7 @@ One shared state-machine model (CSR transition tables, `guard`, `action`/`reduce
 
 | Language / Runtime          | Location                                                       | Memory & Reactivity Model                                                                                               |
 | --------------------------- | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| **TypeScript / JavaScript** | [`packages/core`](./packages/core), [`packages/*`](./packages) | ES2015 ESM + CJS, built-in micro-signals or React / Solid / Preact / Vue adapters                                       |
+| **TypeScript / JavaScript** | [`packages/core`](./packages/core), [`packages/*`](./packages) | ES2015 ESM + CJS across 9 workspace packages (`core`, `signals`, `minimal`, `react`, `solid`, `preact`, `vue`, `svelte`, `wasm`) |
 | **C99 (MCUs / Embedded)**   | [`targets/c`](./targets/c)                                     | `0 malloc`, Flash-friendly CSR arrays, in-place `void *ctx`, multi-word bitset signals                                  |
 | **WebAssembly + Browser**   | [`packages/wasm`](./packages/wasm)                             | `clang --target=wasm32` (`3,981 B`), growable linear memory + full JS `Promise` / `AbortController` / `watch` expansion |
 | **MicroPython / Python 3**  | [`targets/micropython`](./targets/micropython)                 | `__slots__`, zero `set()`, arbitrary-precision `int` bitmask signals, in-place `ctx`                                    |
@@ -95,7 +98,7 @@ No runtime dependencies in `@signal-fsm/core`. Measured with `esbuild` minificat
 | `preact-signals` (`@signal-fsm/preact`) | **4,200 B** | **1,914 B** | 1,779 B | Adapter + minimal DSL                  |
 | `solid` (`@signal-fsm/solid`)           | **4,463 B** | **2,043 B** | 1,907 B | Native `createSignal` / `createMemo`   |
 | `vanilla-signals` (`signal-fsm`)        | **5,187 B** | **2,324 B** | 2,149 B | Built-in micro-signals + `compat` DSL  |
-| `svelte-store` (`service.subscribe`)    | **5,131 B** | **2,299 B** | 2,120 B | Svelte store contract                  |
+| `svelte-store` (`@signal-fsm/svelte`)   | **5,131 B** | **2,299 B** | 2,120 B | `toSvelteStore(service)` wrapper       |
 | `react-signals` (`@signal-fsm/react`)   | **7,728 B** | **3,158 B** | 2,905 B | `useSyncExternalStore` + `useSelector` |
 
 ---
@@ -119,18 +122,21 @@ Measured in `pnpm run bench` ([bench/transitions.bench.ts](./bench/transitions.b
 
 ## 📚 Documentation
 
-- **[PACKAGES.md](./PACKAGES.md)** — Usage guides for React, SolidJS, Preact, Vue, Wasm, `minimal`, `debug`, C99, and MicroPython
-- **[ARCHITECTURE.md](./ARCHITECTURE.md)** — Internal reactive graph and interpreter lifecycle
-- **[OPTIMIZATION.md](./OPTIMIZATION.md)** — Function-by-function size/speed analysis & C/Wasm/MicroPython design
-- **[POLYMORPHISM.md](./POLYMORPHISM.md)** — Monomorphic core vs. `compat` polymorphism boundaries
+- **[docs/PACKAGES.md](./docs/PACKAGES.md)** — Usage guides for Core, Signals, React, SolidJS, Preact, Vue, Svelte, Wasm, `minimal`, `debug`, C99, and MicroPython
+- **[docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md)** — Internal reactive graph, `withHistory`, `outputs`, and interpreter lifecycle
+- **[docs/features.md](./docs/features.md)** — Complete feature matrix across JS/TS, Wasm, C99, and MicroPython
+- **[docs/kingly-vs-signalfsm.md](./docs/kingly-vs-signalfsm.md)** — Architectural comparison with Kingly (transducers, history, synthetic events)
+- **[docs/OPTIMIZATION.md](./docs/OPTIMIZATION.md)** — Function-by-function size/speed analysis & C/Wasm/MicroPython design
+- **[docs/POLYMORPHISM.md](./docs/POLYMORPHISM.md)** — Monomorphic core vs. `compat` polymorphism boundaries
+- **[docs/synthetic-events-pattern.md](./docs/synthetic-events-pattern.md)** — Modeling control-state events without duplicating UI inputs
 
 ---
 
 ## 🛠️ Verification
 
 ```bash
-pnpm run typecheck     # TypeScript across all 6 workspace packages + root
-pnpm test              # Vitest (core, Preact, React, Solid, Vue, Wasm, types)
+pnpm run typecheck     # TypeScript across all 9 workspace packages + root
+pnpm test              # Vitest (core, Preact, React, Solid, Vue, Wasm, types — 21 files, 111 tests)
 pnpm run test:c        # C99 native tests (tests/c, -std=c99 -Wall -Wextra -Werror)
 pnpm run test:py       # Python / MicroPython native tests (tests/micropython)
 pnpm run test:all      # All JS/TS, C99, and Python/MicroPython test suites
