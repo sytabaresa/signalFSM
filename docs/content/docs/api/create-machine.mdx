@@ -1,0 +1,47 @@
+---
+title: createMachine
+description: Compile a static, immutable state machine definition from states and optional initial context.
+---
+
+`createMachine` compiles a map of state definitions into a frozen, reusable `MachineDef` blueprint with zero per-instance runtime state.
+
+## Signatures
+
+```ts
+function createMachine<S extends StatesMap, C = Record<string, any>>(
+  states: S,
+  contextInit?: ContextInit<C>,
+): MachineDef<S, C, keyof S & string>;
+
+function createMachine<S extends StatesMap, C = Record<string, any>, K extends keyof S & string = keyof S & string>(
+  initial: K,
+  states: S,
+  contextInit?: ContextInit<C>,
+): MachineDef<S, C, K>;
+```
+
+- **`initial`** *(optional)*: Explicit initial state key. Defaults to the first key of `states`.
+- **`states`**: Record mapping state names to `StateDef` created by `state()`, `final()`, `invokeFn()`, or `invokeMachine()`.
+- **`contextInit`** *(optional)*: Either a static context object or a factory `(initialContext, event?) => C`.
+
+## Live Example
+
+<FSMPlayground
+  title="createMachine"
+  defaultTab="code"
+  code={`import { createMachine, state, transition, reduce } from '@signal-fsm/core';
+import { interpret } from '@signal-fsm/signals';
+
+const machine = createMachine(
+  'paused',
+  {
+    idle: state(transition('START', 'running')),
+    paused: state(transition('RESUME', 'running'), transition('RESET', 'idle')),
+    running: state(transition('PAUSE', 'paused', reduce((ctx) => ({ pauses: ctx.pauses + 1 })))),
+  },
+  { pauses: 0 },
+);
+
+const service = interpret(machine);`}
+/>
+

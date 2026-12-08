@@ -1,0 +1,36 @@
+---
+title: Guards
+description: Pure predicate functions that conditionally allow or block transitions.
+---
+
+A **guard** is a pure predicate `(context, eventPayload) => boolean` attached to a transition, `immediate()`, or `watch()`.
+
+If a transition has multiple `guard()` modifiers, **all** of them must return truthy for the transition to fire. Guards are evaluated inside `untrack()`, so reading external signals inside a guard reads their live value without leaking subscriptions.
+
+<FSMPlayground
+  title="guards"
+  defaultTab="events"
+  code={`import { createMachine, state, transition, guard, reduce } from '@signal-fsm/core';
+import { interpret } from '@signal-fsm/signals';
+
+const elevatorMachine = createMachine(
+  {
+    idle: state(
+      transition(
+        'BOARD',
+        'idle',
+        guard((ctx) => ctx.passengers < ctx.maxCapacity),
+        reduce((ctx) => ({ ...ctx, passengers: ctx.passengers + 1 })),
+      ),
+      transition('DEPART', 'moving', guard((ctx) => ctx.passengers > 0)),
+    ),
+    moving: state(
+      transition('ARRIVE', 'idle', reduce((ctx) => ({ ...ctx, passengers: 0 }))),
+    ),
+  },
+  { passengers: 0, maxCapacity: 3 },
+);
+
+const service = interpret(elevatorMachine);`}
+/>
+

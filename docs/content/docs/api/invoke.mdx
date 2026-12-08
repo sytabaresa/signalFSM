@@ -1,0 +1,27 @@
+---
+title: invokeFn & invokeMachine
+description: Spawn async functions or child state machines on state entry with automatic cleanup.
+---
+
+## `invokeFn(fn, ...items)`
+
+Creates a state that invokes an async function `(ctx, ev, meta: InvokeMeta) => Promise<T>` on entry.
+- On resolve: dispatches `'done'` with `{ data }`.
+- On reject: dispatches `'error'` with `{ error }`.
+- On exit or `dispose()`: aborts `meta.signal`, runs `meta.onCleanup` hooks, and increments `epoch` so stale resolutions are discarded.
+
+```ts
+invokeFn(
+  async (ctx, _ev, meta) => {
+    const res = await fetch(ctx.url, { signal: meta.signal });
+    return res.json();
+  },
+  transition('done', 'ready', reduce((ctx, ev) => ({ ...ctx, data: ev.data }))),
+  transition('error', 'failed'),
+)
+```
+
+## `invokeMachine(childMachine, ...items)`
+
+Spawns a child machine exposed via `service.child()`. Unhandled parent events forward to the child; when the child reaches a `final()` state, `'done'` is dispatched to the parent.
+

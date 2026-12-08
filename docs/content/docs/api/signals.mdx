@@ -1,0 +1,13 @@
+---
+title: Signals Primitives
+description: Built-in push-pull signal, computed, effect, batch, and untrack primitives in @signal-fsm/signals.
+---
+
+`@signal-fsm/signals` exports a complete, glitch-free reactive primitives suite (`~1.7 kB` min / `806 B` gzip):
+
+- **`signal(initial)`**: Creates a `WritableSignal<T>`. Call with 0 args `s()` to read & track, `s.peek()` to read without tracking, or `s(next)` to write.
+- **`computed(fn)`**: Creates a lazy `ReadonlySignal<T>` that recomputes only when dirty and read.
+- **`effect(fn)`**: Runs `fn()` immediately and re-runs whenever tracked dependencies change. Returns a `stop()` disposal function.
+- **`batch(fn)`**: Defers `effect()` flushing until the outermost `batch()` completes.
+- **`untrack(fn)`**: Runs `fn()` without recording signal reads as dependencies.
+

@@ -1,0 +1,10 @@
+{
+  "title": "Guides",
+  "pages": [
+    "architecture",
+    "synthetic-events",
+    "testing-and-contracts",
+    "debugging-and-tracing"
+  ]
+}
+

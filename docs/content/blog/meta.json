@@ -1,0 +1,9 @@
+{
+  "title": "Blog",
+  "root": true,
+  "pages": [
+    "index",
+    "introducing-signalfsm"
+  ]
+}
+

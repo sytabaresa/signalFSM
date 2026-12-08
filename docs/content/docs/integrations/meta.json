@@ -1,0 +1,15 @@
+{
+  "title": "Integrations",
+  "pages": [
+    "react",
+    "solid",
+    "preact",
+    "vue",
+    "svelte",
+    "minimal",
+    "wasm",
+    "c99",
+    "micropython"
+  ]
+}
+

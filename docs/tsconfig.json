@@ -25,6 +25,21 @@
     "paths": {
       "@/*": [
         "./src/*"
+      ],
+      "@signal-fsm/core": [
+        "../packages/core/dist/index.d.ts"
+      ],
+      "@signal-fsm/core/compat": [
+        "../packages/core/dist/compat.d.ts"
+      ],
+      "@signal-fsm/core/debug": [
+        "../packages/core/dist/debug.d.ts"
+      ],
+      "@signal-fsm/signals": [
+        "../packages/signals/dist/index.d.ts"
+      ],
+      "@signal-fsm/minimal": [
+        "../packages/minimal/dist/index.d.ts"
       ]
     }
   },

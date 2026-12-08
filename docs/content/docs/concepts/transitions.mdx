@@ -1,0 +1,38 @@
+---
+title: Transitions
+description: Event-driven transitions, candidate ordering, and self-transitions in signalFSM.
+---
+
+A **transition** defines how a machine moves from one state to another in response to an event:
+
+```ts
+transition('EVENT_NAME', 'targetState', ...modifiers)
+```
+
+When multiple transitions share the same event name on a state, `signalFSM` evaluates them **in declaration order** and fires the **first** one whose `guard()` modifiers all return truthy.
+
+## Self-Transitions (`A -> A`)
+
+A transition whose target is the same state (`transition('TICK', 'running', ...)`) re-enters the state, runs its `reduce`/`action`/`output` modifiers, increments the `epoch` counter (cancelling any active `invokeFn`), and re-evaluates `immediate()` transitions.
+
+<FSMPlayground
+  title="transitions"
+  defaultTab="events"
+  code={`import { createMachine, state, transition, guard, reduce } from '@signal-fsm/core';
+import { interpret } from '@signal-fsm/signals';
+
+const paginationMachine = createMachine(
+  {
+    viewing: state(
+      transition('NEXT', 'viewing', guard((ctx) => ctx.page < ctx.total), reduce((ctx) => ({ ...ctx, page: ctx.page + 1 }))),
+      transition('PREV', 'viewing', guard((ctx) => ctx.page > 1), reduce((ctx) => ({ ...ctx, page: ctx.page - 1 }))),
+      transition('CLOSE', 'closed'),
+    ),
+    closed: state(transition('OPEN', 'viewing')),
+  },
+  { page: 1, total: 3 },
+);
+
+const service = interpret(paginationMachine);`}
+/>
+

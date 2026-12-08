@@ -1,0 +1,73 @@
+---
+title: "Tutorial 2: Fetch & Async Retries"
+description: Model an async data fetching workflow with retry limits, guards, and epoch-safe cancellation.
+---
+
+Network requests are one of the most common places where ad-hoc boolean flags (`isLoading`, `isError`, `isSuccess`) create impossible states. A state machine makes those states mutually exclusive.
+
+## Interactive Fetch Machine
+
+Click **FETCH** → **REJECT** → **RETRY** in the diagram below, or switch to **Code** to change the retry limit.
+
+<FSMPlayground
+  title="fetch"
+  defaultTab="state"
+  code={`import { createMachine, state, final, transition, reduce, guard } from '@signal-fsm/core';
+import { interpret } from '@signal-fsm/signals';
+
+interface Context {
+  retries: number;
+}
+
+const fetchMachine = createMachine<Context>(
+  {
+    idle: state(
+      transition('FETCH', 'loading'),
+    ),
+    loading: state(
+      transition('RESOLVE', 'success'),
+      transition('REJECT', 'failure'),
+    ),
+    success: final(),
+    failure: state(
+      transition(
+        'RETRY',
+        'loading',
+        guard((ctx) => ctx.retries < 3),
+        reduce((ctx) => ({ retries: ctx.retries + 1 })),
+      ),
+    ),
+  },
+  { retries: 0 },
+);
+
+const service = interpret(fetchMachine);`}
+/>
+
+## Automating the Fetch with `invokeFn`
+
+In production, you don't need to manually send `RESOLVE` or `REJECT`. Use `invokeFn()` to run an async function on state entry—`signalFSM` automatically dispatches `'done'` with `{ data }` or `'error'` with `{ error }`, and aborts `meta.signal` if the user cancels before the request settles:
+
+```ts
+import { createMachine, state, final, transition, invokeFn, reduce } from '@signal-fsm/core';
+
+const autoFetch = createMachine(
+  {
+    idle: state(transition('FETCH', 'loading')),
+    loading: invokeFn(
+      async (ctx, _ev, meta) => {
+        const res = await fetch(`/api/items/${ctx.id}`, { signal: meta.signal });
+        if (!res.ok) throw new Error('Request failed');
+        return res.json();
+      },
+      transition('done', 'success', reduce((ctx, ev: { data: unknown }) => ({ ...ctx, data: ev.data }))),
+      transition('error', 'failure', reduce((ctx, ev: { error: Error }) => ({ ...ctx, error: ev.error.message }))),
+      transition('CANCEL', 'idle'), // Automatically aborts meta.signal!
+    ),
+    success: final(),
+    failure: state(transition('RETRY', 'loading')),
+  },
+  { id: 1, data: null as unknown, error: null as string | null },
+);
+```
+

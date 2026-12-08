@@ -1,0 +1,47 @@
+---
+title: Core Concepts Overview
+description: Understand the mathematical model, reactive signals, and building blocks behind signalFSM.
+---
+
+`signalFSM` combines two ideas:
+
+1. **Extended Finite State Machines & Mealy Transducers** (inspired by David Harel's Statecharts, Kingly, and Robot): behavior is a pure relation between `(currentState, context, event)` and `(nextState, nextContext, outputs)`.
+2. **Push-Pull Signals**: `current()`, `context()`, `outputs()`, `child()`, and `isFinal()` are reactive signals. Reading them inside `effect()`, `computed()`, or a UI framework component subscribes automatically and updates in a single glitch-free batch.
+
+## Building Blocks at a Glance
+
+<FSMPlayground
+  title="conceptsOverview"
+  defaultTab="state"
+  code={`import { createMachine, state, final, transition, guard, reduce, output } from '@signal-fsm/core';
+import { interpret } from '@signal-fsm/signals';
+
+const doorMachine = createMachine(
+  {
+    closed: state(
+      transition('OPEN', 'open', guard((ctx) => !ctx.locked), output(() => 'UNLOCK_SOUND')),
+      transition('LOCK', 'locked', reduce((ctx) => ({ ...ctx, locked: true }))),
+    ),
+    open: state(
+      transition('CLOSE', 'closed'),
+    ),
+    locked: final(),
+  },
+  { locked: false },
+);
+
+const service = interpret(doorMachine);`}
+/>
+
+## Concept Guides
+
+- **[States & Final States](/docs/concepts/states)** — Control states, initial states, and `final()`.
+- **[Transitions](/docs/concepts/transitions)** — Event-driven edges and self-transitions.
+- **[Events & Payloads](/docs/concepts/events)** — Sending strings and typed payloads.
+- **[Guards](/docs/concepts/guards)** — Pure predicates controlling transition eligibility.
+- **[Context & Reducers](/docs/concepts/context-and-reducers)** — Immutable `reduce()` vs. `action()` side effects.
+- **[Transducers & Outputs](/docs/concepts/transducers-and-outputs)** — `output()`, `transduce()`, and `NO_OUTPUT`.
+- **[Immediate & Watchers](/docs/concepts/immediate-and-watchers)** — Eventless `immediate()` and reactive `watch()`.
+- **[Composition & Invoke](/docs/concepts/composition-and-invoke)** — `invokeFn()`, `invokeMachine()`, and `withHistory()`.
+- **[Signals Reactivity](/docs/concepts/signals-reactivity)** — Push-pull diamond resolution and `batch()`.
+

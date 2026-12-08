@@ -1,0 +1,10 @@
+{
+  "title": "Cookbook",
+  "pages": [
+    "traffic-light",
+    "auth-flow",
+    "movie-search",
+    "undo-redo-history"
+  ]
+}
+

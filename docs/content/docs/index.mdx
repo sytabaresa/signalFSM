@@ -1,0 +1,65 @@
+---
+title: Introduction to signalFSM
+description: A tiny (~2kB), functional, TypeScript-first finite state machine and state transducer library powered by push-pull Signals.
+---
+
+`signalFSM` (`@signal-fsm/core`) is a zero-dependency, functional, and immutable **Finite State Machine (FSM) / Statechart & Transducer** library powered by **push-pull Signals**.
+
+Unlike imperative state-machine libraries or heavy actor frameworks, `signalFSM` treats state, context, outputs, and child machines as **native reactive signals**—running everywhere from React, Solid, Preact, Vue, and Svelte in the browser down to **WebAssembly**, **C99 microcontrollers**, and **MicroPython**.
+
+## Interactive Preview
+
+Click the event pills (`FETCH`, `RESOLVE`, `REJECT`, `RETRY`) on the statechart below, or switch to the **Code** tab to edit the machine in real time.
+
+<FSMPlayground
+  title="fetch"
+  defaultTab="state"
+  code={`import { createMachine, state, final, transition, reduce, guard } from '@signal-fsm/core';
+import { interpret } from '@signal-fsm/signals';
+
+interface Context {
+  retries: number;
+}
+
+const fetchMachine = createMachine<Context>(
+  {
+    idle: state(
+      transition('FETCH', 'loading'),
+    ),
+    loading: state(
+      transition('RESOLVE', 'success'),
+      transition('REJECT', 'failure'),
+    ),
+    success: final(),
+    failure: state(
+      transition(
+        'RETRY',
+        'loading',
+        guard((ctx) => ctx.retries < 3),
+        reduce((ctx) => ({ retries: ctx.retries + 1 })),
+      ),
+    ),
+  },
+  { retries: 0 },
+);
+
+const service = interpret(fetchMachine);`}
+/>
+
+## Why signalFSM?
+
+- **Signals-Native Reactivity**: `service.current()`, `service.context()`, `service.outputs()`, and `service.child()` are callable reactive signals with O(1) swap-and-pop subscriber cleanup.
+- **Glitch-Free `immediate()` & `watch()`**: Eventless `immediate()` chains settle synchronously inside a single batched frame before effects flush; `watch()` reacts to external or context signals automatically.
+- **Mealy Transducer Outputs**: `output()` and `transduce()` emit declarative commands accumulated across `send()`, `immediate()`, and child `done` hops—inspired by [Kingly](/docs/comparisons/kingly).
+- **Epoch-Safe Async Cancellation**: `invokeFn()` provides a lazy `AbortController` (`meta.signal`) and `meta.onCleanup`, backed by a 2-instruction `epoch` check across JS, Wasm, C99, and MicroPython.
+- **Multi-Target by Design**: One shared CSR transition model across TypeScript/JS, `3,981 B` WebAssembly, `0-malloc` C99, and `__slots__` MicroPython.
+
+## Explore the Documentation
+
+- **[Tutorials](/docs/tutorials)** — Step-by-step interactive guides from a counter to async fetching, password meters, and wizard forms.
+- **[Core Concepts](/docs/concepts)** — Deep dives into states, transitions, guards, reducers, transducers, `immediate()`, `watch()`, `invoke()`, and Signals.
+- **[API Reference](/docs/api)** — Focused reference for every function, modifier, hook, and package.
+- **[Cookbook](/docs/cookbook)** — Ready-to-run patterns for traffic lights, auth flows, async search, and undo/redo history.
+- **[Integrations](/docs/integrations/react)** — React, Solid, Preact, Vue, Svelte, WebAssembly, C99, and MicroPython.
+- **[Comparisons](/docs/comparisons/xstate)** — Detailed architectural comparisons with XState, Kingly, and Robot.
+

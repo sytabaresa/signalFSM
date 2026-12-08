@@ -1,0 +1,35 @@
+---
+title: Immediate & Watchers
+description: Eventless immediate() routing and reactive watch() signal observers.
+---
+
+`signalFSM` provides two automatic transition mechanisms:
+
+1. **`immediate(target, ...modifiers)`**: Evaluated **synchronously** upon entering a state. Useful for branching/routing states (`checking -> online | offline`) without needing a dummy event. Multi-hop `immediate()` chains settle inside a single `batch()` frame before any `effect()` runs.
+2. **`watch(selector, target, ...modifiers)`**: Tracks reactive signal reads inside `selector(ctx)` while the machine is in that state. Whenever `selector(ctx)` becomes truthy, it automatically transitions to `target`.
+
+<FSMPlayground
+  title="immediateAndWatch"
+  defaultTab="events"
+  code={`import { createMachine, state, transition, immediate, watch, guard } from '@signal-fsm/core';
+import { interpret, signal } from '@signal-fsm/signals';
+
+const isOnline = signal(false);
+
+const syncMachine = createMachine({
+  checking: state(
+    immediate('online', guard(() => isOnline())),
+    immediate('offline'),
+  ),
+  offline: state(
+    watch(() => isOnline(), 'online'),
+    transition('GO_ONLINE', 'online'),
+  ),
+  online: state(
+    transition('DISCONNECT', 'offline'),
+  ),
+});
+
+const service = interpret(syncMachine);`}
+/>
+

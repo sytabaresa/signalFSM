@@ -1,0 +1,16 @@
+---
+title: C99 (MCUs & Embedded)
+description: Zero-malloc C99 implementation with Flash-friendly CSR tables and multi-word bitset signals.
+---
+
+Located in `targets/c`, the C99 target implements the exact same CSR transition table, `guard`, `action`, `immediate`, `epoch` cancellation, and reactive bitset signals with **zero dynamic allocation (`0 malloc`)**.
+
+- Compiles cleanly with `-std=c99 -Wall -Wextra -Werror`.
+- Stores transition tables in `const` Flash-friendly CSR arrays.
+- Uses multi-word `uint32_t` bitsets with `__builtin_ctz` for O(1) dirty signal scanning.
+- Discards stale async completions using an integer `epoch` counter.
+
+```bash
+pnpm run test:c   # Runs native C99 test suite in tests/c
+```
+

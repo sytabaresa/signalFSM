@@ -1,0 +1,24 @@
+---
+title: signalFSM vs XState
+description: Comparing bundle size, reactivity model, API ergonomics, and target platforms between signalFSM and XState.
+---
+
+XState is the most feature-complete SCXML-aligned actor & statechart library for JavaScript. `signalFSM` targets developers who want **tiny bundles (~2–5 kB)**, **native push-pull Signals**, and **multi-target portability** (JS, Wasm, C99, MicroPython) without actor-system complexity.
+
+## Feature & Architecture Comparison
+
+| Dimension | XState (v5) | `signalFSM` |
+| :--- | :--- | :--- |
+| **Core Bundle Size** | ~15–25 kB+ min (depending on features) | **2.7 kB** (`minimal`) / **5.1 kB** (`signals`) |
+| **Reactivity Model** | Subscription snapshots (`actor.subscribe`) | **Push-pull Signals** (`current()`, `context()`, `outputs()`, `computed()`, `effect()`) |
+| **Machine Definition** | Nested config object (`{ id, initial, states, on }`) | Functional DSL (`createMachine`, `state`, `transition`, `guard`, `reduce`, `output`) |
+| **Hierarchy** | Compound & parallel states (`type: 'parallel'`, history pseudo-states) | Flat `StatesMap` + `invokeMachine(child)` + `withHistory(machine)` |
+| **Transducer Outputs** | Actions / `emit` | First-class `output()` & `transduce()` returning `outputs \| NO_OUTPUT \| null` from `send()` |
+| **Reactive Watchers** | External `fromCallback` / observables | Built-in `watch(selector, target)` tracking signal reads |
+| **Multi-Language Targets** | JS/TS only | TypeScript/JS, **WebAssembly** (`3.9 kB`), **C99** (`0 malloc`), **MicroPython** |
+
+## When to Choose Which
+
+- Choose **XState** when you need full SCXML semantics (parallel orthogonal regions, deep/shallow history pseudo-states inside nested trees, actor spawning/receptionist, Stately Studio visual syncing).
+- Choose **`signalFSM`** when you want **Signals-native reactivity**, **sub-5 kB bundles**, **Mealy transducer outputs**, **C99/Wasm/MicroPython** parity, or a **functional Robot-like DSL** with Kingly-inspired transducers.
+

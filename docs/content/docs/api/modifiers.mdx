@@ -1,0 +1,42 @@
+---
+title: Modifiers (guard, reduce, action, output, transduce)
+description: Composable transition modifiers executed in declaration order.
+---
+
+All modifiers are passed as trailing arguments to `transition()`, `immediate()`, or `watch()` and run in exact declaration order:
+
+- **`guard(fn)`**: `(ctx, ev) => boolean` — blocks the transition unless truthy.
+- **`reduce(fn)`**: `(ctx, ev) => nextCtx` — pure context update.
+- **`action(fn)`**: `(ctx, ev) => void` — imperative side effect.
+- **`output(fnOrValue)`**: `(ctx, ev) => out` (or static value) — emits a declarative output.
+- **`transduce(fn)`**: `(ctx, ev) => { context, outputs? }` — atomic context + outputs update.
+
+```ts
+import { action, guard, output, reduce, transduce } from '@signal-fsm/core';
+```
+
+<FSMPlayground
+  title="modifiers"
+  defaultTab="outputs"
+  code={`import { createMachine, state, transition, guard, reduce, action, output } from '@signal-fsm/core';
+import { interpret } from '@signal-fsm/signals';
+
+const wallet = createMachine(
+  {
+    ready: state(
+      transition(
+        'WITHDRAW',
+        'ready',
+        guard((ctx, amount) => ctx.balance >= Number(amount ?? 10)),
+        reduce((ctx, amount) => ({ balance: ctx.balance - Number(amount ?? 10) })),
+        action((ctx) => console.log('Remaining:', ctx.balance)),
+        output((ctx) => ({ event: 'BALANCE_UPDATED', balance: ctx.balance })),
+      ),
+    ),
+  },
+  { balance: 100 },
+);
+
+const service = interpret(wallet);`}
+/>
+

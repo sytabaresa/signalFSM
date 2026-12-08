@@ -1,0 +1,16 @@
+{
+  "title": "Core Concepts",
+  "pages": [
+    "index",
+    "states",
+    "transitions",
+    "events",
+    "guards",
+    "context-and-reducers",
+    "transducers-and-outputs",
+    "immediate-and-watchers",
+    "composition-and-invoke",
+    "signals-reactivity"
+  ]
+}
+

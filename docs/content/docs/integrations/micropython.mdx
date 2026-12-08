@@ -1,0 +1,14 @@
+---
+title: MicroPython & Python 3
+description: Memory-efficient __slots__ state machine and arbitrary-precision int bitmask signals for MicroPython.
+---
+
+Located in `targets/micropython`, the Python / MicroPython target uses:
+- `__slots__` on all machine/service classes to minimize RAM on microcontrollers.
+- Zero `set()` allocations—arbitrary-precision Python `int` bitmasks (`mask & -mask`) track dirty signal subscribers.
+- In-place `ctx` updates and `epoch` cancellation matching the JS and C99 semantics.
+
+```bash
+pnpm run test:py   # Runs Python / MicroPython unittest suite in tests/micropython
+```
+

@@ -1,0 +1,14 @@
+---
+title: Compat Layer (@signal-fsm/core/compat)
+description: Robot3-style polymorphic invoke() overload and shorthand helpers.
+---
+
+`@signal-fsm/core/compat` provides `robot3`-compatible ergonomics without adding polymorphic overhead to the monomorphic `@signal-fsm/core` bundle:
+
+- **`invoke(fnOrMachine, ...items)`**: Unified overload that dispatches to `invokeFn` or `invokeMachine` based on `isMachine(fnOrMachine)`.
+
+```ts
+import { createMachine, state, final, transition } from '@signal-fsm/core';
+import { invoke } from '@signal-fsm/core/compat';
+```
+

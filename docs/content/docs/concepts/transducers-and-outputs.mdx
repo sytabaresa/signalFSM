@@ -1,0 +1,40 @@
+---
+title: Transducers & Outputs
+description: Model pure Mealy state transducers using output(), transduce(), and NO_OUTPUT.
+---
+
+Inspired by **Kingly**, `signalFSM` supports **Mealy state transducers**: instead of executing side effects directly inside transitions, a transition can emit **declarative outputs (commands)** that your application shell executes.
+
+- `output((ctx, ev) => command)` (or `output(staticValue)`): Emits a single output value (falsy values like `0`, `false`, `""`, and `null` are preserved).
+- `transduce((ctx, ev) => ({ context, outputs? }))`: Atomically computes both next context and zero, one, or many outputs.
+- **Synchronous accumulation**: Outputs emitted during `send()` and any subsequent `immediate()` or child `done` hops are concatenated in order into `service.outputs()` and returned by `service.send()`.
+
+<FSMPlayground
+  title="transducer"
+  defaultTab="outputs"
+  code={`import { createMachine, state, final, transition, immediate, output, transduce } from '@signal-fsm/core';
+import { interpret } from '@signal-fsm/signals';
+
+const checkoutMachine = createMachine(
+  {
+    cart: state(
+      transition(
+        'CHECKOUT',
+        'validating',
+        transduce((ctx, ev) => ({
+          context: { items: ctx.items },
+          outputs: ev?.coupon ? [\`APPLY_COUPON:\${ev.coupon}\`] : 'NO_COUPON',
+        })),
+      ),
+    ),
+    validating: state(
+      immediate('paid', output((ctx) => \`CHARGE:\${ctx.items * 10}\`)),
+    ),
+    paid: final(),
+  },
+  () => ({ items: 3 }),
+);
+
+const service = interpret(checkoutMachine);`}
+/>
+

@@ -1,0 +1,30 @@
+---
+title: Traffic Light
+description: Cyclic state machine with pedestrian crossing flag and transducer outputs.
+---
+
+<FSMPlayground
+  title="trafficLight"
+  defaultTab="outputs"
+  code={`import { createMachine, state, transition, reduce, output } from '@signal-fsm/core';
+import { interpret } from '@signal-fsm/signals';
+
+const trafficMachine = createMachine(
+  {
+    green: state(
+      transition('TIMER', 'yellow', output(() => 'PREPARE_STOP')),
+      transition('PEDESTRIAN', 'yellow', reduce((ctx) => ({ ...ctx, waiting: true }))),
+    ),
+    yellow: state(
+      transition('TIMER', 'red', output(() => 'STOP_CARS')),
+    ),
+    red: state(
+      transition('TIMER', 'green', reduce(() => ({ waiting: false })), output(() => 'GO_CARS')),
+    ),
+  },
+  { waiting: false },
+);
+
+const service = interpret(trafficMachine);`}
+/>
+

@@ -1,0 +1,45 @@
+---
+title: Movie Search Interface
+description: Kingly-inspired async search machine handling query updates, cancellation, and empty results.
+---
+
+<FSMPlayground
+  title="movieSearch"
+  defaultTab="state"
+  code={`import { createMachine, state, transition, guard, reduce, output } from '@signal-fsm/core';
+import { interpret } from '@signal-fsm/signals';
+
+const searchMachine = createMachine(
+  {
+    idle: state(
+      transition(
+        'SEARCH',
+        'searching',
+        guard((_ctx, q) => String(q ?? '').trim().length > 0),
+        reduce((_ctx, q) => ({ query: String(q ?? ''), results: [] as string[], error: null as string | null })),
+        output((ctx) => ({ type: 'FETCH_MOVIES', query: ctx.query })),
+      ),
+    ),
+    searching: state(
+      transition('RESULTS', 'showing', reduce((ctx, results) => ({ ...ctx, results: Array.isArray(results) ? results : ['Inception', 'Interstellar'] }))),
+      transition('EMPTY', 'empty'),
+      transition('ERROR', 'failed', reduce((ctx, err) => ({ ...ctx, error: String(err ?? 'Network error') }))),
+      transition('CANCEL', 'idle'),
+    ),
+    showing: state(
+      transition('SEARCH', 'searching', reduce((_ctx, q) => ({ query: String(q ?? ''), results: [], error: null }))),
+      transition('CLEAR', 'idle', reduce(() => ({ query: '', results: [], error: null }))),
+    ),
+    empty: state(
+      transition('SEARCH', 'searching', reduce((_ctx, q) => ({ query: String(q ?? ''), results: [], error: null }))),
+    ),
+    failed: state(
+      transition('RETRY', 'searching'),
+    ),
+  },
+  { query: '', results: [] as string[], error: null as string | null },
+);
+
+const service = interpret(searchMachine);`}
+/>
+

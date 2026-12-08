@@ -1,0 +1,62 @@
+---
+title: transition, immediate & watch
+description: Define event-driven transitions, synchronous immediate routing, and reactive signal watchers.
+---
+
+## `transition(event, target, ...modifiers)`
+
+Declares an event-driven transition from the enclosing state to `target`.
+
+```ts
+function transition<E extends string, Target extends string, C = any, P = any>(
+  event: E,
+  target: Target,
+  ...modifiers: TransitionModifier<C, P>[]
+): TransitionDef<E, Target, C, P>;
+```
+
+## `immediate(target, ...modifiers)`
+
+Declares an eventless transition evaluated synchronously on state entry.
+
+```ts
+function immediate<Target extends string, C = any>(
+  target: Target,
+  ...modifiers: TransitionModifier<C, unknown>[]
+): ImmediateDef<Target, C>;
+```
+
+## `watch(selector, target, ...modifiers)`
+
+Tracks reactive signal reads inside `selector(ctx)` while the enclosing state is active, transitioning to `target` when `selector(ctx)` becomes truthy.
+
+```ts
+function watch<Target extends string, C = any>(
+  selector: (context: C) => unknown,
+  target: Target,
+  ...modifiers: TransitionModifier<C, unknown>[]
+): WatchDef<Target, C>;
+```
+
+<FSMPlayground
+  title="transitionImmediateWatch"
+  defaultTab="events"
+  code={`import { createMachine, state, transition, immediate, guard } from '@signal-fsm/core';
+import { interpret } from '@signal-fsm/signals';
+
+const gateMachine = createMachine(
+  {
+    pending: state(
+      immediate('approved', guard((ctx) => ctx.score >= 80)),
+      immediate('review'),
+    ),
+    review: state(transition('APPROVE', 'approved'), transition('REJECT', 'rejected')),
+    approved: state(transition('RESET', 'pending')),
+    rejected: state(transition('RESET', 'pending')),
+  },
+  { score: 85 },
+);
+
+const service = interpret(gateMachine);`}
+/>
+

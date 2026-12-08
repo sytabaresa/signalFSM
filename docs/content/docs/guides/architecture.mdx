@@ -1,0 +1,25 @@
+---
+title: Architecture
+description: Internal reactive graph, pre-compiled state bucketing, and epoch-based lifecycle in signalFSM.
+---
+
+`signalFSM` is structured around a **monomorphic core** (`@signal-fsm/core`) and thin reactive/runtime layers:
+
+1. **Core DSL & Adapter (`@signal-fsm/core`)**: Signal-engine-agnostic machine compiler (`createMachine`, `buildState`), `createInterpreter(SignalAdapter)`, and `withHistory`.
+2. **Micro-Signals (`@signal-fsm/signals`)**: Push-dirty, pull-compute `signal`, `computed`, `effect`, `batch`, `untrack` with flat subscriber arrays and O(1) swap-and-pop removal.
+3. **Zero-Signal Minimal (`@signal-fsm/minimal`)**: Callback-only interpreter with zero imports from `@signal-fsm/signals`.
+4. **Opt-in Debug (`@signal-fsm/core/debug`)**: Contracts, `SignalFsmError`, and `TraceMessage` tracer isolated behind `debugHook`.
+5. **Native & Framework Targets**: React, Solid, Preact, Vue, Svelte, WebAssembly (`signalfsm.wasm`), C99 (`targets/c`), and MicroPython (`targets/micropython`).
+
+## Pre-Compiled State Bucketing
+
+At `createMachine()` time, every state partitions its items once into:
+- `transitions`: `Object.create(null)` lookup table (`eventName -> CompiledTransition[]`)
+- `immediates`: `CompiledTransition[]` evaluated synchronously on entry
+- `watchers`: `CompiledWatcher[]`
+- `invokeKind`: `0` (None), `1` (Function), or `2` (Machine)
+
+## `epoch` Cancellation Model
+
+Instead of driving `invoke` through an `effect(() => current())` (which misses self-transitions `A -> A`), `enter()` increments an integer `epoch` counter on every state entry or exit. Async completions check `if (epoch !== myEpoch) return;`—discarding stale promises in two instructions across JS, Wasm, C99, and MicroPython.
+

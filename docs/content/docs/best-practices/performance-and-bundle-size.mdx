@@ -1,0 +1,24 @@
+---
+title: Performance & Bundle Size
+description: Monomorphic core design, zero-allocation hot paths, and measured bundle sizes across targets.
+---
+
+`signalFSM` avoids work on the hot path:
+
+1. **No `Set` or `[...subs]` spread on signal writes**: `signals.ts` tracks subscribers in flat arrays with O(1) swap-and-pop unlinking.
+2. **No per-`send()` closure allocation**: `_stepEnter()` / `_stepExit()` manage batching and untracked reads without allocating wrapper closures.
+3. **Flat compiled states**: Transitions are indexed once at `createMachine()` time, and plain states share an `EMPTY` sentinel for unused `immediates` / `watchers`.
+
+## Measured Bundle Sizes (`sizes.json`)
+
+| Target / Scenario | Minified | Gzip | Brotli | Notes |
+| :--- | ---: | ---: | ---: | :--- |
+| `vanilla-core-callback` (`minimal`) | **2,689 B** | **1,298 B** | 1,196 B | Zero-signal callback-only core |
+| `signalfsm.wasm` (raw C99 → Wasm) | **3,981 B** | — | — | Clang `wasm32 -Oz -nostdlib` binary |
+| `vue-reactivity` (`@signal-fsm/vue`) | **3,943 B** | **1,796 B** | 1,664 B | Adapter + minimal DSL |
+| `preact-signals` (`@signal-fsm/preact`) | **4,200 B** | **1,914 B** | 1,779 B | Adapter + minimal DSL |
+| `solid` (`@signal-fsm/solid`) | **4,463 B** | **2,043 B** | 1,907 B | Native `createSignal` / `createMemo` |
+| `vanilla-signals` (`signal-fsm`) | **5,187 B** | **2,324 B** | 2,149 B | Built-in micro-signals + `compat` DSL |
+| `svelte-store` (`@signal-fsm/svelte`) | **5,131 B** | **2,299 B** | 2,120 B | `toSvelteStore(service)` wrapper |
+| `react-signals` (`@signal-fsm/react`) | **7,728 B** | **3,158 B** | 2,905 B | `useSyncExternalStore` + `useSelector` |
+

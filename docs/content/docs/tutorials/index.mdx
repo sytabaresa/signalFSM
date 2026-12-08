@@ -1,0 +1,72 @@
+---
+title: Getting Started
+description: Install signalFSM and run your first reactive finite state machine in under two minutes.
+---
+
+## Installation
+
+Install the core DSL and the built-in micro-signals interpreter:
+
+```bash
+pnpm add @signal-fsm/core @signal-fsm/signals
+```
+
+Or install a framework-specific adapter (each re-exports what you need):
+
+- **React**: `pnpm add @signal-fsm/core @signal-fsm/react`
+- **SolidJS**: `pnpm add @signal-fsm/core @signal-fsm/solid`
+- **Preact Signals**: `pnpm add @signal-fsm/core @signal-fsm/preact`
+- **Vue 3**: `pnpm add @signal-fsm/core @signal-fsm/vue`
+- **Svelte**: `pnpm add @signal-fsm/core @signal-fsm/svelte`
+- **Zero-signal callback core**: `pnpm add @signal-fsm/core @signal-fsm/minimal`
+- **WebAssembly**: `pnpm add @signal-fsm/core @signal-fsm/wasm`
+
+## Your First Machine
+
+A `signalFSM` machine is a static, immutable blueprint created with `createMachine()`. You instantiate and run it with `interpret()`.
+
+<FSMPlayground
+  title="toggle"
+  defaultTab="state"
+  code={`import { createMachine, state, transition, reduce } from '@signal-fsm/core';
+import { interpret } from '@signal-fsm/signals';
+
+const toggleMachine = createMachine(
+  {
+    off: state(
+      transition('TOGGLE', 'on', reduce((ctx) => ({ count: ctx.count + 1 }))),
+    ),
+    on: state(
+      transition('TOGGLE', 'off'),
+    ),
+  },
+  { count: 0 },
+);
+
+const service = interpret(toggleMachine);`}
+/>
+
+## Reactive Observation
+
+Because `service.current()`, `service.context()`, `service.outputs()`, and `service.isFinal()` are **push-pull Signals**, you can derive computed state or run effects declaratively:
+
+```ts
+import { computed, effect } from '@signal-fsm/signals';
+
+const isOn = computed(() => service.current() === 'on');
+const stop = effect(() => {
+  console.log(`State: ${service.current()}, toggles: ${service.context().count}`);
+});
+
+service.send('TOGGLE'); // logs: State: on, toggles: 1
+stop();
+service.dispose();
+```
+
+## Tutorial Path
+
+1. **[Counter Machine](/docs/tutorials/counter)** — Learn `guard()`, `reduce()`, `action()`, and `final()`.
+2. **[Fetch with Retries](/docs/tutorials/fetch-machine)** — Model async workflows, retries, and `invokeFn()`.
+3. **[Password Strength Meter](/docs/tutorials/password-meter)** — Build a Kingly-style UI transducer with `output()`.
+4. **[Multi-Step Wizard Form](/docs/tutorials/wizard-form)** — Combine `immediate()`, `invokeMachine()`, and `withHistory()`.
+

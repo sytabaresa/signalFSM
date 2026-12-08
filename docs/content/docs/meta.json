@@ -1,0 +1,23 @@
+{
+  "title": "Documentation",
+  "root": true,
+  "pages": [
+    "index",
+    "---Getting Started---",
+    "tutorials",
+    "---Core Concepts---",
+    "concepts",
+    "---API Reference---",
+    "api",
+    "---Guides & Best Practices---",
+    "guides",
+    "best-practices",
+    "---Examples & Cookbook---",
+    "cookbook",
+    "---Integrations---",
+    "integrations",
+    "---Comparisons---",
+    "comparisons"
+  ]
+}
+

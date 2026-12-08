@@ -1,0 +1,21 @@
+---
+title: Modeling Statecharts
+description: Best practices for designing clean, maintainable state machines and transducers in signalFSM.
+---
+
+## 1. Model Control States Explicitly
+
+Avoid encoding modes inside `context` booleans (`isLoading`, `hasError`, `isEditing`). Make each mutually exclusive mode a named state (`idle`, `loading`, `error`, `editing`).
+
+## 2. Prefer Pure Transducers (`output` / `transduce`) for Side Effects
+
+When a machine drives UI effects (fetching, routing, toasts, analytics), prefer returning declarative commands via `output()` or `transduce()` instead of burying imperative `fetch()` or DOM calls inside `action()`. This keeps your machine deterministic and trivially testable.
+
+## 3. Keep `reduce()` Pure and Immutable
+
+Always return a new context object from `reduce((ctx, ev) => ({ ...ctx, ... }))` rather than mutating `ctx` in place, so `service.context()` signal subscribers detect changes via `!Object.is(prev, next)`.
+
+## 4. Use `invokeMachine()` Instead of Deep Nesting
+
+When a sub-flow has its own lifecycle (e.g. a multi-step payment modal or form wizard), extract it into a standalone machine and compose it with `invokeMachine()` (optionally wrapped with `withHistory()`).
+

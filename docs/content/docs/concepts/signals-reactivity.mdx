@@ -1,0 +1,37 @@
+---
+title: Signals Reactivity
+description: How signalFSM's push-pull Signals graph guarantees glitch-free diamond resolution and atomic transitions.
+---
+
+`@signal-fsm/signals` implements a zero-dependency **push-dirty, pull-compute** reactive graph (`~1.7 kB` min / `806 B` gzip):
+
+- **Push-dirty on write**: Updating a `signal()` increments a batch `depth` counter, marks downstream `computed()` nodes dirty, and queues `effect()`s into a deduplicated flat array.
+- **Pull-compute on read**: `computed()` recomputes lazily only when read and dirty.
+- **Diamond glitch freedom**: In a diamond (`A -> B`, `A -> C`, `B + C -> Sum -> Effect`), `Effect` runs **once** after `depth` returns to `0` and reads the consistent `Sum`.
+- **Atomic `send()`**: Every `service.send()` executes inside `batch(() => untrack(() => ...))`, so `current()`, `context()`, `outputs()`, and any external signals written in `action()` flush together in a single frame.
+
+<FSMPlayground
+  title="signalsReactivity"
+  defaultTab="state"
+  code={`import { createMachine, state, transition, reduce } from '@signal-fsm/core';
+import { interpret, computed, effect } from '@signal-fsm/signals';
+
+const priceMachine = createMachine(
+  {
+    editing: state(
+      transition('ADD_ITEM', 'editing', reduce((ctx) => ({ ...ctx, qty: ctx.qty + 1 }))),
+      transition('APPLY_DISCOUNT', 'editing', reduce((ctx) => ({ ...ctx, discount: 0.2 }))),
+    ),
+  },
+  { qty: 1, unitPrice: 50, discount: 0 },
+);
+
+const service = interpret(priceMachine);
+const total = computed(() => {
+  const { qty, unitPrice, discount } = service.context();
+  return qty * unitPrice * (1 - discount);
+});
+
+effect(() => console.log('Total price:', total()));`}
+/>
+

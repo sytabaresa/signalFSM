@@ -1,0 +1,29 @@
+---
+title: Debugging & Tracing
+description: Inspect transitions, guards, immediate hops, and errors with configureDebug() and tracers.
+---
+
+Import `@signal-fsm/core/debug` during development to enable strict runtime checks and structured tracing:
+
+```ts
+import { configureDebug, createConsoleTracer, resetDebug } from '@signal-fsm/core/debug';
+
+configureDebug({
+  strictGuardReturn: true, // Throw SignalFsmError if a guard returns non-boolean
+  wrapErrors: true,        // Wrap exceptions in SignalFsmError with state/event context
+  tracer: createConsoleTracer(),
+});
+```
+
+### Trace Message Types
+
+- `INIT`: Machine interpreted and initial state entered.
+- `INPUT`: `service.send(event, payload)` received.
+- `GUARD`: Guard evaluation result (`passed: boolean`).
+- `IMMEDIATE`: Synchronous `immediate()` hop taken.
+- `ENTER`: New state entered.
+- `OUTPUTS`: Emitted transducer outputs.
+- `WARN` / `ERROR` / `CONTRACTS`: Diagnostic warnings and errors.
+
+Call `resetDebug()` in test teardown to restore default production behavior.
+

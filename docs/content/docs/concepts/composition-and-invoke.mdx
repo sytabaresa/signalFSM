@@ -1,0 +1,42 @@
+---
+title: Composition & Invoke
+description: Spawn async tasks with invokeFn(), compose child machines with invokeMachine(), and preserve state with withHistory().
+---
+
+Instead of deeply nested state trees, `signalFSM` composes complex workflows by invoking child machines or async functions on state entry:
+
+- **`invokeFn(asyncFn, ...items)`**: Runs `asyncFn(ctx, ev, meta)` on entry. Automatically dispatches `'done'` (`{ data }`) on resolve or `'error'` (`{ error }`) on reject. Exiting the state aborts `meta.signal` and runs `meta.onCleanup` callbacks, while an `epoch` counter discards stale completions in 2 instructions.
+- **`invokeMachine(childMachine, ...items)`**: Spawns a child service exposed via `service.child()`. Unhandled parent events are forwarded to the child; when the child reaches a `final()` state, the parent receives `'done'`.
+- **`withHistory(machine)`**: Remembers the last non-final state of a machine so re-entering it resumes where it left off.
+
+<FSMPlayground
+  title="childMachine"
+  defaultTab="child"
+  code={`import { createMachine, state, final, transition, invokeMachine, withHistory, reduce } from '@signal-fsm/core';
+import { interpret } from '@signal-fsm/signals';
+
+const paymentSteps = withHistory(
+  createMachine({
+    address: state(transition('NEXT', 'card')),
+    card: state(transition('NEXT', 'confirm'), transition('BACK', 'address')),
+    confirm: state(transition('PAY', 'paid'), transition('BACK', 'card')),
+    paid: final(),
+  }),
+);
+
+const orderMachine = createMachine(
+  {
+    browsing: state(transition('CHECKOUT', 'paying')),
+    paying: invokeMachine(
+      paymentSteps,
+      transition('CANCEL', 'browsing'),
+      transition('done', 'complete', reduce((ctx) => ({ ...ctx, completed: ctx.completed + 1 }))),
+    ),
+    complete: final(),
+  },
+  { completed: 0 },
+);
+
+const service = interpret(orderMachine);`}
+/>
+

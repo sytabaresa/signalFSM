@@ -1,0 +1,42 @@
+---
+title: state & final
+description: Define control states and terminal final states in signalFSM.
+---
+
+## `state(...items)`
+
+Creates a compiled `StateDef` containing `transition()`, `immediate()`, and `watch()` items.
+
+```ts
+function state<Items extends ReadonlyArray<StateItem>>(
+  ...items: Items
+): StateDef<ExtractItemsEvents<Items>>;
+```
+
+## `final()`
+
+Creates a terminal `StateDef` (`final: true`). When entered:
+- `service.isFinal()` becomes `true`.
+- If running inside `invokeMachine()`, the parent machine receives a `'done'` event.
+
+```ts
+function final(): StateDef<never>;
+```
+
+## Live Example
+
+<FSMPlayground
+  title="stateAndFinal"
+  defaultTab="state"
+  code={`import { createMachine, state, final, transition } from '@signal-fsm/core';
+import { interpret } from '@signal-fsm/signals';
+
+const machine = createMachine({
+  draft: state(transition('PUBLISH', 'published'), transition('ARCHIVE', 'archived')),
+  published: state(transition('ARCHIVE', 'archived')),
+  archived: final(),
+});
+
+const service = interpret(machine);`}
+/>
+

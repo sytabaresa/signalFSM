@@ -1,0 +1,28 @@
+---
+title: WebAssembly (@signal-fsm/wasm)
+description: Clang-compiled C99 WebAssembly core (3,981 B) with full JS Promise, AbortController, and watch expansion.
+---
+
+`@signal-fsm/wasm` compiles the C99 CSR state-machine engine (`signalfsm.wasm`, `3,981 B` via `clang --target=wasm32 -Oz -nostdlib`) and expands it in the browser with:
+- Multi-word bitmask signals in Wasm linear memory (no 32/64 subscriber ceiling)
+- Full JS `Promise` / `AbortController` `invokeFn` and `invokeMachine` support
+- Synthetic event compilation for `watch()` and `immediate()` chains
+
+```ts
+import { createMachine, state, final, transition, reduce } from '@signal-fsm/core';
+import { interpretWasm } from '@signal-fsm/wasm';
+
+const machine = createMachine(
+  {
+    idle: state(transition('START', 'running')),
+    running: state(transition('FINISH', 'done')),
+    done: final(),
+  },
+  { count: 0 },
+);
+
+const service = await interpretWasm(machine);
+service.send('START');
+console.log(service.current()); // 'running'
+```
+

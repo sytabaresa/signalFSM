@@ -1,0 +1,37 @@
+---
+title: Events & Payloads
+description: Dispatching string events and typed payloads to a signalFSM service.
+---
+
+In `signalFSM`, events are dispatched via `service.send(eventName, payload?)`. Unlike libraries that require wrapping every event in `{ type: 'EVENT', ... }`, `signalFSM` takes the event name as a string first argument and any optional payload as the second argument.
+
+## Return Value of `send()`
+
+- Returns `null` if no transition matched (or if all candidate guards returned `false`).
+- Returns `NO_OUTPUT` (`[]`) if a transition fired without emitting outputs.
+- Returns an array of emitted outputs if `output()` or `transduce()` ran.
+
+<FSMPlayground
+  title="events"
+  defaultTab="events"
+  code={`import { createMachine, state, transition, reduce, output } from '@signal-fsm/core';
+import { interpret } from '@signal-fsm/signals';
+
+const cartMachine = createMachine(
+  {
+    open: state(
+      transition(
+        'ADD_ITEM',
+        'open',
+        reduce((ctx, item) => ({ items: [...ctx.items, item ?? 'apple'] })),
+        output((ctx) => \`ITEMS_COUNT:\${ctx.items.length}\`),
+      ),
+      transition('CLEAR', 'open', reduce(() => ({ items: [] }))),
+    ),
+  },
+  { items: [] as string[] },
+);
+
+const service = interpret(cartMachine);`}
+/>
+

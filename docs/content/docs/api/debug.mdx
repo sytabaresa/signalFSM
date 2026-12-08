@@ -1,0 +1,11 @@
+---
+title: Debug & Contracts (@signal-fsm/core/debug)
+description: Static contract validation, SignalFsmError wrapping, and TraceMessage tracer.
+---
+
+`@signal-fsm/core/debug` isolates all validation and tracing behind `debugHook` so production builds incur zero overhead when `debug` is not imported.
+
+- **`checkContracts(machine)`**: Validates structural invariants (`atLeastOneState`, `validStateNames`, `isInitialStateDeclared`, `allTargetStatesDeclared`, `noStationaryImmediate`, `noImmediateCycles`, `validEventLessTransitions`, `noShadowedTransitions`, `noUnreachableStates`, `invokeErrorTransition`, `validChildMachineDoneContract`).
+- **`configureDebug(opts)`**: Enable `strictGuardReturn`, `wrapErrors` (`SignalFsmError`), `throwOnUnhandledEvent`, or attach a `tracer`.
+- **`createConsoleTracer()`**: Pretty-prints `INIT`, `INPUT`, `GUARD`, `IMMEDIATE`, `ENTER`, `OUTPUTS`, `WARN`, `ERROR`, and `CONTRACTS` trace messages.
+

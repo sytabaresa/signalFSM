@@ -1,0 +1,49 @@
+---
+title: "Tutorial 1: Guarded Counter"
+description: Build a counter machine with guards, context reducers, side-effect actions, and a final locked state.
+---
+
+In this tutorial you will build a bounded counter that:
+- Increments by a custom payload (defaulting to `1`) while `count < 5`
+- Logs each update via `action()`
+- Resets back to `0`
+- Permanently locks when `LOCK` is sent (`final()`)
+
+## Live Machine
+
+Try clicking **INC** five times in the **Events** tab or directly on the diagram. On the 6th click, the `guard((ctx) => ctx.count < 5)` blocks the transition!
+
+<FSMPlayground
+  title="counter"
+  defaultTab="events"
+  code={`import { createMachine, state, final, transition, guard, reduce, action } from '@signal-fsm/core';
+import { interpret } from '@signal-fsm/signals';
+
+const counterMachine = createMachine(
+  {
+    active: state(
+      transition(
+        'INC',
+        'active',
+        guard((ctx) => ctx.count < 5),
+        reduce((ctx, payload) => ({ count: ctx.count + Number(payload ?? 1) })),
+        action((ctx) => console.log('Count updated:', ctx.count)),
+      ),
+      transition('RESET', 'active', reduce(() => ({ count: 0 }))),
+      transition('LOCK', 'locked'),
+    ),
+    locked: final(),
+  },
+  () => ({ count: 0 }),
+);
+
+const service = interpret(counterMachine);`}
+/>
+
+## How It Works
+
+1. **Modifiers execute in declaration order**: `guard` runs first; if it returns `false`, `reduce` and `action` are skipped and `service.send('INC')` returns `null`.
+2. **Pure `reduce()`**: Returns the next context object without mutating the previous one.
+3. **Side-effect `action()`**: Runs after `reduce()`, receiving the updated context.
+4. **Final state (`final()`)**: Once `LOCK` transitions to `locked`, `service.isFinal()` becomes `true` and no further transitions can fire.
+

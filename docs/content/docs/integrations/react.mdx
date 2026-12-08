@@ -1,0 +1,36 @@
+---
+title: React
+description: Use useMachine() and useSelector() with React 18/19 via @signal-fsm/react.
+---
+
+`@signal-fsm/react` integrates `signalFSM` with React 18 and 19 using `useSyncExternalStore` for tear-free concurrent rendering.
+
+## Installation
+
+```bash
+pnpm add @signal-fsm/core @signal-fsm/react
+```
+
+## Usage
+
+```tsx
+import { createMachine, state, transition, reduce } from '@signal-fsm/core';
+import { useMachine, useSelector } from '@signal-fsm/react';
+
+const counterMachine = createMachine(
+  { active: state(transition('INC', 'active', reduce((ctx) => ({ count: ctx.count + 1 })))) },
+  { count: 0 },
+);
+
+export function Counter() {
+  const [snap, send, service] = useMachine(counterMachine);
+  const count = useSelector(service, (s) => s.context.count);
+
+  return (
+    <button onClick={() => send('INC')}>
+      State: {snap.current} | Count: {count}
+    </button>
+  );
+}
+```
+

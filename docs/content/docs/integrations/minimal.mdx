@@ -1,0 +1,22 @@
+---
+title: Minimal / Vanilla JS
+description: Zero-signal callback-only interpreter (~1.3 kB gzip) via @signal-fsm/minimal.
+---
+
+`@signal-fsm/minimal` provides a callback-only `interpret()` with zero imports from `@signal-fsm/signals`, ideal for workers, Node services, or ultra-small bundles (`2,689 B` min / `1,298 B` gzip).
+
+```ts
+import { createMachine, state, transition, reduce, interpret } from '@signal-fsm/minimal';
+
+const counter = createMachine(
+  { active: state(transition('INC', 'active', reduce((ctx) => ({ count: ctx.count + 1 })))) },
+  { count: 0 },
+);
+
+const service = interpret(counter, {
+  onChange: ({ current, context }) => console.log(current, context.count),
+});
+
+service.send('INC');
+```
+

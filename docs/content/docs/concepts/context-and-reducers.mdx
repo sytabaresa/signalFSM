@@ -1,0 +1,40 @@
+---
+title: Context & Reducers
+description: Managing extended state immutably with reduce() and running side effects with action().
+---
+
+Control states (`idle`, `loading`) model discrete modes; **context** models continuous or extended data (counts, form values, fetched payloads).
+
+- `reduce((ctx, ev) => nextCtx)`: Purely computes the next context.
+- `action((ctx, ev) => void)`: Runs imperative side effects (logging, analytics, external signal writes) without altering context.
+
+Modifiers run in exact declaration order, so an `action()` placed after `reduce()` observes the **updated** context.
+
+<FSMPlayground
+  title="contextAndReducers"
+  defaultTab="state"
+  code={`import { createMachine, state, transition, reduce, action } from '@signal-fsm/core';
+import { interpret } from '@signal-fsm/signals';
+
+const timerMachine = createMachine(
+  {
+    stopped: state(
+      transition('START', 'running', action(() => console.log('Timer started'))),
+      transition('RESET', 'stopped', reduce(() => ({ ticks: 0 }))),
+    ),
+    running: state(
+      transition(
+        'TICK',
+        'running',
+        reduce((ctx) => ({ ticks: ctx.ticks + 1 })),
+        action((ctx) => console.log('Tick #', ctx.ticks)),
+      ),
+      transition('STOP', 'stopped'),
+    ),
+  },
+  { ticks: 0 },
+);
+
+const service = interpret(timerMachine);`}
+/>
+

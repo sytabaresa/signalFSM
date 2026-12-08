@@ -1,0 +1,43 @@
+---
+title: Authentication Flow
+description: Login, optional MFA challenge, authenticated session, and logout.
+---
+
+Send `LOGIN` with payload `{"user":"alice","mfa":true}` in the **Events** tab to route through `mfaRequired`, or leave the payload empty to go straight to `authenticated`.
+
+<FSMPlayground
+  title="authFlow"
+  defaultTab="events"
+  code={`import { createMachine, state, transition, guard, reduce, output } from '@signal-fsm/core';
+import { interpret } from '@signal-fsm/signals';
+
+const authMachine = createMachine(
+  {
+    loggedOut: state(
+      transition(
+        'LOGIN',
+        'mfaRequired',
+        guard((_ctx, ev) => Boolean(ev?.mfa)),
+        reduce((_ctx, ev) => ({ user: ev?.user ?? 'guest', token: null })),
+      ),
+      transition(
+        'LOGIN',
+        'authenticated',
+        reduce((_ctx, ev) => ({ user: ev?.user ?? 'alice', token: 'jwt_123' })),
+        output(() => 'REDIRECT:/dashboard'),
+      ),
+    ),
+    mfaRequired: state(
+      transition('VERIFY', 'authenticated', reduce((ctx) => ({ ...ctx, token: 'jwt_mfa_456' }))),
+      transition('CANCEL', 'loggedOut'),
+    ),
+    authenticated: state(
+      transition('LOGOUT', 'loggedOut', reduce(() => ({ user: null, token: null })), output(() => 'CLEAR_SESSION')),
+    ),
+  },
+  { user: null as string | null, token: null as string | null },
+);
+
+const service = interpret(authMachine);`}
+/>
+

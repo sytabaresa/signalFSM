@@ -1,0 +1,17 @@
+{
+  "title": "API Reference",
+  "pages": [
+    "index",
+    "create-machine",
+    "state-and-final",
+    "transition-immediate-watch",
+    "modifiers",
+    "invoke",
+    "with-history",
+    "interpret",
+    "signals",
+    "compat",
+    "debug"
+  ]
+}
+

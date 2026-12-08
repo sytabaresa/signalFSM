@@ -1,0 +1,22 @@
+---
+title: API Reference Overview
+description: Complete package matrix and API index for signalFSM.
+---
+
+`signalFSM` is split into small, tree-shakeable packages so you only pay for the runtime you use:
+
+| Package | Purpose | Peer / Runtime Dependencies |
+| :--- | :--- | :--- |
+| `@signal-fsm/core` | Core FSM DSL (`createMachine`, `state`, `final`, `transition`, `immediate`, `watch`, `guard`, `reduce`, `action`, `output`, `transduce`, `invokeFn`, `invokeMachine`, `withHistory`) | None |
+| `@signal-fsm/signals` | Built-in micro-signals (`signal`, `computed`, `effect`, `batch`, `untrack`) & `interpret()` | `@signal-fsm/core` |
+| `@signal-fsm/minimal` | Zero-signal callback-only `interpret()` + minimal DSL | `@signal-fsm/core` |
+| `@signal-fsm/core/compat` | `robot3`-style shorthand (`invoke` overload, object-style helpers) | `@signal-fsm/core` |
+| `@signal-fsm/core/adapter` | `createInterpreter(SignalAdapter)` for custom signal engines | `@signal-fsm/core` |
+| `@signal-fsm/core/debug` | `checkContracts`, `SignalFsmError`, `configureDebug`, `createConsoleTracer` | `@signal-fsm/core` |
+| `@signal-fsm/react` | `useMachine`, `useSelector` via `useSyncExternalStore` | `react >= 18` |
+| `@signal-fsm/solid` | `solidAdapter`, `interpretSolid`, `useMachine`, `useStoreMachine` | `solid-js >= 1.7` |
+| `@signal-fsm/preact` | `preactAdapter`, `interpretPreact`, `useMachine` | `@preact/signals-core >= 1.5` |
+| `@signal-fsm/vue` | `vueAdapter`, `interpretVue`, `useMachine` | `@vue/reactivity >= 3.4` |
+| `@signal-fsm/svelte` | `toSvelteStore(service)` Svelte store contract wrapper | `@signal-fsm/core` |
+| `@signal-fsm/wasm` | Clang-compiled C99 `.wasm` core + browser expansion | `@signal-fsm/core` |
+

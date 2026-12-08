@@ -1,0 +1,16 @@
+---
+title: "Introducing signalFSM v0.1.0: Push-Pull Signals Meet Mealy Transducers"
+description: How signalFSM combines Robot's functional DSL, Kingly's transducer discipline, and glitch-free push-pull Signals.
+---
+
+State machines make impossible states unrepresentable—but most libraries force a trade-off between **ergonomic functional DSLs**, **fine-grained reactivity**, and **tiny bundle size**.
+
+`signalFSM v0.1.0` bridges all three:
+
+1. **Functional DSL + TypeScript-First Inference**: Inspired by `robot3`, you compose `createMachine`, `state`, `final`, `transition`, `guard`, `reduce`, `action`, `immediate`, `watch`, and `invokeFn`/`invokeMachine` with full static type inference (`StateOf`, `ContextOf`, `EventsOf`, `OutputOf`).
+2. **Mealy Transducer Outputs**: Inspired by `kingly`, `output()` and `transduce()` let you emit declarative commands accumulated across `send()`, `immediate()`, and child `done` hops—keeping business logic pure and testable.
+3. **Glitch-Free Push-Pull Signals**: `service.current()`, `context()`, `outputs()`, `child()`, and `isFinal()` are native signals with O(1) swap-and-pop subscriber cleanup and atomic `batch()` transitions.
+4. **One Model, Four Runtimes**: TypeScript/JS (with React, Solid, Preact, Vue, Svelte adapters), `3,981 B` WebAssembly, `0-malloc` C99, and `__slots__` MicroPython.
+
+Try it live in the **[Interactive Playground](/playground)** or dive into **[Tutorial 1: Guarded Counter](/docs/tutorials/counter)**.
+

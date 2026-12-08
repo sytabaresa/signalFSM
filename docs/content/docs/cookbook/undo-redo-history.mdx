@@ -1,0 +1,57 @@
+---
+title: Undo / Redo & History
+description: Modeling undoable editor commands and shallow history resumption.
+---
+
+<FSMPlayground
+  title="undoRedo"
+  defaultTab="state"
+  code={`import { createMachine, state, transition, guard, reduce } from '@signal-fsm/core';
+import { interpret } from '@signal-fsm/signals';
+
+const editorMachine = createMachine(
+  {
+    editing: state(
+      transition(
+        'EDIT',
+        'editing',
+        reduce((ctx, nextVal) => ({
+          past: [...ctx.past, ctx.present],
+          present: String(nextVal ?? \`v\${ctx.past.length + 1}\`),
+          future: [],
+        })),
+      ),
+      transition(
+        'UNDO',
+        'editing',
+        guard((ctx) => ctx.past.length > 0),
+        reduce((ctx) => {
+          const prev = ctx.past[ctx.past.length - 1]!;
+          return {
+            past: ctx.past.slice(0, -1),
+            present: prev,
+            future: [ctx.present, ...ctx.future],
+          };
+        }),
+      ),
+      transition(
+        'REDO',
+        'editing',
+        guard((ctx) => ctx.future.length > 0),
+        reduce((ctx) => {
+          const next = ctx.future[0]!;
+          return {
+            past: [...ctx.past, ctx.present],
+            present: next,
+            future: ctx.future.slice(1),
+          };
+        }),
+      ),
+    ),
+  },
+  { past: [] as string[], present: 'initial', future: [] as string[] },
+);
+
+const service = interpret(editorMachine);`}
+/>
+

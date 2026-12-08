@@ -1,0 +1,46 @@
+---
+title: "Tutorial 4: Multi-Step Wizard with History"
+description: Compose a checkout wizard using invokeMachine() and shallow history via withHistory().
+---
+
+In complex UIs—like checkout flows or onboarding wizards—users often step away from a sub-flow (`CANCEL`) and later return expecting to resume where they left off.
+
+`signalFSM` solves this by composing a child machine via `invokeMachine()` wrapped with `withHistory()`.
+
+## Interactive Wizard
+
+1. Click **CHECKOUT** to enter `paying` (which spawns the `paymentSteps` child machine).
+2. Click **NEXT** to advance the child machine from `address` → `card` (open the **Child** tab to watch it!).
+3. Click **CANCEL** to return to `browsing`, then click **CHECKOUT** again—`withHistory` resumes right at `card`!
+
+<FSMPlayground
+  title="orderWizard"
+  defaultTab="child"
+  code={`import { createMachine, state, final, transition, invokeMachine, withHistory, reduce } from '@signal-fsm/core';
+import { interpret } from '@signal-fsm/signals';
+
+const paymentSteps = withHistory(
+  createMachine({
+    address: state(transition('NEXT', 'card')),
+    card: state(transition('NEXT', 'confirm'), transition('BACK', 'address')),
+    confirm: state(transition('PAY', 'paid'), transition('BACK', 'card')),
+    paid: final(),
+  }),
+);
+
+const orderMachine = createMachine(
+  {
+    browsing: state(transition('CHECKOUT', 'paying')),
+    paying: invokeMachine(
+      paymentSteps,
+      transition('CANCEL', 'browsing'),
+      transition('done', 'complete', reduce((ctx) => ({ ...ctx, completed: ctx.completed + 1 }))),
+    ),
+    complete: final(),
+  },
+  { completed: 0 },
+);
+
+const service = interpret(orderMachine);`}
+/>
+

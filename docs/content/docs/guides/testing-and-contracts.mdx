@@ -1,0 +1,36 @@
+---
+title: Testing & Static Contracts
+description: Unit-testing signalFSM machines and verifying structural invariants with checkContracts().
+---
+
+Because `signalFSM` machines are pure blueprints and support transducer `output()`s, you can test complex business logic without mounting any UI components.
+
+## Static Contract Validation
+
+Use `checkContracts(machine)` from `@signal-fsm/core/debug` in your test suite to catch:
+- Missing target states (`allTargetStatesDeclared`)
+- Unreachable states (`noUnreachableStates`)
+- Immediate cycles (`noImmediateCycles`) or stationary immediates (`noStationaryImmediate`)
+- Unhandled `invokeFn` error paths (`invokeErrorTransition`)
+
+```ts
+import { describe, it, expect } from 'vitest';
+import { checkContracts } from '@signal-fsm/core/debug';
+import { interpret } from '@signal-fsm/signals';
+import { fetchMachine } from './fetchMachine';
+
+describe('fetchMachine', () => {
+  it('satisfies all structural contracts', () => {
+    const report = checkContracts(fetchMachine);
+    expect(report.valid).toBe(true);
+  });
+
+  it('transitions from idle to loading on FETCH', () => {
+    const service = interpret(fetchMachine);
+    service.send('FETCH');
+    expect(service.current()).toBe('loading');
+    service.dispose();
+  });
+});
+```
+

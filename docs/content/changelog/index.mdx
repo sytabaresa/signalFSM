@@ -1,0 +1,26 @@
+---
+title: Changelog
+description: Release history and notable changes across signalFSM packages.
+---
+
+## v0.1.0 (Initial Release)
+
+### Core & Signals
+- **`@signal-fsm/core`**: Monomorphic machine compiler (`createMachine`, `state`, `final`, `transition`, `immediate`, `watch`, `guard`, `reduce`, `action`, `output`, `transduce`, `invokeFn`, `invokeMachine`, `withHistory`) and `createInterpreter(SignalAdapter)`.
+- **`@signal-fsm/signals`**: Built-in glitch-free push-pull `signal`, `computed`, `effect`, `batch`, `untrack`, and `interpret()`.
+- **`@signal-fsm/minimal`**: Zero-signal callback-only interpreter (`2,689 B` min / `1,298 B` gzip).
+- **`@signal-fsm/core/compat`**: `robot3`-style polymorphic `invoke()` helper.
+- **`@signal-fsm/core/debug`**: Opt-in `checkContracts()`, `SignalFsmError`, `configureDebug()`, and `createConsoleTracer()`.
+
+### Framework Adapters
+- **`@signal-fsm/react`**: `useMachine`, `useSelector` via `useSyncExternalStore`.
+- **`@signal-fsm/solid`**: `solidAdapter`, `interpretSolid`, `useMachine`, `useStoreMachine`.
+- **`@signal-fsm/preact`**: `preactAdapter`, `interpretPreact`, `useMachine`.
+- **`@signal-fsm/vue`**: `vueAdapter`, `interpretVue`, `useMachine`.
+- **`@signal-fsm/svelte`**: `toSvelteStore(service)`.
+
+### Native & Embedded Targets
+- **`@signal-fsm/wasm`**: Clang-compiled C99 WebAssembly core (`3,981 B`) + browser `Promise`/`AbortController`/`watch` expansion.
+- **`targets/c`**: `0-malloc` C99 CSR state machine and multi-word bitset signals.
+- **`targets/micropython`**: `__slots__` MicroPython/Python 3 runtime with arbitrary-precision `int` bitmasks.
+

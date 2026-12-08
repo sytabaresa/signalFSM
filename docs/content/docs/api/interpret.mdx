@@ -1,0 +1,29 @@
+---
+title: interpret & Service
+description: Instantiate and run a compiled MachineDef with reactive signals or custom adapters.
+---
+
+`interpret(machine, options?)` creates a running `Service` instance.
+
+```ts
+import { interpret } from '@signal-fsm/signals';
+
+const service = interpret(machine, {
+  initialContext: { count: 10 },
+  onChange: (snapshot) => console.log(snapshot.current, snapshot.context),
+});
+```
+
+## Service API
+
+| Member | Type | Description |
+| :--- | :--- | :--- |
+| `service.current()` | `ReadonlySignal<StateOf<M>>` | Current control state (`.peek()` for untracked read) |
+| `service.context()` | `ReadonlySignal<ContextOf<M>>` | Current extended state |
+| `service.outputs()` | `ReadonlySignal<OutputOf<M>[]>` | Outputs emitted by the latest transition |
+| `service.isFinal()` | `ReadonlySignal<boolean>` | Whether current state is `final()` |
+| `service.child()` | `ReadonlySignal<Service \| undefined>` | Active child service from `invokeMachine()` |
+| `service.send(ev, payload?)` | `Output[] \| null` | Dispatch an event; returns `null`, `NO_OUTPUT`, or outputs |
+| `service.subscribe(fn)` | `() => void` | Subscribe to snapshots; returns unsubscribe function |
+| `service.dispose()` | `void` | Abort active invocations, stop watchers, and clean up |
+
