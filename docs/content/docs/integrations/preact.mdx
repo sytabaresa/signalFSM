@@ -1,21 +1,21 @@
 ---
 title: Preact Signals
-description: Native @preact/signals-core integration via @signal-fsm/preact.
+description: Native @preact/signals-core integration via @signalfsm/preact.
 ---
 
-`@signal-fsm/preact` adapts `signalFSM` to `@preact/signals-core` (`interpretPreact` and `useMachine`), weighing just `4.2 kB` minified (`1.9 kB` gzip).
+`@signalfsm/preact` adapts `signalFSM` to `@preact/signals-core` (`interpretPreact` and `useMachine`), weighing just `4.2 kB` minified (`1.9 kB` gzip).
 
 ## Installation
 
 ```bash
-pnpm add @signal-fsm/core @signal-fsm/preact @preact/signals-core
+pnpm add @signalfsm/core @signalfsm/preact @preact/signals-core
 ```
 
 ## Usage
 
 ```tsx
-import { createMachine, state, transition, reduce } from '@signal-fsm/core';
-import { useMachine } from '@signal-fsm/preact';
+import { createMachine, state, transition, reduce } from '@signalfsm/core';
+import { useMachine } from '@signalfsm/preact';
 
 const toggleMachine = createMachine({
   off: state(transition('TOGGLE', 'on')),

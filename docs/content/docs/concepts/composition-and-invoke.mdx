@@ -12,8 +12,8 @@ Instead of deeply nested state trees, `signalFSM` composes complex workflows by 
 <FSMPlayground
   title="childMachine"
   defaultTab="child"
-  code={`import { createMachine, state, final, transition, invokeMachine, withHistory, reduce } from '@signal-fsm/core';
-import { interpret } from '@signal-fsm/signals';
+  code={`import { createMachine, state, final, transition, invokeMachine, withHistory, reduce } from '@signalfsm/core';
+import { interpret } from '@signalfsm/signals';
 
 const paymentSteps = withHistory(
   createMachine({

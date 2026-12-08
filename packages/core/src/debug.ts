@@ -13,7 +13,7 @@ import {
   type TransitionModifier,
 } from './types.js';
 
-/** Global mutable debug hooks registry populated by `@signal-fsm/core/debug`. */
+/** Global mutable debug hooks registry populated by `@signalfsm/core/debug`. */
 export const debugHooks: DebugHooks = {};
 
 function dispatchDebug(kind: string, ...args: any[]): any {
@@ -91,7 +91,7 @@ export interface DebugOptions {
 }
 
 /**
- * Structured diagnostic error thrown or emitted by `@signal-fsm/core/debug`.
+ * Structured diagnostic error thrown or emitted by `@signalfsm/core/debug`.
  */
 export class SignalFsmError extends Error {
   readonly code: string;
@@ -551,110 +551,110 @@ function syncDebugExecutionHooks(): void {
   const needsEvalGuard = activeStrictGuard || activeWrapErrors || Boolean(debugHooks.tracer);
   debugHooks.evalGuard = needsEvalGuard
     ? (
-        fn: GuardFunction<any, any>,
-        ctx: unknown,
-        ev: unknown,
-        stateName: string,
-        eventName: string | null,
-        to: string,
-      ): boolean => {
-        const guardName = fn.name || '(anonymous)';
-        let result: unknown;
-        try {
-          result = fn(ctx, ev);
-        } catch (err) {
-          const wrapped = activeWrapErrors
-            ? new SignalFsmError(
-                `Guard "${guardName}" threw in state "${stateName}"${eventName ? ` on event "${eventName}"` : ''}: ${err instanceof Error ? err.message : String(err)}`,
-                {
-                  code: 'GUARD_THREW',
-                  when: 'guard',
-                  state: stateName,
-                  event: eventName,
-                  payload: ev,
-                  context: ctx,
-                  info: { guardName, to },
-                  probableCause: `Exception thrown inside guard predicate "${guardName}".`,
-                  cause: err,
-                },
-              )
-            : err;
-          throwTraced(wrapped, stateName, eventName, ctx);
-        }
-
-        if (activeStrictGuard && typeof result !== 'boolean') {
-          const err = new SignalFsmError(
-            `Guard "${guardName}" in state "${stateName}" returned non-boolean value (${typeof result}).`,
+      fn: GuardFunction<any, any>,
+      ctx: unknown,
+      ev: unknown,
+      stateName: string,
+      eventName: string | null,
+      to: string,
+    ): boolean => {
+      const guardName = fn.name || '(anonymous)';
+      let result: unknown;
+      try {
+        result = fn(ctx, ev);
+      } catch (err) {
+        const wrapped = activeWrapErrors
+          ? new SignalFsmError(
+            `Guard "${guardName}" threw in state "${stateName}"${eventName ? ` on event "${eventName}"` : ''}: ${err instanceof Error ? err.message : String(err)}`,
             {
-              code: 'INVALID_GUARD_RETURN',
+              code: 'GUARD_THREW',
               when: 'guard',
               state: stateName,
               event: eventName,
               payload: ev,
               context: ctx,
-              info: { guardName, to, returned: result },
-              probableCause: `Guard predicate "${guardName}" must return a strict boolean.`,
+              info: { guardName, to },
+              probableCause: `Exception thrown inside guard predicate "${guardName}".`,
+              cause: err,
             },
-          );
-          throwTraced(err, stateName, eventName, ctx);
-        }
-
-        const passed = Boolean(result);
-        debugHooks.tracer?.({
-          type: 'GUARD',
-          state: stateName,
-          event: eventName,
-          to,
-          guardName,
-          passed,
-        });
-        return passed;
+          )
+          : err;
+        throwTraced(wrapped, stateName, eventName, ctx);
       }
+
+      if (activeStrictGuard && typeof result !== 'boolean') {
+        const err = new SignalFsmError(
+          `Guard "${guardName}" in state "${stateName}" returned non-boolean value (${typeof result}).`,
+          {
+            code: 'INVALID_GUARD_RETURN',
+            when: 'guard',
+            state: stateName,
+            event: eventName,
+            payload: ev,
+            context: ctx,
+            info: { guardName, to, returned: result },
+            probableCause: `Guard predicate "${guardName}" must return a strict boolean.`,
+          },
+        );
+        throwTraced(err, stateName, eventName, ctx);
+      }
+
+      const passed = Boolean(result);
+      debugHooks.tracer?.({
+        type: 'GUARD',
+        state: stateName,
+        event: eventName,
+        to,
+        guardName,
+        passed,
+      });
+      return passed;
+    }
     : undefined;
 
   debugHooks.runModifier = activeWrapErrors
     ? (
-        mod: TransitionModifier<any, any, any>,
-        ctx: unknown,
-        ev: unknown,
-        stateName: string,
-        eventName: string | null,
-      ): unknown => {
-        try {
-          return mod.f(ctx, ev);
-        } catch (err) {
-          const kind = modifierKindLabel(mod.k);
-          const fnName = mod.f.name || '(anonymous)';
-          const wrapped = new SignalFsmError(
-            `${kind} "${fnName}" threw in state "${stateName}"${eventName ? ` on event "${eventName}"` : ''}: ${err instanceof Error ? err.message : String(err)}`,
-            {
-              code: 'MODIFIER_THREW',
-              when: kind,
-              state: stateName,
-              event: eventName,
-              payload: ev,
-              context: ctx,
-              info: { kind, fnName },
-              probableCause: `Exception thrown inside ${kind} modifier "${fnName}".`,
-              cause: err,
-            },
-          );
-          throwTraced(wrapped, stateName, eventName, ctx);
-        }
+      mod: TransitionModifier<any, any, any>,
+      ctx: unknown,
+      ev: unknown,
+      stateName: string,
+      eventName: string | null,
+    ): unknown => {
+      try {
+        return mod.f(ctx, ev);
+      } catch (err) {
+        const kind = modifierKindLabel(mod.k);
+        const fnName = mod.f.name || '(anonymous)';
+        const wrapped = new SignalFsmError(
+          `${kind} "${fnName}" threw in state "${stateName}"${eventName ? ` on event "${eventName}"` : ''}: ${err instanceof Error ? err.message : String(err)}`,
+          {
+            code: 'MODIFIER_THREW',
+            when: kind,
+            state: stateName,
+            event: eventName,
+            payload: ev,
+            context: ctx,
+            info: { kind, fnName },
+            probableCause: `Exception thrown inside ${kind} modifier "${fnName}".`,
+            cause: err,
+          },
+        );
+        throwTraced(wrapped, stateName, eventName, ctx);
       }
+    }
     : undefined;
 
   debugHooks.onAllGuardsFailed = debugHooks.tracer
     ? (eventName: string, currentState: string, payload: unknown) => {
-        debugHooks.tracer?.({
-          type: 'WARN',
-          code: 'ALL_GUARDS_FAILED',
-          state: currentState,
-          event: eventName,
-          payload,
-          message: `All guards failed for event "${eventName}" in state "${currentState}".`,
-        });
-      }
+      debugHooks.tracer?.({
+        type: 'WARN',
+        code: 'ALL_GUARDS_FAILED',
+        state: currentState,
+        event: eventName,
+        payload,
+        message: `All guards failed for event "${eventName}" in state "${currentState}".`,
+      });
+    }
     : undefined;
 
   debugHooks.onUnhandledEvent =

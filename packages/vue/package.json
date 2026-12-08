@@ -1,7 +1,7 @@
 {
-  "name": "@signal-fsm/vue",
+  "name": "@signalfsm/vue",
   "version": "0.1.0",
-  "description": "Vue 3 reactivity adapter and composable for @signal-fsm/core",
+  "description": "Vue 3 reactivity adapter and composable for @signalfsm/core",
   "type": "module",
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
@@ -13,14 +13,16 @@
       "require": "./dist/index.cjs"
     }
   },
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "../../node_modules/.bin/tsup",
     "typecheck": "../../node_modules/.bin/tsc --noEmit",
     "test": "pnpm --dir ../.. vitest run --project vue"
   },
   "dependencies": {
-    "@signal-fsm/core": "workspace:*"
+    "@signalfsm/core": "workspace:*"
   },
   "peerDependencies": {
     "@vue/reactivity": ">=3.4.0"

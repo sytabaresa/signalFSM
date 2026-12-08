@@ -1,10 +1,10 @@
 {
   "generatedAt": "2026-12-08T04:25:39.922Z",
-  "package": "signal-fsm",
+  "package": "signalfsm",
   "scenarios": [
     {
       "name": "vanilla-core-callback",
-      "description": "Zero-signal embedded/callback-only FSM (@signal-fsm/minimal)",
+      "description": "Zero-signal embedded/callback-only FSM (@signalfsm/minimal)",
       "external": [],
       "minifiedBytes": 3001,
       "gzipBytes": 1500,
@@ -12,7 +12,7 @@
     },
     {
       "name": "vanilla-signals",
-      "description": "Full reactive FSM with built-in micro-signals (@signal-fsm/core + @signal-fsm/signals)",
+      "description": "Full reactive FSM with built-in micro-signals (@signalfsm/core + @signalfsm/signals)",
       "external": [],
       "minifiedBytes": 5106,
       "gzipBytes": 2370,
@@ -20,7 +20,7 @@
     },
     {
       "name": "svelte-store",
-      "description": "Svelte store contract via @signal-fsm/svelte (@signal-fsm/core + @signal-fsm/signals)",
+      "description": "Svelte store contract via @signalfsm/svelte (@signalfsm/core + @signalfsm/signals)",
       "external": [],
       "minifiedBytes": 5217,
       "gzipBytes": 2409,
@@ -38,7 +38,7 @@
     },
     {
       "name": "react-signals",
-      "description": "React useMachine + useSelector via @signal-fsm/react (react external)",
+      "description": "React useMachine + useSelector via @signalfsm/react (react external)",
       "external": [
         "react"
       ],
@@ -48,7 +48,7 @@
     },
     {
       "name": "react-preact-signals",
-      "description": "React + @preact/signals-react over @signal-fsm/preact (react, @preact/signals-core, @preact/signals-react/runtime external)",
+      "description": "React + @preact/signals-react over @signalfsm/preact (react, @preact/signals-core, @preact/signals-react/runtime external)",
       "external": [
         "react",
         "@preact/signals-core",
@@ -102,7 +102,7 @@
     },
     {
       "name": "vue-reactivity",
-      "description": "Vue 3 reactivity adapter via @signal-fsm/vue (@vue/reactivity external)",
+      "description": "Vue 3 reactivity adapter via @signalfsm/vue (@vue/reactivity external)",
       "external": [
         "@vue/reactivity"
       ],
@@ -112,7 +112,7 @@
     },
     {
       "name": "with-debug",
-      "description": "Full reactive FSM + graph validation & tracing (@signal-fsm/core/debug + @signal-fsm/signals)",
+      "description": "Full reactive FSM + graph validation & tracing (@signalfsm/core/debug + @signalfsm/signals)",
       "external": [],
       "minifiedBytes": 13129,
       "gzipBytes": 5226,

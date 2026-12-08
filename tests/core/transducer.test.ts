@@ -10,15 +10,15 @@ import {
   state,
   transduce,
   transition,
-} from '@signal-fsm/core';
-import { createMachine, invoke } from '@signal-fsm/core/compat';
+} from '@signalfsm/core';
+import { createMachine, invoke } from '@signalfsm/core/compat';
 import {
   computed,
   effect,
   interpret,
   signal,
   untrack,
-} from '@signal-fsm/signals';
+} from '@signalfsm/signals';
 import {
   NO_OUTPUT as MINIMAL_NO_OUTPUT,
   createMachine as createMinimalMachine,
@@ -28,9 +28,9 @@ import {
   state as minimalState,
   transduce as minimalTransduce,
   transition as minimalTransition,
-} from '@signal-fsm/minimal';
-import { createInterpreter } from '@signal-fsm/core/adapter';
-import { toSvelteStore } from '@signal-fsm/svelte';
+} from '@signalfsm/minimal';
+import { createInterpreter } from '@signalfsm/core/adapter';
+import { toSvelteStore } from '@signalfsm/svelte';
 
 describe('Transducer outputs & send() return values', () => {
   it('returns NO_OUTPUT on transitions without output/transduce and null when no transition fires', () => {

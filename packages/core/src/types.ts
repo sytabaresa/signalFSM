@@ -280,10 +280,10 @@ export type ChildMachineOf<M extends MachineDef<any, any, any>> = {
 /** Extract event names handled by any child machine invoked by `M`. */
 export type ChildEventsOf<M extends MachineDef<any, any, any>> =
   [ChildMachineOf<M>] extends [never]
-    ? never
-    : ChildMachineOf<M> extends infer CM extends MachineDef<any, any, any>
-      ? EventsOf<CM>
-      : never;
+  ? never
+  : ChildMachineOf<M> extends infer CM extends MachineDef<any, any, any>
+  ? EventsOf<CM>
+  : never;
 
 /** Extract the output type from a {@link MachineDef} (defaults to `any`). */
 export type OutputOf<M extends MachineDef<any, any, any>> =
@@ -359,69 +359,69 @@ export interface ContractReport {
 /** Structured trace message emitted to `debugHooks.tracer`. */
 export type TraceMessage =
   | {
-      readonly type: 'INIT';
-      readonly state: string;
-      readonly context: unknown;
-      readonly event?: unknown;
-    }
+    readonly type: 'INIT';
+    readonly state: string;
+    readonly context: unknown;
+    readonly event?: unknown;
+  }
   | {
-      readonly type: 'INPUT';
-      readonly state: string;
-      readonly event: string;
-      readonly payload?: unknown;
-      readonly context: unknown;
-    }
+    readonly type: 'INPUT';
+    readonly state: string;
+    readonly event: string;
+    readonly payload?: unknown;
+    readonly context: unknown;
+  }
   | {
-      readonly type: 'GUARD';
-      readonly state: string;
-      readonly event: string | null;
-      readonly to: string;
-      readonly guardName: string;
-      readonly passed: boolean;
-    }
+    readonly type: 'GUARD';
+    readonly state: string;
+    readonly event: string | null;
+    readonly to: string;
+    readonly guardName: string;
+    readonly passed: boolean;
+  }
   | {
-      readonly type: 'IMMEDIATE';
-      readonly from: string;
-      readonly to: string;
-      readonly context: unknown;
-    }
+    readonly type: 'IMMEDIATE';
+    readonly from: string;
+    readonly to: string;
+    readonly context: unknown;
+  }
   | {
-      readonly type: 'ENTER';
-      readonly to: string;
-      readonly context: unknown;
-      readonly prevContext: unknown;
-      readonly event?: unknown;
-    }
+    readonly type: 'ENTER';
+    readonly to: string;
+    readonly context: unknown;
+    readonly prevContext: unknown;
+    readonly event?: unknown;
+  }
   | {
-      readonly type: 'OUTPUTS';
-      readonly state: string;
-      readonly context: unknown;
-      readonly outputs: readonly unknown[];
-    }
+    readonly type: 'OUTPUTS';
+    readonly state: string;
+    readonly context: unknown;
+    readonly outputs: readonly unknown[];
+  }
   | {
-      readonly type: 'WARN';
-      readonly code: 'UNHANDLED_EVENT' | 'ALL_GUARDS_FAILED' | 'CONTRACT_WARN';
-      readonly state: string;
-      readonly event?: string;
-      readonly payload?: unknown;
-      readonly message: string;
-    }
+    readonly type: 'WARN';
+    readonly code: 'UNHANDLED_EVENT' | 'ALL_GUARDS_FAILED' | 'CONTRACT_WARN';
+    readonly state: string;
+    readonly event?: string;
+    readonly payload?: unknown;
+    readonly message: string;
+  }
   | {
-      readonly type: 'ERROR';
-      readonly error: Error;
-      readonly state?: string;
-      readonly event?: string;
-      readonly context?: unknown;
-    }
+    readonly type: 'ERROR';
+    readonly error: Error;
+    readonly state?: string;
+    readonly event?: string;
+    readonly context?: unknown;
+  }
   | {
-      readonly type: 'CONTRACTS';
-      readonly report: ContractReport;
-    };
+    readonly type: 'CONTRACTS';
+    readonly report: ContractReport;
+  };
 
-/** Single dispatcher hook registered by `@signal-fsm/core/debug`. */
+/** Single dispatcher hook registered by `@signalfsm/core/debug`. */
 export type DebugHook = (kind: string, ...args: any[]) => any;
 
-/** Global hooks populated by `@signal-fsm/core/debug` for validation, logging, tracing, and loop protection. */
+/** Global hooks populated by `@signalfsm/core/debug` for validation, logging, tracing, and loop protection. */
 export interface DebugHooks {
   onCreate?: (initial: string, states: StatesMap) => void;
   onEnter?: (

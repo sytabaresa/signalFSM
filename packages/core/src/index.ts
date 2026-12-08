@@ -1,5 +1,5 @@
 /**
- * Default public entry point for `@signal-fsm/core`.
+ * Default public entry point for `@signalfsm/core`.
  * Exports the signal-engine-agnostic machine DSL, compiler helpers, and core types.
  */
 

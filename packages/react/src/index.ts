@@ -5,12 +5,12 @@ import type {
   MachineDef,
   Service,
   StateOf,
-} from '@signal-fsm/core';
+} from '@signalfsm/core';
 import {
   effect,
   interpret,
   untrack,
-} from '@signal-fsm/signals';
+} from '@signalfsm/signals';
 
 /** Snapshot of the deepest active child (or root) state machine service. */
 export interface ActiveStateSnapshot {

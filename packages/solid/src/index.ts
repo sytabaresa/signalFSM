@@ -9,7 +9,7 @@ import {
   untrack,
 } from 'solid-js';
 import { createStore, reconcile, type Store } from 'solid-js/store';
-import { createInterpreter, type AdapterService } from '@signal-fsm/core/adapter';
+import { createInterpreter, type AdapterService } from '@signalfsm/core/adapter';
 import type {
   ContextOf,
   InterpretOptions,
@@ -19,7 +19,7 @@ import type {
   Service,
   SignalAdapter,
   StateOf,
-} from '@signal-fsm/core';
+} from '@signalfsm/core';
 
 /** {@link SignalAdapter} implementation backed by SolidJS primitives (`createSignal`, `createMemo`, `createComputed`, `batch`, `untrack`). */
 export const solidAdapter: SignalAdapter = {

@@ -7,10 +7,10 @@ import {
   transition,
   watch,
   type SignalAdapter,
-} from '@signal-fsm/core';
-import { createInterpreter } from '@signal-fsm/core/adapter';
-import { toSvelteStore } from '@signal-fsm/svelte';
-import { createMachine, invoke, isSignal } from '@signal-fsm/core/compat';
+} from '@signalfsm/core';
+import { createInterpreter } from '@signalfsm/core/adapter';
+import { toSvelteStore } from '@signalfsm/svelte';
+import { createMachine, invoke, isSignal } from '@signalfsm/core/compat';
 import {
   batch,
   computed,
@@ -18,7 +18,7 @@ import {
   interpret,
   signal,
   untrack,
-} from '@signal-fsm/signals';
+} from '@signalfsm/signals';
 
 describe('Micro-Signals Engine & Watch Paradigm', () => {
   it('Supports callable s() / s(next) / s.peek() with glitch-free diamond computeds', () => {
@@ -215,7 +215,7 @@ describe('Micro-Signals Engine & Watch Paradigm', () => {
     expect(snapshots).toHaveLength(2);
   });
 
-  it('Supports custom SignalAdapter via signal-fsm/adapter', () => {
+  it('Supports custom SignalAdapter via signalfsm/adapter', () => {
     let customBatches = 0;
     const customAdapter: SignalAdapter = {
       signal<T>(initial: T) {
@@ -236,7 +236,7 @@ describe('Micro-Signals Engine & Watch Paradigm', () => {
       },
       effect(fn) {
         const cleanup = fn();
-        return typeof cleanup === 'function' ? cleanup : () => {};
+        return typeof cleanup === 'function' ? cleanup : () => { };
       },
       batch<T>(fn: () => T) {
         customBatches++;

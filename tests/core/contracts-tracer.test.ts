@@ -8,10 +8,10 @@ import {
   reduce,
   state,
   transition,
-} from '@signal-fsm/core';
-import { createMachine, invoke } from '@signal-fsm/core/compat';
-import { interpret } from '@signal-fsm/signals';
-import type { TraceMessage } from '@signal-fsm/core';
+} from '@signalfsm/core';
+import { createMachine, invoke } from '@signalfsm/core/compat';
+import { interpret } from '@signalfsm/signals';
+import type { TraceMessage } from '@signalfsm/core';
 import {
   SignalFsmError,
   checkContracts,
@@ -19,7 +19,7 @@ import {
   createConsoleTracer,
   debugHooks,
   resetDebug,
-} from '@signal-fsm/core/debug';
+} from '@signalfsm/core/debug';
 
 describe('Contracts, SignalFsmError & Tracer in debug.ts', () => {
   afterEach(() => {

@@ -41,8 +41,8 @@ function watch<Target extends string, C = any>(
 <FSMPlayground
   title="transitionImmediateWatch"
   defaultTab="events"
-  code={`import { createMachine, state, transition, immediate, guard } from '@signal-fsm/core';
-import { interpret } from '@signal-fsm/signals';
+  code={`import { createMachine, state, transition, immediate, guard } from '@signalfsm/core';
+import { interpret } from '@signalfsm/signals';
 
 const gateMachine = createMachine(
   {

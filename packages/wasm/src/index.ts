@@ -12,13 +12,13 @@ import {
   type Service,
   type ServiceSnapshot,
   type TransitionModifier,
-} from '@signal-fsm/core';
+} from '@signalfsm/core';
 import {
   batch,
   effect,
   signal,
   untrack,
-} from '@signal-fsm/signals';
+} from '@signalfsm/signals';
 
 function runModifiers(m: TransitionModifier[], ctx: unknown, ev: unknown): unknown {
   for (let i = 0; i < m.length; i++) {
@@ -247,7 +247,7 @@ export async function loadSignalFsmWasm(
 }
 
 /**
- * Compile any `@signal-fsm/core` {@link MachineDef} into Wasm linear memory CSR tables.
+ * Compile any `@signalfsm/core` {@link MachineDef} into Wasm linear memory CSR tables.
  * Maps string state names and event names into dense integer IDs (`0..N-1`).
  * @param wasm - Loaded {@link SignalFsmWasmInstance}.
  * @param machine - Compiled JS/TS {@link MachineDef}.
@@ -407,7 +407,7 @@ const activeSlots = new Map<
 >();
 
 /**
- * Interpret a `@signal-fsm/core` {@link MachineDef} using the compiled C→Wasm CSR engine,
+ * Interpret a `@signalfsm/core` {@link MachineDef} using the compiled C→Wasm CSR engine,
  * expanded in the browser with unlimited JS reactive subscribers, `Promise`/`AbortController`
  * `invoke`, `watch()` reactive auto-transitions, and nested child machines.
  * @param wasm - Loaded {@link SignalFsmWasmInstance}.

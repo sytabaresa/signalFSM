@@ -21,8 +21,8 @@ import {
   type Node,
   type NodeProps,
 } from "@xyflow/react";
-import { InvokeKind, type MachineDef, type Service } from "@signal-fsm/core";
-import { effect } from "@signal-fsm/signals";
+import { InvokeKind, type MachineDef, type Service } from "@signalfsm/core";
+import { effect } from "@signalfsm/signals";
 import {
   buildElkReactFlowGraph,
   type DiagramDirection,
@@ -130,8 +130,8 @@ function StateNode({ data }: NodeProps) {
   return (
     <div
       className={`relative flex h-12 min-w-[144px] items-center justify-center gap-2 rounded-lg border-2 px-3.5 font-mono text-xs font-semibold transition-all duration-300 ${d.isCurrent
-          ? "border-blue-400 bg-[#1e293b] text-white shadow-[0_0_20px_rgba(59,130,246,0.45)]"
-          : "border-slate-600/80 bg-[#232834] text-slate-300"
+        ? "border-blue-400 bg-[#1e293b] text-white shadow-[0_0_20px_rgba(59,130,246,0.45)]"
+        : "border-slate-600/80 bg-[#232834] text-slate-300"
         }`}
     >
       <FourSidedHandles />
@@ -159,8 +159,8 @@ function GroupNode({ data }: NodeProps) {
   return (
     <div
       className={`pointer-events-none h-full w-full rounded-xl border-2 transition-all duration-300 ${d.isCurrent
-          ? "border-blue-400/90 bg-[#182032]/75 shadow-[0_0_22px_rgba(59,130,246,0.3)]"
-          : "border-slate-600/70 bg-[#181c26]/70"
+        ? "border-blue-400/90 bg-[#182032]/75 shadow-[0_0_22px_rgba(59,130,246,0.3)]"
+        : "border-slate-600/70 bg-[#181c26]/70"
         }`}
     >
       <FourSidedHandles />
@@ -421,10 +421,10 @@ function TransitionEdge({
               type="button"
               disabled={!d.isEnabled || d.kind !== "transition"}
               className={`rounded-full px-2.5 py-0.5 font-mono text-[11px] font-semibold tracking-tight shadow transition-all ${d.isEnabled && d.kind === "transition"
-                  ? "cursor-pointer bg-[#3b82f6] text-white ring-2 ring-blue-400/30 hover:scale-105 hover:bg-[#2563eb]"
-                  : d.isHighlighted
-                    ? "cursor-grab border border-slate-500 bg-slate-700 text-slate-200"
-                    : "cursor-grab border border-slate-700/80 bg-[#2a303d] text-slate-400 opacity-85"
+                ? "cursor-pointer bg-[#3b82f6] text-white ring-2 ring-blue-400/30 hover:scale-105 hover:bg-[#2563eb]"
+                : d.isHighlighted
+                  ? "cursor-grab border border-slate-500 bg-slate-700 text-slate-200"
+                  : "cursor-grab border border-slate-700/80 bg-[#2a303d] text-slate-400 opacity-85"
                 }`}
             >
               {d.label}
@@ -716,8 +716,8 @@ function FSMGraphInner({
           <span className="font-mono text-xs font-semibold text-slate-200">{title}</span>
           <span
             className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-medium ${snapshot.isFinal
-                ? "border border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
-                : "border border-blue-500/40 bg-blue-500/15 text-blue-300"
+              ? "border border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
+              : "border border-blue-500/40 bg-blue-500/15 text-blue-300"
               }`}
           >
             {snapshot.current}

@@ -12,7 +12,7 @@ description: Comparing signalFSM and robot3 across DSL ergonomics, reactivity, c
 | **DSL Style** | Functional builders (`createMachine`, `state`, `transition`, `reduce`, `guard`) | Same functional builders + `output()`, `transduce()`, `watch()`, `final()`, `withHistory()` |
 | **Reactivity** | Imperative `onChange(service)` callback | **Push-pull Signals** (`current()`, `context()`, `outputs()`, `computed()`, `effect()`) |
 | **Service Mutation** | Mutates service prototype properties | Immutable `MachineDef`, reactive signal handles |
-| **Polymorphism** | Uses `Object.keys()` / `Symbol` heuristics | **Monomorphic core** (`@signal-fsm/core`); `robot3`-style `invoke` isolated in `@signal-fsm/core/compat` |
+| **Polymorphism** | Uses `Object.keys()` / `Symbol` heuristics | **Monomorphic core** (`@signalfsm/core`); `robot3`-style `invoke` isolated in `@signalfsm/core/compat` |
 | **Async Cancellation** | No built-in `AbortController` or epoch guard | Lazy `AbortController` (`meta.signal`), `meta.onCleanup`, and 2-instruction `epoch` guard |
 | **Transducer Outputs** | Not built-in | `output()` and `transduce()` accumulated synchronously across `immediate()` hops |
 | **Performance (`bench`)** | Baseline | **~5.5×–6.6× faster** on ping-pong `send()`, **~14–15× faster** on `immediate()` chains |
@@ -21,7 +21,7 @@ description: Comparing signalFSM and robot3 across DSL ergonomics, reactivity, c
 ## Migrating from Robot
 
 Most `robot3` machines translate almost 1-to-1 to `signalFSM`:
-1. Replace `import { createMachine, state, transition, ... } from 'robot3'` with `@signal-fsm/core` + `@signal-fsm/signals` (or `@signal-fsm/core/compat` if you use polymorphic `invoke()`).
+1. Replace `import { createMachine, state, transition, ... } from 'robot3'` with `@signalfsm/core` + `@signalfsm/signals` (or `@signalfsm/core/compat` if you use polymorphic `invoke()`).
 2. Read `service.current()` and `service.context()` as reactive signal functions instead of `service.machine.current` / `service.context`.
 3. Call `service.dispose()` when unmounting to clean up watchers and abort active `invokeFn()` requests.
 

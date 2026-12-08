@@ -1,5 +1,5 @@
 {
-  "name": "@signal-fsm/core",
+  "name": "@signalfsm/core",
   "version": "0.1.0",
   "description": "Zero-dependency, TypeScript-first finite state machine core powered by push-pull Signals",
   "type": "module",
@@ -8,9 +8,15 @@
   "types": "./dist/index.d.ts",
   "typesVersions": {
     "*": {
-      "debug": ["./dist/debug.d.ts"],
-      "adapter": ["./dist/adapter.d.ts"],
-      "compat": ["./dist/compat.d.ts"]
+      "debug": [
+        "./dist/debug.d.ts"
+      ],
+      "adapter": [
+        "./dist/adapter.d.ts"
+      ],
+      "compat": [
+        "./dist/compat.d.ts"
+      ]
     }
   },
   "sideEffects": [

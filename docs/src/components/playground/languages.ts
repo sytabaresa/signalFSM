@@ -27,7 +27,7 @@ export const DEFAULT_LANGUAGES: Record<string, LanguageConfig> = {
     editable: true,
     colorized: true,
     executionWay: "function",
-    footerComment: "@signal-fsm/core · browser runtime (Sucrase)",
+    footerComment: "@signalfsm/core · browser runtime (Sucrase)",
   },
   js: {
     id: "js",
@@ -39,7 +39,7 @@ export const DEFAULT_LANGUAGES: Record<string, LanguageConfig> = {
     editable: true,
     colorized: true,
     executionWay: "function",
-    footerComment: "@signal-fsm/core · browser runtime",
+    footerComment: "@signalfsm/core · browser runtime",
   },
   c: {
     id: "c",

@@ -1,5 +1,5 @@
 import ELK, { type ElkExtendedEdge, type ElkNode } from "elkjs/lib/elk.bundled.js";
-import { InvokeKind, ModifierKind, type MachineDef } from "@signal-fsm/core";
+import { InvokeKind, ModifierKind, type MachineDef } from "@signalfsm/core";
 import type { Edge, Node } from "@xyflow/react";
 
 export type DiagramDirection = "LR" | "TB";

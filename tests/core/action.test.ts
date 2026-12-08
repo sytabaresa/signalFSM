@@ -5,9 +5,9 @@ import {
   reduce,
   state,
   transition,
-} from '@signal-fsm/core';
-import { createMachine } from '@signal-fsm/core/compat';
-import { effect, interpret, signal } from '@signal-fsm/signals';
+} from '@signalfsm/core';
+import { createMachine } from '@signalfsm/core/compat';
+import { effect, interpret, signal } from '@signalfsm/signals';
 
 describe('Action', () => {
   it('Can be used to do side-effects without changing context reference', () => {

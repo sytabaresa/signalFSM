@@ -3,7 +3,7 @@ title: Signals Reactivity
 description: How signalFSM's push-pull Signals graph guarantees glitch-free diamond resolution and atomic transitions.
 ---
 
-`@signal-fsm/signals` implements a zero-dependency **push-dirty, pull-compute** reactive graph (`~1.7 kB` min / `806 B` gzip):
+`@signalfsm/signals` implements a zero-dependency **push-dirty, pull-compute** reactive graph (`~1.7 kB` min / `806 B` gzip):
 
 - **Push-dirty on write**: Updating a `signal()` increments a batch `depth` counter, marks downstream `computed()` nodes dirty, and queues `effect()`s into a deduplicated flat array.
 - **Pull-compute on read**: `computed()` recomputes lazily only when read and dirty.
@@ -13,8 +13,8 @@ description: How signalFSM's push-pull Signals graph guarantees glitch-free diam
 <FSMPlayground
   title="signalsReactivity"
   defaultTab="state"
-  code={`import { createMachine, state, transition, reduce } from '@signal-fsm/core';
-import { interpret, computed, effect } from '@signal-fsm/signals';
+  code={`import { createMachine, state, transition, reduce } from '@signalfsm/core';
+import { interpret, computed, effect } from '@signalfsm/signals';
 
 const priceMachine = createMachine(
   {

@@ -8,15 +8,15 @@ import {
   state,
   transition,
   type Service,
-} from '@signal-fsm/core';
-import { createMachine, invoke } from '@signal-fsm/core/compat';
-import { interpret } from '@signal-fsm/signals';
-import { useMachine, useSelector } from '@signal-fsm/react';
+} from '@signalfsm/core';
+import { createMachine, invoke } from '@signalfsm/core/compat';
+import { interpret } from '@signalfsm/signals';
+import { useMachine, useSelector } from '@signalfsm/react';
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT =
   true;
 
-describe('signal-fsm/react', () => {
+describe('signalfsm/react', () => {
   let container: HTMLDivElement;
   let root: Root;
 

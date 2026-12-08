@@ -17,8 +17,8 @@ export const PLAYGROUND_EXAMPLES: PlaygroundExample[] = [
     category: "Tutorials",
     description: "Classic fetch machine with retry counter, guards, and final success state.",
     code: `import { createMachine, state,
-  transition, reduce, guard } from '@signal-fsm/core';
-import { interpret } from '@signal-fsm/signals';
+  transition, reduce, guard } from '@signalfsm/core';
+import { interpret } from '@signalfsm/signals';
 
 interface Context {
   retries: number;
@@ -48,8 +48,8 @@ const fetchMachine = createMachine<Context>(
 
 const service = interpret(fetchMachine);`,
     codes: {
-      js: `import { createMachine, state, final, transition, reduce, guard } from '@signal-fsm/core';
-import { interpret } from '@signal-fsm/signals';
+      js: `import { createMachine, state, final, transition, reduce, guard } from '@signalfsm/core';
+import { interpret } from '@signalfsm/signals';
 
 const fetchMachine = createMachine(
   {
@@ -125,8 +125,8 @@ fetch_machine = Machine(
     title: "Guarded Counter",
     category: "Tutorials",
     description: "Counter machine with guard(), reduce(), action(), and final() lock state.",
-    code: `import { createMachine, state, final, transition, guard, reduce, action } from '@signal-fsm/core';
-import { interpret } from '@signal-fsm/signals';
+    code: `import { createMachine, state, final, transition, guard, reduce, action } from '@signalfsm/core';
+import { interpret } from '@signalfsm/signals';
 
 const counterMachine = createMachine(
   {
@@ -153,8 +153,8 @@ const service = interpret(counterMachine);`,
     title: "Checkout Transducer",
     category: "Concepts",
     description: "Declarative Mealy outputs using output() and transduce() across immediate() hops.",
-    code: `import { createMachine, state, final, transition, immediate, output, transduce } from '@signal-fsm/core';
-import { interpret } from '@signal-fsm/signals';
+    code: `import { createMachine, state, final, transition, immediate, output, transduce } from '@signalfsm/core';
+import { interpret } from '@signalfsm/signals';
 
 const checkoutMachine = createMachine(
   {
@@ -183,8 +183,8 @@ const service = interpret(checkoutMachine);`,
     title: "Immediate & Watchers",
     category: "Concepts",
     description: "Eventless immediate() routing combined with reactive watch() tracking a signal.",
-    code: `import { createMachine, state, transition, immediate, watch, guard } from '@signal-fsm/core';
-import { interpret, signal } from '@signal-fsm/signals';
+    code: `import { createMachine, state, transition, immediate, watch, guard } from '@signalfsm/core';
+import { interpret, signal } from '@signalfsm/signals';
 
 const isOnline = signal(false);
 
@@ -209,8 +209,8 @@ const service = interpret(syncMachine);`,
     title: "Password Strength Meter",
     category: "Tutorials",
     description: "Kingly-inspired password validation FSM emitting UI command outputs.",
-    code: `import { createMachine, state, transition, guard, reduce, output } from '@signal-fsm/core';
-import { interpret } from '@signal-fsm/signals';
+    code: `import { createMachine, state, transition, guard, reduce, output } from '@signalfsm/core';
+import { interpret } from '@signalfsm/signals';
 
 const passwordMachine = createMachine(
   {
@@ -259,8 +259,8 @@ const service = interpret(passwordMachine);`,
     category: "Concepts",
     description: "Composing an independent child machine with invokeMachine and withHistory().",
     direction: "TB",
-    code: `import { createMachine, state, final, transition, invokeMachine, withHistory, reduce } from '@signal-fsm/core';
-import { interpret } from '@signal-fsm/signals';
+    code: `import { createMachine, state, final, transition, invokeMachine, withHistory, reduce } from '@signalfsm/core';
+import { interpret } from '@signalfsm/signals';
 
 const paymentSteps = withHistory(
   createMachine({
@@ -292,8 +292,8 @@ const service = interpret(orderMachine);`,
     category: "Cookbook",
     direction: "TB",
     description: "Classic Pacman ghost statechart: scatter, chase, frightened, and eaten.",
-    code: `import { createMachine, state, transition, guard, reduce, output } from '@signal-fsm/core';
-import { interpret } from '@signal-fsm/signals';
+    code: `import { createMachine, state, transition, guard, reduce, output } from '@signalfsm/core';
+import { interpret } from '@signalfsm/signals';
 
 const ghostMachine = createMachine(
   {
@@ -323,8 +323,8 @@ const service = interpret(ghostMachine);`,
     title: "Traffic Semaphore",
     category: "Cookbook",
     description: "Cyclic state transitions with automatic setTimeout TIMER and pedestrian crossing.",
-    code: `import { createMachine, state, transition, reduce, output } from '@signal-fsm/core';
-import { interpret, effect } from '@signal-fsm/signals';
+    code: `import { createMachine, state, transition, reduce, output } from '@signalfsm/core';
+import { interpret, effect } from '@signalfsm/signals';
 
 const trafficMachine = createMachine(
   {
@@ -357,8 +357,8 @@ effect(() => {
     title: "Authentication Flow",
     category: "Cookbook",
     description: "Login, MFA challenge, authenticated session, and logout transitions.",
-    code: `import { createMachine, state, transition, guard, reduce, output } from '@signal-fsm/core';
-import { interpret } from '@signal-fsm/signals';
+    code: `import { createMachine, state, transition, guard, reduce, output } from '@signalfsm/core';
+import { interpret } from '@signalfsm/signals';
 
 const authMachine = createMachine(
   {

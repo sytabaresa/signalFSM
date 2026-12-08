@@ -1,10 +1,10 @@
-import { effect, interpret, untrack } from '@signal-fsm/signals';
+import { effect, interpret, untrack } from '@signalfsm/signals';
 import type {
   InterpretOptions,
   MachineDef,
   Service,
   ServiceSnapshot,
-} from '@signal-fsm/core';
+} from '@signalfsm/core';
 
 /** Svelte-compatible readable store wrapper around a {@link Service}. */
 export interface SvelteMachineStore<M extends MachineDef<any, any, any>> {

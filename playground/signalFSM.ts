@@ -15,16 +15,16 @@ import {
   transduce,
   transition,
   watch,
-} from '@signal-fsm/core';
-import { createMachine, invoke } from '@signal-fsm/core/compat';
-import { effect, interpret, signal } from '@signal-fsm/signals';
-import { interpret as interpretMinimal } from '@signal-fsm/minimal';
+} from '@signalfsm/core';
+import { createMachine, invoke } from '@signalfsm/core/compat';
+import { effect, interpret, signal } from '@signalfsm/signals';
+import { interpret as interpretMinimal } from '@signalfsm/minimal';
 import {
   SignalFsmError,
   checkContracts,
   configureDebug,
   resetDebug,
-} from '@signal-fsm/core/debug';
+} from '@signalfsm/core/debug';
 
 // %% [markdown]
 // ## 1. Basics & Guards
@@ -180,7 +180,7 @@ console.log('4. Invoke:', {
 });
 
 // %% [markdown]
-// ## 5. Debug, Contracts & Tracer (`@signal-fsm/core/debug`)
+// ## 5. Debug, Contracts & Tracer (`@signalfsm/core/debug`)
 // Inspect structural graph violations with `checkContracts()`, catch `SignalFsmError`, and record `TraceMessage` events.
 
 // %% 5. Debug, Contracts & Tracer
@@ -225,8 +225,8 @@ console.log('5. Debug & Contracts:', {
 });
 
 // %% [markdown]
-// ## 6. `@signal-fsm/minimal`
-// Zero-signal callback-only `interpret()` from `@signal-fsm/minimal`.
+// ## 6. `@signalfsm/minimal`
+// Zero-signal callback-only `interpret()` from `@signalfsm/minimal`.
 
 // %% 6. Minimal
 const pingMachine = createMachine('idle', {

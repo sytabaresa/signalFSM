@@ -5,9 +5,9 @@ import {
   state,
   transition,
   watch,
-} from '@signal-fsm/core';
-import { createMachine, invoke } from '@signal-fsm/core/compat';
-import { interpret, signal } from '@signal-fsm/signals';
+} from '@signalfsm/core';
+import { createMachine, invoke } from '@signalfsm/core/compat';
+import { interpret, signal } from '@signalfsm/signals';
 
 describe('Polymorphic compat layer', () => {
   it('createMachine supports implicit initial state + static object template cloned per service', () => {

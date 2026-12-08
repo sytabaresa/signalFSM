@@ -11,9 +11,9 @@ import {
   reduce,
   state,
   transition,
-} from '@signal-fsm/minimal';
+} from '@signalfsm/minimal';
 
-describe('signal-fsm/minimal (strict zero-signal core)', () => {
+describe('signalfsm/minimal (strict zero-signal core)', () => {
   it('Handles transitions, guards, reducers, actions, and onChange callbacks', () => {
     const sideEffects: number[] = [];
     const machine = createMachine(

@@ -110,7 +110,7 @@ export default function HomePage() {
             },
             {
               title: "Every UI Framework",
-              desc: "First-class adapters for React, SolidJS, Preact, Vue 3, Svelte, plus callback-only @signal-fsm/minimal.",
+              desc: "First-class adapters for React, SolidJS, Preact, Vue 3, Svelte, plus callback-only @signalfsm/minimal.",
             },
             {
               title: "Wasm, C99 & MicroPython",
@@ -132,11 +132,11 @@ export default function HomePage() {
           <div>
             <h3 className="font-semibold">Install in seconds</h3>
             <p className="text-sm text-fd-muted-foreground">
-              Zero runtime dependencies in @signal-fsm/core. Dual ESM + CJS + full TypeScript inference.
+              Zero runtime dependencies in @signalfsm/core. Dual ESM + CJS + full TypeScript inference.
             </p>
           </div>
           <pre className="rounded-lg border border-fd-border bg-fd-background px-4 py-2.5 font-mono text-xs">
-            pnpm add @signal-fsm/core @signal-fsm/signals
+            pnpm add @signalfsm/core @signalfsm/signals
           </pre>
         </section>
       </main>

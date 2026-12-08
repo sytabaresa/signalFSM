@@ -9,6 +9,6 @@ export default defineConfig({
   treeshake: true,
   splitting: false,
   minify: true,
-  external: ['@preact/signals-core', '@signal-fsm/core'],
+  external: ['@preact/signals-core', '@signalfsm/core'],
 });
 

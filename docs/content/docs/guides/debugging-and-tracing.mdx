@@ -3,10 +3,10 @@ title: Debugging & Tracing
 description: Inspect transitions, guards, immediate hops, and errors with configureDebug() and tracers.
 ---
 
-Import `@signal-fsm/core/debug` during development to enable strict runtime checks and structured tracing:
+Import `@signalfsm/core/debug` during development to enable strict runtime checks and structured tracing:
 
 ```ts
-import { configureDebug, createConsoleTracer, resetDebug } from '@signal-fsm/core/debug';
+import { configureDebug, createConsoleTracer, resetDebug } from '@signalfsm/core/debug';
 
 configureDebug({
   strictGuardReturn: true, // Throw SignalFsmError if a guard returns non-boolean

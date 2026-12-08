@@ -7,15 +7,15 @@ import {
   setDebugHook,
   state,
   transition,
-} from '@signal-fsm/core';
-import { createMachine, invoke } from '@signal-fsm/core/compat';
-import { interpret } from '@signal-fsm/signals';
-import { configureDebug, enableLogging, resetDebug } from '@signal-fsm/core/debug';
+} from '@signalfsm/core';
+import { createMachine, invoke } from '@signalfsm/core/compat';
+import { interpret } from '@signalfsm/signals';
+import { configureDebug, enableLogging, resetDebug } from '@signalfsm/core/debug';
 
 // Note: importing src/debug.ts activates validateMachine + throwOnUnhandledEvent.
 // We reset after each test and re-configure explicitly inside tests so order is isolated.
 
-describe('signal-fsm/debug & logging', () => {
+describe('signalfsm/debug & logging', () => {
   afterEach(() => {
     resetDebug();
   });
@@ -65,7 +65,7 @@ describe('signal-fsm/debug & logging', () => {
 
   it('Warns when function invoke lacks an error transition', () => {
     configureDebug({ validateMachine: true });
-    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => { });
 
     createMachine({
       loading: invoke(() => Promise.resolve(1), transition('done', 'doneState')),

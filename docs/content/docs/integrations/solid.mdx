@@ -1,21 +1,21 @@
 ---
 title: SolidJS
-description: Native createSignal, createMemo, and Store reconciliation via @signal-fsm/solid.
+description: Native createSignal, createMemo, and Store reconciliation via @signalfsm/solid.
 ---
 
-`@signal-fsm/solid` binds `signalFSM` directly to SolidJS's native `createSignal`, `createMemo`, `createEffect`, and `batch`—plus `useStoreMachine` for fine-grained `solid-js/store` reconciliation.
+`@signalfsm/solid` binds `signalFSM` directly to SolidJS's native `createSignal`, `createMemo`, `createEffect`, and `batch`—plus `useStoreMachine` for fine-grained `solid-js/store` reconciliation.
 
 ## Installation
 
 ```bash
-pnpm add @signal-fsm/core @signal-fsm/solid
+pnpm add @signalfsm/core @signalfsm/solid
 ```
 
 ## Usage
 
 ```tsx
-import { createMachine, state, transition, reduce } from '@signal-fsm/core';
-import { useMachine } from '@signal-fsm/solid';
+import { createMachine, state, transition, reduce } from '@signalfsm/core';
+import { useMachine } from '@signalfsm/solid';
 
 const counterMachine = createMachine(
   { active: state(transition('INC', 'active', reduce((ctx) => ({ count: ctx.count + 1 })))) },

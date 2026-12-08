@@ -9,6 +9,6 @@ export default defineConfig({
   treeshake: true,
   splitting: false,
   minify: true,
-  external: ['@signal-fsm/core'],
+  external: ['@signalfsm/core'],
 });
 

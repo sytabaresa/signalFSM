@@ -1,7 +1,7 @@
 {
-  "name": "@signal-fsm/react",
+  "name": "@signalfsm/react",
   "version": "0.1.0",
-  "description": "React hooks (useMachine, useSelector) for @signal-fsm/core",
+  "description": "React hooks (useMachine, useSelector) for @signalfsm/core",
   "type": "module",
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
@@ -13,15 +13,17 @@
       "require": "./dist/index.cjs"
     }
   },
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "../../node_modules/.bin/tsup",
     "typecheck": "../../node_modules/.bin/tsc --noEmit",
     "test": "pnpm --dir ../.. vitest run --project react"
   },
   "dependencies": {
-    "@signal-fsm/core": "workspace:*",
-    "@signal-fsm/signals": "workspace:*"
+    "@signalfsm/core": "workspace:*",
+    "@signalfsm/signals": "workspace:*"
   },
   "peerDependencies": {
     "react": ">=18.0.0"

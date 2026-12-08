@@ -8,11 +8,11 @@ import {
   state,
   transition,
   watch,
-} from '@signal-fsm/core';
-import { createMachine, invoke } from '@signal-fsm/core/compat';
-import { useMachine, useStoreMachine } from '@signal-fsm/solid';
+} from '@signalfsm/core';
+import { createMachine, invoke } from '@signalfsm/core/compat';
+import { useMachine, useStoreMachine } from '@signalfsm/solid';
 
-describe('signal-fsm/solid', () => {
+describe('signalfsm/solid', () => {
   it('Drives native SolidJS createMemo and createEffect reactively and disposes on root cleanup', () => {
     const machine = createMachine(
       {

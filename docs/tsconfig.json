@@ -26,19 +26,19 @@
       "@/*": [
         "./src/*"
       ],
-      "@signal-fsm/core": [
+      "@signalfsm/core": [
         "../packages/core/dist/index.d.ts"
       ],
-      "@signal-fsm/core/compat": [
+      "@signalfsm/core/compat": [
         "../packages/core/dist/compat.d.ts"
       ],
-      "@signal-fsm/core/debug": [
+      "@signalfsm/core/debug": [
         "../packages/core/dist/debug.d.ts"
       ],
-      "@signal-fsm/signals": [
+      "@signalfsm/signals": [
         "../packages/signals/dist/index.d.ts"
       ],
-      "@signal-fsm/minimal": [
+      "@signalfsm/minimal": [
         "../packages/minimal/dist/index.d.ts"
       ]
     }

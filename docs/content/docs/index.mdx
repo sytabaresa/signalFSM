@@ -3,7 +3,7 @@ title: Introduction to signalFSM
 description: A tiny (~2kB), functional, TypeScript-first finite state machine and state transducer library powered by push-pull Signals.
 ---
 
-`signalFSM` (`@signal-fsm/core`) is a zero-dependency, functional, and immutable **Finite State Machine (FSM) / Statechart & Transducer** library powered by **push-pull Signals**.
+`signalFSM` (`@signalfsm/core`) is a zero-dependency, functional, and immutable **Finite State Machine (FSM) / Statechart & Transducer** library powered by **push-pull Signals**.
 
 Unlike imperative state-machine libraries or heavy actor frameworks, `signalFSM` treats state, context, outputs, and child machines as **native reactive signals**—running everywhere from React, Solid, Preact, Vue, and Svelte in the browser down to **WebAssembly**, **C99 microcontrollers**, and **MicroPython**.
 
@@ -14,8 +14,8 @@ Click the event pills (`FETCH`, `RESOLVE`, `REJECT`, `RETRY`) on the statechart 
 <FSMPlayground
   title="fetch"
   defaultTab="state"
-  code={`import { createMachine, state, final, transition, reduce, guard } from '@signal-fsm/core';
-import { interpret } from '@signal-fsm/signals';
+  code={`import { createMachine, state, final, transition, reduce, guard } from '@signalfsm/core';
+import { interpret } from '@signalfsm/signals';
 
 interface Context {
   retries: number;

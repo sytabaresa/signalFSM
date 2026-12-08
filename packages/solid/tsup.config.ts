@@ -9,6 +9,6 @@ export default defineConfig({
   treeshake: true,
   splitting: false,
   minify: true,
-  external: ['solid-js', 'solid-js/store', '@signal-fsm/core'],
+  external: ['solid-js', 'solid-js/store', '@signalfsm/core'],
 });
 

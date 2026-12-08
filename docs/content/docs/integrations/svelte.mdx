@@ -1,23 +1,23 @@
 ---
 title: Svelte
-description: Svelte store contract wrapper toSvelteStore() via @signal-fsm/svelte.
+description: Svelte store contract wrapper toSvelteStore() via @signalfsm/svelte.
 ---
 
-`@signal-fsm/svelte` wraps any `signalFSM` service with `toSvelteStore(service)` so you can subscribe directly with Svelte's `$store` syntax.
+`@signalfsm/svelte` wraps any `signalFSM` service with `toSvelteStore(service)` so you can subscribe directly with Svelte's `$store` syntax.
 
 ## Installation
 
 ```bash
-pnpm add @signal-fsm/core @signal-fsm/svelte
+pnpm add @signalfsm/core @signalfsm/svelte
 ```
 
 ## Usage
 
 ```svelte
 <script lang="ts">
-import { createMachine, state, transition } from '@signal-fsm/core';
-import { interpret } from '@signal-fsm/signals';
-import { toSvelteStore } from '@signal-fsm/svelte';
+import { createMachine, state, transition } from '@signalfsm/core';
+import { interpret } from '@signalfsm/signals';
+import { toSvelteStore } from '@signalfsm/svelte';
 
 const toggleMachine = createMachine({
   off: state(transition('TOGGLE', 'on')),

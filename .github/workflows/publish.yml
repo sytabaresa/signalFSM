@@ -1,0 +1,168 @@
+name: Publish Packages
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+    paths-ignore:
+      - 'docs/**'
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: Publish channel
+        required: true
+        default: dev
+        type: choice
+        options:
+          - dev
+          - release
+      version:
+        description: Explicit version override (only used for release channel)
+        required: false
+        type: string
+      dry_run:
+        description: Run pnpm publish with --dry-run
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  id-token: write
+
+jobs:
+  publish:
+    name: Build, Test & Publish to npm
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Clang & LLD (Wasm & C99 tests)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang lld
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          registry-url: 'https://registry.npmjs.org'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Determine publish version and npm dist-tag
+        id: meta
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          RUN_NUMBER: ${{ github.run_number }}
+          INPUT_CHANNEL: ${{ inputs.channel }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          node << 'EOF'
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const { execSync } = require('node:child_process');
+
+          const corePkg = JSON.parse(fs.readFileSync('packages/core/package.json', 'utf8'));
+          const baseVersion = corePkg.version.split('-')[0];
+          const shortSha = execSync('git rev-parse --short HEAD', { encoding: 'utf8' }).trim();
+
+          const isTag = process.env.REF_TYPE === 'tag' && process.env.REF_NAME.startsWith('v');
+          const isManualRelease = process.env.EVENT_NAME === 'workflow_dispatch' && process.env.INPUT_CHANNEL === 'release';
+
+          let version;
+          let tag;
+          let isRelease = false;
+          let isPrerelease = false;
+
+          if (isTag) {
+            version = process.env.REF_NAME.slice(1);
+            isRelease = true;
+          } else if (isManualRelease) {
+            version = (process.env.INPUT_VERSION || '').trim() || corePkg.version;
+            isRelease = true;
+          } else {
+            version = `${baseVersion}-dev.${process.env.RUN_NUMBER}.${shortSha}`;
+            tag = 'dev';
+            isPrerelease = true;
+          }
+
+          if (isRelease) {
+            const dashIdx = version.indexOf('-');
+            if (dashIdx !== -1) {
+              const pre = version.slice(dashIdx + 1).split('.')[0];
+              tag = /^[a-zA-Z]+$/.test(pre) ? pre : 'next';
+              isPrerelease = true;
+            } else {
+              tag = 'latest';
+            }
+          }
+
+          for (const entry of fs.readdirSync('packages', { withFileTypes: true })) {
+            if (!entry.isDirectory()) continue;
+            const pkgPath = path.join('packages', entry.name, 'package.json');
+            if (!fs.existsSync(pkgPath)) continue;
+            const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
+            pkg.version = version;
+            fs.writeFileSync(pkgPath, JSON.stringify(pkg, null, 2) + '\n');
+          }
+
+          console.log(`Prepared version=${version} tag=${tag} isRelease=${isRelease} isPrerelease=${isPrerelease}`);
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, `version=${version}\n`);
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, `tag=${tag}\n`);
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, `is_release=${isRelease}\n`);
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, `is_prerelease=${isPrerelease}\n`);
+          EOF
+
+      - name: Build packages
+        run: pnpm run build
+
+      - name: Typecheck
+        run: pnpm run typecheck
+
+      - name: Run all tests (JS/TS, C99, Python)
+        run: pnpm run test:all
+
+      - name: Publish packages to npm
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          DRY_RUN_FLAG=""
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            DRY_RUN_FLAG="--dry-run"
+          fi
+          pnpm --filter "./packages/*" publish \
+            --access public \
+            --no-git-checks \
+            --provenance \
+            --tag "${{ steps.meta.outputs.tag }}" \
+            $DRY_RUN_FLAG
+
+      - name: Create GitHub Release
+        if: github.ref_type == 'tag' && startsWith(github.ref_name, 'v') && inputs.dry_run != true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          PRERELEASE_FLAG=""
+          if [ "${{ steps.meta.outputs.is_prerelease }}" = "true" ]; then
+            PRERELEASE_FLAG="--prerelease"
+          fi
+          gh release create "${{ github.ref_name }}" \
+            --title "${{ github.ref_name }}" \
+            --generate-notes \
+            $PRERELEASE_FLAG
+

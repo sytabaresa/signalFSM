@@ -1,7 +1,7 @@
 {
-  "name": "@signal-fsm/svelte",
+  "name": "@signalfsm/svelte",
   "version": "0.1.0",
-  "description": "Svelte store adapter for @signal-fsm/core and @signal-fsm/signals",
+  "description": "Svelte store adapter for @signalfsm/core and @signalfsm/signals",
   "type": "module",
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
@@ -13,15 +13,16 @@
       "require": "./dist/index.cjs"
     }
   },
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "../../node_modules/.bin/tsup",
     "typecheck": "../../node_modules/.bin/tsc --noEmit"
   },
   "dependencies": {
-    "@signal-fsm/core": "workspace:*",
-    "@signal-fsm/signals": "workspace:*"
+    "@signalfsm/core": "workspace:*",
+    "@signalfsm/signals": "workspace:*"
   },
   "license": "MIT"
 }
-

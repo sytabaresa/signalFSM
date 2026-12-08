@@ -1,7 +1,7 @@
 {
-  "name": "@signal-fsm/solid",
+  "name": "@signalfsm/solid",
   "version": "0.1.0",
-  "description": "SolidJS signals and fine-grained Store bindings for @signal-fsm/core",
+  "description": "SolidJS signals and fine-grained Store bindings for @signalfsm/core",
   "type": "module",
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
@@ -13,14 +13,16 @@
       "require": "./dist/index.cjs"
     }
   },
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "../../node_modules/.bin/tsup",
     "typecheck": "../../node_modules/.bin/tsc --noEmit",
     "test": "pnpm --dir ../.. vitest run --project solid"
   },
   "dependencies": {
-    "@signal-fsm/core": "workspace:*"
+    "@signalfsm/core": "workspace:*"
   },
   "peerDependencies": {
     "solid-js": ">=1.7.0"

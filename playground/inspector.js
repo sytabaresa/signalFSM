@@ -1,5 +1,5 @@
 /**
- * Render an interactive DOM inspector widget for any `@signal-fsm` service.
+ * Render an interactive DOM inspector widget for any `@signalfsm` service.
  * Works inside `@observablehq/notebook-kit` cells via `display(inspectService(service, label))`.
  */
 export function inspectService(service, label = "Service Inspector") {
@@ -94,9 +94,8 @@ export function inspectService(service, label = "Service Inspector") {
             }
           }
           const res = service.send(ev, payload);
-          sendResult.textContent = `Last send("${ev}") returned: ${
-            res === null ? "null (blocked / unhandled)" : JSON.stringify(res)
-          }`;
+          sendResult.textContent = `Last send("${ev}") returned: ${res === null ? "null (blocked / unhandled)" : JSON.stringify(res)
+            }`;
           render();
         };
         buttonsWrap.append(btn);

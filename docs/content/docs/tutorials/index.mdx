@@ -8,18 +8,18 @@ description: Install signalFSM and run your first reactive finite state machine 
 Install the core DSL and the built-in micro-signals interpreter:
 
 ```bash
-pnpm add @signal-fsm/core @signal-fsm/signals
+pnpm add @signalfsm/core @signalfsm/signals
 ```
 
 Or install a framework-specific adapter (each re-exports what you need):
 
-- **React**: `pnpm add @signal-fsm/core @signal-fsm/react`
-- **SolidJS**: `pnpm add @signal-fsm/core @signal-fsm/solid`
-- **Preact Signals**: `pnpm add @signal-fsm/core @signal-fsm/preact`
-- **Vue 3**: `pnpm add @signal-fsm/core @signal-fsm/vue`
-- **Svelte**: `pnpm add @signal-fsm/core @signal-fsm/svelte`
-- **Zero-signal callback core**: `pnpm add @signal-fsm/core @signal-fsm/minimal`
-- **WebAssembly**: `pnpm add @signal-fsm/core @signal-fsm/wasm`
+- **React**: `pnpm add @signalfsm/core @signalfsm/react`
+- **SolidJS**: `pnpm add @signalfsm/core @signalfsm/solid`
+- **Preact Signals**: `pnpm add @signalfsm/core @signalfsm/preact`
+- **Vue 3**: `pnpm add @signalfsm/core @signalfsm/vue`
+- **Svelte**: `pnpm add @signalfsm/core @signalfsm/svelte`
+- **Zero-signal callback core**: `pnpm add @signalfsm/core @signalfsm/minimal`
+- **WebAssembly**: `pnpm add @signalfsm/core @signalfsm/wasm`
 
 ## Your First Machine
 
@@ -28,8 +28,8 @@ A `signalFSM` machine is a static, immutable blueprint created with `createMachi
 <FSMPlayground
   title="toggle"
   defaultTab="state"
-  code={`import { createMachine, state, transition, reduce } from '@signal-fsm/core';
-import { interpret } from '@signal-fsm/signals';
+  code={`import { createMachine, state, transition, reduce } from '@signalfsm/core';
+import { interpret } from '@signalfsm/signals';
 
 const toggleMachine = createMachine(
   {
@@ -51,7 +51,7 @@ const service = interpret(toggleMachine);`}
 Because `service.current()`, `service.context()`, `service.outputs()`, and `service.isFinal()` are **push-pull Signals**, you can derive computed state or run effects declaratively:
 
 ```ts
-import { computed, effect } from '@signal-fsm/signals';
+import { computed, effect } from '@signalfsm/signals';
 
 const isOn = computed(() => service.current() === 'on');
 const stop = effect(() => {

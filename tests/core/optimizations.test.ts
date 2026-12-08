@@ -8,8 +8,8 @@ import {
   state,
   transition,
   watch,
-} from '@signal-fsm/core';
-import { createMachine, invoke } from '@signal-fsm/core/compat';
+} from '@signalfsm/core';
+import { createMachine, invoke } from '@signalfsm/core/compat';
 import {
   batch,
   computed,
@@ -17,7 +17,7 @@ import {
   interpret,
   signal,
   type WritableSignal,
-} from '@signal-fsm/signals';
+} from '@signalfsm/signals';
 
 describe('Zero-Set micro-signals: dynamic unlinking, re-entrant flush, and deep diamonds', () => {
   it('Dynamically unlinks stale branch dependencies via swap-pop without Set', () => {

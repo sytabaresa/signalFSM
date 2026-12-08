@@ -14,8 +14,8 @@ In `signalFSM`, events are dispatched via `service.send(eventName, payload?)`. U
 <FSMPlayground
   title="events"
   defaultTab="events"
-  code={`import { createMachine, state, transition, reduce, output } from '@signal-fsm/core';
-import { interpret } from '@signal-fsm/signals';
+  code={`import { createMachine, state, transition, reduce, output } from '@signalfsm/core';
+import { interpret } from '@signalfsm/signals';
 
 const cartMachine = createMachine(
   {

@@ -1,5 +1,5 @@
-import { createInterpreter, type AdapterService } from '@signal-fsm/core/adapter';
-import type { InterpretOptions, MachineDef, SignalAdapter } from '@signal-fsm/core';
+import { createInterpreter, type AdapterService } from '@signalfsm/core/adapter';
+import type { InterpretOptions, MachineDef, SignalAdapter } from '@signalfsm/core';
 import { batch, computed, effect, signal, untrack } from './signals.js';
 
 /**

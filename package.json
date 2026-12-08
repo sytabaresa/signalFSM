@@ -1,5 +1,5 @@
 {
-  "name": "signal-fsm",
+  "name": "signalfsm",
   "version": "0.1.0",
   "description": "Ultra-performant, zero-dependency, TypeScript-first finite state machine powered by push-pull Signals",
   "type": "module",
@@ -75,7 +75,7 @@
     "playground": "pnpm --config.verify-deps-before-run=false --dir playground dev"
   },
   "dependencies": {
-    "@signal-fsm/core": "workspace:*"
+    "@signalfsm/core": "workspace:*"
   },
   "peerDependencies": {
     "@preact/signals-core": ">=1.5.0",

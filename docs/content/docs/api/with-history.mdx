@@ -6,7 +6,7 @@ description: Shallow history wrapper that remembers the last active non-final st
 `withHistory(machine)` returns a lightweight shallow-history wrapper (`_h`) that remembers the last active non-final state across `invokeMachine()` exits or re-interpretations, resetting to `machine.initial` if a `final()` state was reached.
 
 ```ts
-import { withHistory, createMachine, state, final, transition } from '@signal-fsm/core';
+import { withHistory, createMachine, state, final, transition } from '@signalfsm/core';
 
 const steps = withHistory(
   createMachine({
@@ -20,8 +20,8 @@ const steps = withHistory(
 <FSMPlayground
   title="withHistory"
   defaultTab="child"
-  code={`import { createMachine, state, final, transition, invokeMachine, withHistory } from '@signal-fsm/core';
-import { interpret } from '@signal-fsm/signals';
+  code={`import { createMachine, state, final, transition, invokeMachine, withHistory } from '@signalfsm/core';
+import { interpret } from '@signalfsm/signals';
 
 const sub = withHistory(
   createMachine({

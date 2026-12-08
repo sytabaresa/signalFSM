@@ -2,20 +2,53 @@
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
     "paths": {
-      "@signal-fsm/core": ["./packages/core/src/index.ts"],
-      "@signal-fsm/core/adapter": ["./packages/core/src/adapter.ts"],
-      "@signal-fsm/core/compat": ["./packages/core/src/compat.ts"],
-      "@signal-fsm/core/debug": ["./packages/core/src/debug.ts"],
-      "@signal-fsm/signals": ["./packages/signals/src/index.ts"],
-      "@signal-fsm/minimal": ["./packages/minimal/src/index.ts"],
-      "@signal-fsm/react": ["./packages/react/src/index.ts"],
-      "@signal-fsm/preact": ["./packages/preact/src/index.ts"],
-      "@signal-fsm/solid": ["./packages/solid/src/index.ts"],
-      "@signal-fsm/vue": ["./packages/vue/src/index.ts"],
-      "@signal-fsm/svelte": ["./packages/svelte/src/index.ts"],
-      "@signal-fsm/wasm": ["./packages/wasm/src/index.ts"]
+      "@signalfsm/core": [
+        "./packages/core/src/index.ts"
+      ],
+      "@signalfsm/core/adapter": [
+        "./packages/core/src/adapter.ts"
+      ],
+      "@signalfsm/core/compat": [
+        "./packages/core/src/compat.ts"
+      ],
+      "@signalfsm/core/debug": [
+        "./packages/core/src/debug.ts"
+      ],
+      "@signalfsm/signals": [
+        "./packages/signals/src/index.ts"
+      ],
+      "@signalfsm/minimal": [
+        "./packages/minimal/src/index.ts"
+      ],
+      "@signalfsm/react": [
+        "./packages/react/src/index.ts"
+      ],
+      "@signalfsm/preact": [
+        "./packages/preact/src/index.ts"
+      ],
+      "@signalfsm/solid": [
+        "./packages/solid/src/index.ts"
+      ],
+      "@signalfsm/vue": [
+        "./packages/vue/src/index.ts"
+      ],
+      "@signalfsm/svelte": [
+        "./packages/svelte/src/index.ts"
+      ],
+      "@signalfsm/wasm": [
+        "./packages/wasm/src/index.ts"
+      ]
     }
   },
-  "include": ["tests", "bench", "vitest.config.ts"],
-  "exclude": ["robot", "dist", "node_modules", "packages"]
+  "include": [
+    "tests",
+    "bench",
+    "vitest.config.ts"
+  ],
+  "exclude": [
+    "robot",
+    "dist",
+    "node_modules",
+    "packages"
+  ]
 }

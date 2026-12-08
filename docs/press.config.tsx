@@ -19,6 +19,7 @@ const content = defineDocs({
 
 export default createPress(content.toFumadocsSource()).config({
   preset: recommendedPreset({
+    image: false,
     llms: {
       routes: "all",
     },

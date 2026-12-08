@@ -12,8 +12,8 @@ Click **FETCH** → **REJECT** → **RETRY** in the diagram below, or switch to 
 <FSMPlayground
   title="fetch"
   defaultTab="state"
-  code={`import { createMachine, state, final, transition, reduce, guard } from '@signal-fsm/core';
-import { interpret } from '@signal-fsm/signals';
+  code={`import { createMachine, state, final, transition, reduce, guard } from '@signalfsm/core';
+import { interpret } from '@signalfsm/signals';
 
 interface Context {
   retries: number;
@@ -49,7 +49,7 @@ const service = interpret(fetchMachine);`}
 In production, you don't need to manually send `RESOLVE` or `REJECT`. Use `invokeFn()` to run an async function on state entry—`signalFSM` automatically dispatches `'done'` with `{ data }` or `'error'` with `{ error }`, and aborts `meta.signal` if the user cancels before the request settles:
 
 ```ts
-import { createMachine, state, final, transition, invokeFn, reduce } from '@signal-fsm/core';
+import { createMachine, state, final, transition, invokeFn, reduce } from '@signalfsm/core';
 
 const autoFetch = createMachine(
   {

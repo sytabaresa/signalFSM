@@ -9,10 +9,10 @@ import {
   transition,
   type InvokeMeta,
   type Service,
-} from '@signal-fsm/core';
-import { createMachine, invoke } from '@signal-fsm/core/compat';
-import { configureDebug, resetDebug } from '@signal-fsm/core/debug';
-import { interpret } from '@signal-fsm/signals';
+} from '@signalfsm/core';
+import { createMachine, invoke } from '@signalfsm/core/compat';
+import { configureDebug, resetDebug } from '@signalfsm/core/debug';
+import { interpret } from '@signalfsm/signals';
 
 const wait = (ms: number) => () => new Promise<void>((resolve) => setTimeout(resolve, ms));
 

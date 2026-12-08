@@ -1,10 +1,10 @@
 import { transform } from "sucrase";
-import * as core from "@signal-fsm/core";
-import * as compat from "@signal-fsm/core/compat";
-import * as debug from "@signal-fsm/core/debug";
-import * as minimal from "@signal-fsm/minimal";
-import * as signals from "@signal-fsm/signals";
-import type { MachineDef, Service } from "@signal-fsm/core";
+import * as core from "@signalfsm/core";
+import * as compat from "@signalfsm/core/compat";
+import * as debug from "@signalfsm/core/debug";
+import * as minimal from "@signalfsm/minimal";
+import * as signals from "@signalfsm/signals";
+import type { MachineDef, Service } from "@signalfsm/core";
 
 export interface EvalResult {
   service: Service<any> | null;
@@ -57,23 +57,23 @@ export function evaluateMachineCode(
   };
 
   const modules: Record<string, Record<string, unknown>> = {
-    "@signal-fsm/core": {
+    "@signalfsm/core": {
       ...core,
       createMachine: trackedCreateMachine,
     },
-    "@signal-fsm/core/compat": {
+    "@signalfsm/core/compat": {
       ...compat,
       createMachine: trackedCreateMachine,
     },
-    "@signal-fsm/core/debug": {
+    "@signalfsm/core/debug": {
       ...debug,
     },
-    "@signal-fsm/signals": {
+    "@signalfsm/signals": {
       ...signals,
       interpret: trackedInterpret,
       effect: trackedEffect,
     },
-    "@signal-fsm/minimal": {
+    "@signalfsm/minimal": {
       ...minimal,
       createMachine: trackedCreateMachine,
       interpret: trackedInterpretMinimal,

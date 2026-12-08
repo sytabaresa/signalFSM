@@ -6,11 +6,11 @@ import {
   state,
   transition,
   withHistory,
-} from '@signal-fsm/core';
-import { checkContracts } from '@signal-fsm/core/debug';
-import { interpret as interpretMinimal } from '@signal-fsm/minimal';
-import { interpret as interpretSignals } from '@signal-fsm/signals';
-import { interpretWasm, loadSignalFsmWasm } from '@signal-fsm/wasm';
+} from '@signalfsm/core';
+import { checkContracts } from '@signalfsm/core/debug';
+import { interpret as interpretMinimal } from '@signalfsm/minimal';
+import { interpret as interpretSignals } from '@signalfsm/signals';
+import { interpretWasm, loadSignalFsmWasm } from '@signalfsm/wasm';
 
 describe('withHistory() MachineDef wrapper', () => {
   const buildMachines = () => {
@@ -107,7 +107,7 @@ describe('withHistory() MachineDef wrapper', () => {
     svc.dispose();
   });
 
-  it('Works identically in @signal-fsm/minimal, standalone re-interpret, and passes checkContracts', () => {
+  it('Works identically in @signalfsm/minimal, standalone re-interpret, and passes checkContracts', () => {
     const { child, parent } = buildMachines();
     expect(checkContracts(child).isFulfilled).toBe(true);
     expect(checkContracts(parent).isFulfilled).toBe(true);
@@ -129,7 +129,7 @@ describe('withHistory() MachineDef wrapper', () => {
     standalone.dispose();
   });
 
-  it('Works in @signal-fsm/wasm across parent exit and re-entry', async () => {
+  it('Works in @signalfsm/wasm across parent exit and re-entry', async () => {
     const { parent } = buildMachines();
     const wasm = await loadSignalFsmWasm();
     const svc = interpretWasm(wasm, parent);

@@ -9,9 +9,9 @@ import {
   type ReadonlySignal,
   type Service,
   type StateOf,
-} from '@signal-fsm/core';
-import { createMachine, invoke } from '@signal-fsm/core/compat';
-import { interpret } from '@signal-fsm/signals';
+} from '@signalfsm/core';
+import { createMachine, invoke } from '@signalfsm/core/compat';
+import { interpret } from '@signalfsm/signals';
 
 describe('TypeScript type inference', () => {
   it('send(event, payload?) types event names strictly and allows any payload', () => {

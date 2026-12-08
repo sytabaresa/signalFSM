@@ -8,13 +8,13 @@ import {
   state,
   transition,
   watch,
-} from '@signal-fsm/core';
-import { createMachine, invoke } from '@signal-fsm/core/compat';
-import { signal } from '@signal-fsm/signals';
-import { interpretWasm, loadSignalFsmWasm } from '@signal-fsm/wasm';
-import { toSvelteStore } from '@signal-fsm/svelte';
+} from '@signalfsm/core';
+import { createMachine, invoke } from '@signalfsm/core/compat';
+import { signal } from '@signalfsm/signals';
+import { interpretWasm, loadSignalFsmWasm } from '@signalfsm/wasm';
+import { toSvelteStore } from '@signalfsm/svelte';
 
-describe('@signal-fsm/wasm (Clang C99 -> Wasm + Browser Full Expansion)', () => {
+describe('@signalfsm/wasm (Clang C99 -> Wasm + Browser Full Expansion)', () => {
   it('Lifts 32/64 limit in Wasm multi-word bitmask signal runtime (110 subscribers + batching)', async () => {
     const wasm = await loadSignalFsmWasm();
     const rt = wasm.createSignalRuntime(128);

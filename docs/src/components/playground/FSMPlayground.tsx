@@ -1,8 +1,8 @@
 "use client";
 
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import type { MachineDef, Service } from "@signal-fsm/core";
-import { effect } from "@signal-fsm/signals";
+import type { MachineDef, Service } from "@signalfsm/core";
+import { effect } from "@signalfsm/signals";
 import { CodeEditor } from "./CodeEditor";
 import type { FSMSnapshot, OverlayPosition } from "./FSMGraph";
 import type { DiagramDirection } from "./graph-layout";
@@ -419,8 +419,8 @@ export function FSMPlayground({
                         type="button"
                         onClick={() => handleSelectExample(ex)}
                         className={`w-full rounded-md px-2.5 py-2 text-left text-xs transition-colors ${active
-                            ? "border border-blue-500/30 bg-blue-600/20 font-semibold text-blue-300"
-                            : "text-slate-300 hover:bg-slate-800/70 hover:text-white"
+                          ? "border border-blue-500/30 bg-blue-600/20 font-semibold text-blue-300"
+                          : "text-slate-300 hover:bg-slate-800/70 hover:text-white"
                           }`}
                       >
                         <div>{ex.title}</div>
@@ -498,8 +498,8 @@ export function FSMPlayground({
                   type="button"
                   onClick={() => setActiveTab(tab)}
                   className={`border-b-2 px-3 py-2.5 text-xs font-medium capitalize transition-colors ${activeTab === tab
-                      ? "border-blue-500 text-white"
-                      : "border-transparent text-slate-400 hover:text-slate-200"
+                    ? "border-blue-500 text-white"
+                    : "border-transparent text-slate-400 hover:text-slate-200"
                     }`}
                 >
                   {tab}
@@ -515,8 +515,8 @@ export function FSMPlayground({
                   type="button"
                   onClick={() => setActiveTab("child")}
                   className={`border-b-2 px-3 py-2.5 text-xs font-medium transition-colors ${activeTab === "child"
-                      ? "border-amber-400 text-amber-300"
-                      : "border-transparent text-slate-400 hover:text-slate-200"
+                    ? "border-amber-400 text-amber-300"
+                    : "border-transparent text-slate-400 hover:text-slate-200"
                     }`}
                 >
                   Child
@@ -561,8 +561,8 @@ export function FSMPlayground({
                       type="button"
                       onClick={() => handleSelectLanguage(lang.id)}
                       className={`inline-flex items-center gap-1.5 rounded px-2 py-0.5 font-mono text-[11px] transition-colors ${selected
-                          ? "bg-blue-600/25 text-blue-300 border border-blue-500/40 font-semibold"
-                          : "text-slate-400 hover:bg-slate-800 hover:text-slate-200 border border-transparent"
+                        ? "bg-blue-600/25 text-blue-300 border border-blue-500/40 font-semibold"
+                        : "text-slate-400 hover:bg-slate-800 hover:text-slate-200 border border-transparent"
                         }`}
                     >
                       <span>{lang.icon}</span>
@@ -574,8 +574,8 @@ export function FSMPlayground({
               <div className="flex items-center gap-1.5 font-mono text-[10px]">
                 <span
                   className={`rounded px-1.5 py-0.5 ${activeLang.executable
-                      ? "bg-emerald-500/15 text-emerald-300"
-                      : "bg-slate-800 text-slate-400"
+                    ? "bg-emerald-500/15 text-emerald-300"
+                    : "bg-slate-800 text-slate-400"
                     }`}
                 >
                   {activeLang.executionWay}
@@ -761,8 +761,8 @@ export function FSMPlayground({
                 disabled={!activeLang.executable}
                 onClick={() => void compileAndRun(activeCode, activeLang)}
                 className={`rounded-md px-3 py-1.5 text-xs font-semibold text-white ${activeLang.executable
-                    ? "bg-blue-600 hover:bg-blue-500"
-                    : "cursor-not-allowed bg-slate-700 text-slate-400"
+                  ? "bg-blue-600 hover:bg-blue-500"
+                  : "cursor-not-allowed bg-slate-700 text-slate-400"
                   }`}
               >
                 Visualize

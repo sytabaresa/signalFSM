@@ -5,7 +5,7 @@ import {
   isMachine,
   matchTransitions,
   runModifiers,
-} from '@signal-fsm/core';
+} from '@signalfsm/core';
 import type {
   ContextFactory,
   InterpretOptions,
@@ -14,7 +14,7 @@ import type {
   OutputOf,
   ReadonlySignal,
   Service,
-} from '@signal-fsm/core';
+} from '@signalfsm/core';
 
 export {
   NO_OUTPUT,
@@ -33,7 +33,7 @@ export {
   withHistory,
   isMachine,
   debugHook,
-} from '@signal-fsm/core';
+} from '@signalfsm/core';
 
 export type {
   InvokeMeta,
@@ -70,10 +70,10 @@ export type {
   ContractViolation,
   ContractReport,
   DebugHooks,
-} from '@signal-fsm/core';
+} from '@signalfsm/core';
 
 /**
- * Minimal zero-signal service returned by `@signal-fsm/minimal`'s {@link interpret}.
+ * Minimal zero-signal service returned by `@signalfsm/minimal`'s {@link interpret}.
  * Exposes `.current()`, `.context()`, `.outputs()`, `.child()`, `.isFinal()`, and direct `send(type, payload?)`.
  */
 export type CoreService<M extends MachineDef<any, any, any> = MachineDef<any, any, any>> =

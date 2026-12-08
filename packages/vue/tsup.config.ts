@@ -9,6 +9,6 @@ export default defineConfig({
   treeshake: true,
   splitting: false,
   minify: true,
-  external: ['@vue/reactivity', '@signal-fsm/core'],
+  external: ['@vue/reactivity', '@signalfsm/core'],
 });
 

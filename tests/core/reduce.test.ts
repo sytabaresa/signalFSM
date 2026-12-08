@@ -5,9 +5,9 @@ import {
   reduce,
   state,
   transition,
-} from '@signal-fsm/core';
-import { createMachine } from '@signal-fsm/core/compat';
-import { interpret, signal } from '@signal-fsm/signals';
+} from '@signalfsm/core';
+import { createMachine } from '@signalfsm/core/compat';
+import { interpret, signal } from '@signalfsm/signals';
 
 describe('Reduce', () => {
   it('Runs stacked reducers in order', () => {

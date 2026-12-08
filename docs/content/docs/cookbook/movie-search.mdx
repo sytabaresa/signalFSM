@@ -6,8 +6,8 @@ description: Kingly-inspired async search machine handling query updates, cancel
 <FSMPlayground
   title="movieSearch"
   defaultTab="state"
-  code={`import { createMachine, state, transition, guard, reduce, output } from '@signal-fsm/core';
-import { interpret } from '@signal-fsm/signals';
+  code={`import { createMachine, state, transition, guard, reduce, output } from '@signalfsm/core';
+import { interpret } from '@signalfsm/signals';
 
 const searchMachine = createMachine(
   {

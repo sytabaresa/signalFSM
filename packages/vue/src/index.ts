@@ -8,14 +8,14 @@ import {
   shallowRef,
   stop,
 } from '@vue/reactivity';
-import { createInterpreter, type AdapterService } from '@signal-fsm/core/adapter';
+import { createInterpreter, type AdapterService } from '@signalfsm/core/adapter';
 import type {
   ContextOf,
   InterpretOptions,
   MachineDef,
   OnChangeCallback,
   SignalAdapter,
-} from '@signal-fsm/core';
+} from '@signalfsm/core';
 
 /** {@link SignalAdapter} implementation backed by `@vue/reactivity` (`shallowRef`, `computed`, `effect`, `stop`). */
 export const vueAdapter: SignalAdapter = {

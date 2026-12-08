@@ -28,8 +28,8 @@ function final(): StateDef<never>;
 <FSMPlayground
   title="stateAndFinal"
   defaultTab="state"
-  code={`import { createMachine, state, final, transition } from '@signal-fsm/core';
-import { interpret } from '@signal-fsm/signals';
+  code={`import { createMachine, state, final, transition } from '@signalfsm/core';
+import { interpret } from '@signalfsm/signals';
 
 const machine = createMachine({
   draft: state(transition('PUBLISH', 'published'), transition('ARCHIVE', 'archived')),

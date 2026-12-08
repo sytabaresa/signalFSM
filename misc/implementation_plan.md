@@ -2,7 +2,7 @@
 
 ## Goal Description
 
-Evolve `signalFSM` (`@signal-fsm/core` and `signal-fsm`) to incorporate four architectural strengths from **Kingly** while preserving `signalFSM`'s zero-dependency footprint, monomorphic V8 shapes, reactive Signals integration, and 100% backward compatibility with existing machines and framework adapters (`react`, `solid`, `preact`, `vue`, `wasm`):
+Evolve `signalFSM` (`@signalfsm/core` and `signalfsm`) to incorporate four architectural strengths from **Kingly** while preserving `signalFSM`'s zero-dependency footprint, monomorphic V8 shapes, reactive Signals integration, and 100% backward compatibility with existing machines and framework adapters (`react`, `solid`, `preact`, `vue`, `wasm`):
 
 1. **Pure / Stateless Machine Core & Polymorphic `interpret`**: Refactor the duplicated stateful transition loops in [interpret.ts](file:///home/syta/Documents/repos/signalFSM/packages/core/src/interpret.ts), [minimal.ts](file:///home/syta/Documents/repos/signalFSM/packages/core/src/minimal.ts), and [adapter.ts](file:///home/syta/Documents/repos/signalFSM/packages/core/src/adapter.ts) onto a single **pure functional transition kernel** (`pure.ts`), and expose a Kingly-style pure/stateless interface (`interpretPure` / `interpret(machine, { mode: 'pure' })`, `initialSnapshot`, `transitionStep`) alongside reactive, minimal, and custom-adapter scenarios.
 2. **Transducer Output / Command Model Reconciliation**: Reconcile `signalFSM`'s reactive state + imperative `action()` model (Moore + side effects) with Kingly's pure `{ updates, outputs }` transducer model (Mealy commands) via pure `output()` and `transduce()` modifiers, `send()` output propagation, reactive `service.outputs`, and optional declarative `commands` / `onOutput` effect runners.
@@ -79,7 +79,7 @@ flowchart TD
 > Please confirm or adjust your preferences on these three design details before implementation:
 > 1. **Compound State Naming Convention**: In `compound('workspace', editorMachine, ...)`, should composed child state names default to namespaced `'workspace.viewing'` (prevents collisions when reusing the same `MachineDef` in multiple regions, with `{ prefix?: boolean }` to opt out for flat Kingly-style names), or default to unprefixed `'viewing'`? *(Plan defaults to namespaced `'workspace.viewing'` with `{ prefix?: boolean }` option.)*
 > 2. **Imperative `action()` Behavior in Pure Mode (`interpretPure`)**: When stepping a machine via the pure interface (`interpretPure` / `transitionStep`), should imperative `action()` modifiers be **skipped by default** (`runActions: false`, enforcing strict purity while still running `reduce`, `output`, and `transduce`) or executed unless `{ runActions: false }` is passed? *(Plan defaults to `runActions: false` in `interpretPure` / `transitionStep` for true referential transparency, configurable via `{ runActions?: boolean }`.)*
-> 3. **Diagram Exporters in `@signal-fsm/core/debug`**: Should `debug.ts` include `toPlantUml(machine)` and `toMermaid(machine)` alongside contracts, `SignalFsmError`, and the DevTool `tracer`? *(Plan includes both in `@signal-fsm/core/debug` since it is tree-shaken from production core bundles.)*
+> 3. **Diagram Exporters in `@signalfsm/core/debug`**: Should `debug.ts` include `toPlantUml(machine)` and `toMermaid(machine)` alongside contracts, `SignalFsmError`, and the DevTool `tracer`? *(Plan includes both in `@signalfsm/core/debug` since it is tree-shaken from production core bundles.)*
 
 ---
 
@@ -221,7 +221,7 @@ Make the core state machine execution a **pure function** (like Kingly's `comput
 - Expose `.outputs()` and return `outputs | null` from `send()`, plus `onOutput` / `commands` support.
 
 #### [MODIFY] [adapter.ts](file:///home/syta/Documents/repos/signalFSM/packages/core/src/adapter.ts)
-- Refactor `enter` and `send` onto the shared pure kernel inside `adapter.batch(() => adapter.untrack(...))`, adding `outputs` signal handle, `send()` output return, and `onOutput` / `commands` support across `@signal-fsm/solid`, `@signal-fsm/preact`, and `@signal-fsm/vue`.
+- Refactor `enter` and `send` onto the shared pure kernel inside `adapter.batch(() => adapter.untrack(...))`, adding `outputs` signal handle, `send()` output return, and `onOutput` / `commands` support across `@signalfsm/solid`, `@signalfsm/preact`, and `@signalfsm/vue`.
 
 #### [MODIFY] [compat.ts](file:///home/syta/Documents/repos/signalFSM/packages/core/src/compat.ts)
 - Add polymorphic `interpret` scenario overloads:
@@ -288,7 +288,7 @@ stateDiagram-v2
 
 ### 4. Kingly-Inspired Validation, Error Handling & Debug Tooling (`debug.ts`)
 
-Enhance [debug.ts](file:///home/syta/Documents/repos/signalFSM/packages/core/src/debug.ts) with structural contracts, `SignalFsmError`, DevTool tracing, and diagram converters while keeping `@signal-fsm/core` completely zero-overhead when `debug` is not enabled.
+Enhance [debug.ts](file:///home/syta/Documents/repos/signalFSM/packages/core/src/debug.ts) with structural contracts, `SignalFsmError`, DevTool tracing, and diagram converters while keeping `@signalfsm/core` completely zero-overhead when `debug` is not enabled.
 
 #### [MODIFY] [debug.ts](file:///home/syta/Documents/repos/signalFSM/packages/core/src/debug.ts)
 1. **Comprehensive Structural Contracts (`checkContracts(machine)` & `fsmContracts`)**:
@@ -337,7 +337,7 @@ Enhance [debug.ts](file:///home/syta/Documents/repos/signalFSM/packages/core/src
 - Thin root umbrella re-exports matching `src/minimal.ts`, `src/adapter.ts`, `src/debug.ts`.
 
 #### [MODIFY] [packages/core/package.json](file:///home/syta/Documents/repos/signalFSM/packages/core/package.json), [package.json](file:///home/syta/Documents/repos/signalFSM/package.json), [packages/core/tsup.config.ts](file:///home/syta/Documents/repos/signalFSM/packages/core/tsup.config.ts), [tsup.config.ts](file:///home/syta/Documents/repos/signalFSM/tsup.config.ts)
-- Add `./pure` and `./history` subpath exports so tree-shaking consumers can import `@signal-fsm/core/pure` or `@signal-fsm/core/history` standalone.
+- Add `./pure` and `./history` subpath exports so tree-shaking consumers can import `@signalfsm/core/pure` or `@signalfsm/core/history` standalone.
 
 #### [MODIFY] [ARCHITECTURE.md](file:///home/syta/Documents/repos/signalFSM/ARCHITECTURE.md) & [PACKAGES.md](file:///home/syta/Documents/repos/signalFSM/PACKAGES.md)
 - Document the pure functional kernel, transducer output reconciliation, API-composed shallow/deep history pseudo-states, and enhanced debug/contract/tracer tooling.
@@ -379,4 +379,4 @@ Enhance [debug.ts](file:///home/syta/Documents/repos/signalFSM/packages/core/src
    - Verify all existing tests (`core`, `monomorphic`, `optimizations`, `react`, `solid`, `preact`, `vue`, `wasm`) continue to pass with zero regressions.
 
 ### Manual Verification
-- Review `pnpm size:report` output to confirm `@signal-fsm/core` and `@signal-fsm/core/minimal` remain compact and tree-shakeable, with contracts/tracer/diagram converters isolated inside `@signal-fsm/core/debug` and history helpers isolated inside `history.ts`.
+- Review `pnpm size:report` output to confirm `@signalfsm/core` and `@signalfsm/core/minimal` remain compact and tree-shakeable, with contracts/tracer/diagram converters isolated inside `@signalfsm/core/debug` and history helpers isolated inside `history.ts`.

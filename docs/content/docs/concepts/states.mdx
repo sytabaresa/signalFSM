@@ -16,8 +16,8 @@ Use `final()` for terminal states. When a service enters a `final()` state:
 <FSMPlayground
   title="statesAndFinal"
   defaultTab="state"
-  code={`import { createMachine, state, final, transition } from '@signal-fsm/core';
-import { interpret } from '@signal-fsm/signals';
+  code={`import { createMachine, state, final, transition } from '@signalfsm/core';
+import { interpret } from '@signalfsm/signals';
 
 const jobMachine = createMachine({
   queued: state(transition('START', 'running')),

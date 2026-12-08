@@ -20,10 +20,10 @@
       transduce,
       transition,
       watch,
-    } from "@signal-fsm/core";
-    import { interpret, signal } from "@signal-fsm/signals";
-    import { interpret as interpretMinimal } from "@signal-fsm/minimal";
-    import { checkContracts, configureDebug, resetDebug } from "@signal-fsm/core/debug";
+    } from "@signalfsm/core";
+    import { interpret, signal } from "@signalfsm/signals";
+    import { interpret as interpretMinimal } from "@signalfsm/minimal";
+    import { checkContracts, configureDebug, resetDebug } from "@signalfsm/core/debug";
     import { inspectService } from "./inspector.js";
   </script>
 
@@ -159,7 +159,7 @@
   </script>
 
   <script type="text/markdown">
-    ## 5. Debug, Contracts & Tracer (`@signal-fsm/core/debug`)
+    ## 5. Debug, Contracts & Tracer (`@signalfsm/core/debug`)
     Inspect structural graph violations with `checkContracts()` and capture live `TraceMessage` events.
   </script>
   <script type="module" pinned>
@@ -199,8 +199,8 @@
   </script>
 
   <script type="text/markdown">
-    ## 6. `@signal-fsm/minimal`
-    Zero-signal callback-only `interpret()` from `@signal-fsm/minimal`.
+    ## 6. `@signalfsm/minimal`
+    Zero-signal callback-only `interpret()` from `@signalfsm/minimal`.
   </script>
   <script type="module" pinned>
     const pingMachine = createMachine("idle", {

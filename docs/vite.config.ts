@@ -19,12 +19,12 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      "@signal-fsm/core/compat": path.join(packagesDir, "core/src/compat.ts"),
-      "@signal-fsm/core/debug": path.join(packagesDir, "core/src/debug.ts"),
-      "@signal-fsm/core/adapter": path.join(packagesDir, "core/src/adapter.ts"),
-      "@signal-fsm/core": path.join(packagesDir, "core/src/index.ts"),
-      "@signal-fsm/signals": path.join(packagesDir, "signals/src/index.ts"),
-      "@signal-fsm/minimal": path.join(packagesDir, "minimal/src/index.ts"),
+      "@signalfsm/core/compat": path.join(packagesDir, "core/src/compat.ts"),
+      "@signalfsm/core/debug": path.join(packagesDir, "core/src/debug.ts"),
+      "@signalfsm/core/adapter": path.join(packagesDir, "core/src/adapter.ts"),
+      "@signalfsm/core": path.join(packagesDir, "core/src/index.ts"),
+      "@signalfsm/signals": path.join(packagesDir, "signals/src/index.ts"),
+      "@signalfsm/minimal": path.join(packagesDir, "minimal/src/index.ts"),
     },
   },
 });

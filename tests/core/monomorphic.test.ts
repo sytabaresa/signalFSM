@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { action, final, watch } from '@signal-fsm/core';
-import { computed, effect, interpret as interpretSignals, signal } from '@signal-fsm/signals';
+import { action, final, watch } from '@signalfsm/core';
+import { computed, effect, interpret as interpretSignals, signal } from '@signalfsm/signals';
 import {
   createMachine as createMinimalMachine,
   interpret as interpretMinimal,
   isMachine,
   state as minimalState,
   transition as minimalTransition,
-} from '@signal-fsm/minimal';
+} from '@signalfsm/minimal';
 
 describe('Monomorphic invariants', () => {
   it('Passes raw payload directly in direct send(type, payload) with zero wrapper allocation', () => {

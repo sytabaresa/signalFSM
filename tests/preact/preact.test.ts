@@ -12,11 +12,11 @@ import {
   state,
   transition,
   watch,
-} from '@signal-fsm/core';
-import { createMachine, invoke } from '@signal-fsm/core/compat';
-import { interpretPreact, useMachine } from '@signal-fsm/preact';
+} from '@signalfsm/core';
+import { createMachine, invoke } from '@signalfsm/core/compat';
+import { interpretPreact, useMachine } from '@signalfsm/preact';
 
-describe('signal-fsm/preact', () => {
+describe('signalfsm/preact', () => {
   it('Drives @preact/signals-core computed and effect reactively', () => {
     const machine = createMachine(
       {

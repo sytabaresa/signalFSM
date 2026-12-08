@@ -37,7 +37,7 @@ const EMPTY: any[] = [];
 /** Shared frozen-empty output array sentinel (zero heap allocation). */
 export const NO_OUTPUT: readonly never[] = EMPTY as never[];
 
-/** Single optional debug hook registered by `@signal-fsm/core/debug`. */
+/** Single optional debug hook registered by `@signalfsm/core/debug`. */
 export let debugHook: DebugHook | undefined;
 
 /** Register or clear the global {@link debugHook} dispatcher. */

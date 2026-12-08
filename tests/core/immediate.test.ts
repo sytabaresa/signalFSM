@@ -6,9 +6,9 @@ import {
   reduce,
   state,
   transition,
-} from '@signal-fsm/core';
-import { createMachine } from '@signal-fsm/core/compat';
-import { effect, interpret } from '@signal-fsm/signals';
+} from '@signalfsm/core';
+import { createMachine } from '@signalfsm/core/compat';
+import { effect, interpret } from '@signalfsm/signals';
 
 describe('Immediate', () => {
   it('Will immediately transition', () => {

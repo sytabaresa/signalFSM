@@ -1,22 +1,22 @@
 ---
 title: Vue 3
-description: Vue 3 @vue/reactivity adapter and useMachine composable via @signal-fsm/vue.
+description: Vue 3 @vue/reactivity adapter and useMachine composable via @signalfsm/vue.
 ---
 
-`@signal-fsm/vue` adapts `signalFSM` to Vue 3's `@vue/reactivity` (`shallowRef`, `computed`, `effect`, `useMachine`), weighing `3.9 kB` minified (`1.8 kB` gzip).
+`@signalfsm/vue` adapts `signalFSM` to Vue 3's `@vue/reactivity` (`shallowRef`, `computed`, `effect`, `useMachine`), weighing `3.9 kB` minified (`1.8 kB` gzip).
 
 ## Installation
 
 ```bash
-pnpm add @signal-fsm/core @signal-fsm/vue
+pnpm add @signalfsm/core @signalfsm/vue
 ```
 
 ## Usage
 
 ```vue
 <script setup lang="ts">
-import { createMachine, state, transition } from '@signal-fsm/core';
-import { useMachine } from '@signal-fsm/vue';
+import { createMachine, state, transition } from '@signalfsm/core';
+import { useMachine } from '@signalfsm/vue';
 
 const toggleMachine = createMachine({
   off: state(transition('TOGGLE', 'on')),

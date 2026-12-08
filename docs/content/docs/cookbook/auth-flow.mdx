@@ -8,8 +8,8 @@ Send `LOGIN` with payload `{"user":"alice","mfa":true}` in the **Events** tab to
 <FSMPlayground
   title="authFlow"
   defaultTab="events"
-  code={`import { createMachine, state, transition, guard, reduce, output } from '@signal-fsm/core';
-import { interpret } from '@signal-fsm/signals';
+  code={`import { createMachine, state, transition, guard, reduce, output } from '@signalfsm/core';
+import { interpret } from '@signalfsm/signals';
 
 const authMachine = createMachine(
   {

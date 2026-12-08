@@ -3,7 +3,7 @@ title: Synthetic Events Pattern
 description: Modeling control-state events and compile-time item expansion without polluting core runtimes.
 ---
 
-When a DSL feature needs to trigger a transition (with `guard`, `reduce`, `action`, `output`, or `transduce`) on a runtime that only dispatches named events through `stateDef.transitions[event]` (such as `@signal-fsm/wasm` CSR tables), you can desugar it at machine-definition time into:
+When a DSL feature needs to trigger a transition (with `guard`, `reduce`, `action`, `output`, or `transduce`) on a runtime that only dispatches named events through `stateDef.transitions[event]` (such as `@signalfsm/wasm` CSR tables), you can desugar it at machine-definition time into:
 
 1. A **trigger descriptor** carrying a unique synthetic event name (e.g. `__w0_0`).
 2. A standard **`transition(syntheticEvent, target, ...modifiers)`** placed in `stateDef.transitions`.

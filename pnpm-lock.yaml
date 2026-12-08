@@ -8,7 +8,7 @@ importers:
 
   .:
     dependencies:
-      '@signal-fsm/core':
+      '@signalfsm/core':
         specifier: workspace:*
         version: link:packages/core
     devDependencies:
@@ -53,7 +53,7 @@ importers:
 
   packages/minimal:
     dependencies:
-      '@signal-fsm/core':
+      '@signalfsm/core':
         specifier: workspace:*
         version: link:../core
 
@@ -62,16 +62,16 @@ importers:
       '@preact/signals-core':
         specifier: '>=1.5.0'
         version: 1.14.5
-      '@signal-fsm/core':
+      '@signalfsm/core':
         specifier: workspace:*
         version: link:../core
 
   packages/react:
     dependencies:
-      '@signal-fsm/core':
+      '@signalfsm/core':
         specifier: workspace:*
         version: link:../core
-      '@signal-fsm/signals':
+      '@signalfsm/signals':
         specifier: workspace:*
         version: link:../signals
       react:
@@ -80,13 +80,13 @@ importers:
 
   packages/signals:
     dependencies:
-      '@signal-fsm/core':
+      '@signalfsm/core':
         specifier: workspace:*
         version: link:../core
 
   packages/solid:
     dependencies:
-      '@signal-fsm/core':
+      '@signalfsm/core':
         specifier: workspace:*
         version: link:../core
       solid-js:
@@ -95,16 +95,16 @@ importers:
 
   packages/svelte:
     dependencies:
-      '@signal-fsm/core':
+      '@signalfsm/core':
         specifier: workspace:*
         version: link:../core
-      '@signal-fsm/signals':
+      '@signalfsm/signals':
         specifier: workspace:*
         version: link:../signals
 
   packages/vue:
     dependencies:
-      '@signal-fsm/core':
+      '@signalfsm/core':
         specifier: workspace:*
         version: link:../core
       '@vue/reactivity':
@@ -113,10 +113,10 @@ importers:
 
   packages/wasm:
     dependencies:
-      '@signal-fsm/core':
+      '@signalfsm/core':
         specifier: workspace:*
         version: link:../core
-      '@signal-fsm/signals':
+      '@signalfsm/signals':
         specifier: workspace:*
         version: link:../signals
 

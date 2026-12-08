@@ -7,7 +7,7 @@ Because `signalFSM` machines are pure blueprints and support transducer `output(
 
 ## Static Contract Validation
 
-Use `checkContracts(machine)` from `@signal-fsm/core/debug` in your test suite to catch:
+Use `checkContracts(machine)` from `@signalfsm/core/debug` in your test suite to catch:
 - Missing target states (`allTargetStatesDeclared`)
 - Unreachable states (`noUnreachableStates`)
 - Immediate cycles (`noImmediateCycles`) or stationary immediates (`noStationaryImmediate`)
@@ -15,8 +15,8 @@ Use `checkContracts(machine)` from `@signal-fsm/core/debug` in your test suite t
 
 ```ts
 import { describe, it, expect } from 'vitest';
-import { checkContracts } from '@signal-fsm/core/debug';
-import { interpret } from '@signal-fsm/signals';
+import { checkContracts } from '@signalfsm/core/debug';
+import { interpret } from '@signalfsm/signals';
 import { fetchMachine } from './fetchMachine';
 
 describe('fetchMachine', () => {

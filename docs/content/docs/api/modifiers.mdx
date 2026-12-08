@@ -12,14 +12,14 @@ All modifiers are passed as trailing arguments to `transition()`, `immediate()`,
 - **`transduce(fn)`**: `(ctx, ev) => { context, outputs? }` — atomic context + outputs update.
 
 ```ts
-import { action, guard, output, reduce, transduce } from '@signal-fsm/core';
+import { action, guard, output, reduce, transduce } from '@signalfsm/core';
 ```
 
 <FSMPlayground
   title="modifiers"
   defaultTab="outputs"
-  code={`import { createMachine, state, transition, guard, reduce, action, output } from '@signal-fsm/core';
-import { interpret } from '@signal-fsm/signals';
+  code={`import { createMachine, state, transition, guard, reduce, action, output } from '@signalfsm/core';
+import { interpret } from '@signalfsm/signals';
 
 const wallet = createMachine(
   {

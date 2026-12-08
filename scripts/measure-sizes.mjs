@@ -12,26 +12,26 @@ const tsupEntry = require.resolve('tsup', { paths: [rootDir] });
 const esbuild = require(createRequire(tsupEntry).resolve('esbuild'));
 
 const alias = {
-  '@signal-fsm/core': path.join(rootDir, 'packages/core/src/index.ts'),
-  '@signal-fsm/core/adapter': path.join(rootDir, 'packages/core/src/adapter.ts'),
-  '@signal-fsm/core/compat': path.join(rootDir, 'packages/core/src/compat.ts'),
-  '@signal-fsm/core/debug': path.join(rootDir, 'packages/core/src/debug.ts'),
-  '@signal-fsm/signals': path.join(rootDir, 'packages/signals/src/index.ts'),
-  '@signal-fsm/minimal': path.join(rootDir, 'packages/minimal/src/index.ts'),
-  '@signal-fsm/react': path.join(rootDir, 'packages/react/src/index.ts'),
-  '@signal-fsm/solid': path.join(rootDir, 'packages/solid/src/index.ts'),
-  '@signal-fsm/preact': path.join(rootDir, 'packages/preact/src/index.ts'),
-  '@signal-fsm/vue': path.join(rootDir, 'packages/vue/src/index.ts'),
-  '@signal-fsm/svelte': path.join(rootDir, 'packages/svelte/src/index.ts'),
+  '@signalfsm/core': path.join(rootDir, 'packages/core/src/index.ts'),
+  '@signalfsm/core/adapter': path.join(rootDir, 'packages/core/src/adapter.ts'),
+  '@signalfsm/core/compat': path.join(rootDir, 'packages/core/src/compat.ts'),
+  '@signalfsm/core/debug': path.join(rootDir, 'packages/core/src/debug.ts'),
+  '@signalfsm/signals': path.join(rootDir, 'packages/signals/src/index.ts'),
+  '@signalfsm/minimal': path.join(rootDir, 'packages/minimal/src/index.ts'),
+  '@signalfsm/react': path.join(rootDir, 'packages/react/src/index.ts'),
+  '@signalfsm/solid': path.join(rootDir, 'packages/solid/src/index.ts'),
+  '@signalfsm/preact': path.join(rootDir, 'packages/preact/src/index.ts'),
+  '@signalfsm/vue': path.join(rootDir, 'packages/vue/src/index.ts'),
+  '@signalfsm/svelte': path.join(rootDir, 'packages/svelte/src/index.ts'),
 };
 
 const scenarios = [
   {
     name: 'vanilla-core-callback',
-    description: 'Zero-signal embedded/callback-only FSM (@signal-fsm/minimal)',
+    description: 'Zero-signal embedded/callback-only FSM (@signalfsm/minimal)',
     external: [],
     code: `
-      import { createMachine, state, final, transition, reduce, interpret } from '@signal-fsm/minimal';
+      import { createMachine, state, final, transition, reduce, interpret } from '@signalfsm/minimal';
       const m = createMachine('idle', {
         idle: state(transition('GO', 'done', reduce((c) => ({ n: c.n + 1 })))),
         done: final(),
@@ -42,11 +42,11 @@ const scenarios = [
   },
   {
     name: 'vanilla-signals',
-    description: 'Full reactive FSM with built-in micro-signals (@signal-fsm/core + @signal-fsm/signals)',
+    description: 'Full reactive FSM with built-in micro-signals (@signalfsm/core + @signalfsm/signals)',
     external: [],
     code: `
-      import { createMachine, state, final, transition, reduce } from '@signal-fsm/core';
-      import { interpret, effect } from '@signal-fsm/signals';
+      import { createMachine, state, final, transition, reduce } from '@signalfsm/core';
+      import { interpret, effect } from '@signalfsm/signals';
       const m = createMachine('idle', {
         idle: state(transition('GO', 'done', reduce((c) => ({ n: c.n + 1 })))),
         done: final(),
@@ -58,12 +58,12 @@ const scenarios = [
   },
   {
     name: 'svelte-store',
-    description: 'Svelte store contract via @signal-fsm/svelte (@signal-fsm/core + @signal-fsm/signals)',
+    description: 'Svelte store contract via @signalfsm/svelte (@signalfsm/core + @signalfsm/signals)',
     external: [],
     code: `
-      import { createMachine, state, final, transition } from '@signal-fsm/core';
-      import { interpret } from '@signal-fsm/signals';
-      import { toSvelteStore } from '@signal-fsm/svelte';
+      import { createMachine, state, final, transition } from '@signalfsm/core';
+      import { interpret } from '@signalfsm/signals';
+      import { toSvelteStore } from '@signalfsm/svelte';
       const m = createMachine('idle', { idle: state(transition('GO', 'done')), done: final() });
       const s = interpret(m);
       const unsub = toSvelteStore(s).subscribe((snap) => console.log(snap.current));
@@ -77,7 +77,7 @@ const scenarios = [
     external: ['react'],
     code: `
       import { useState, useEffect } from 'react';
-      import { createMachine, state, final, transition, interpret } from '@signal-fsm/minimal';
+      import { createMachine, state, final, transition, interpret } from '@signalfsm/minimal';
       const m = createMachine('idle', { idle: state(transition('GO', 'done')), done: final() });
       export function useRawMachine() {
         const [svc] = useState(() => interpret(m, { onChange: () => setTick((t) => t + 1) }));
@@ -89,11 +89,11 @@ const scenarios = [
   },
   {
     name: 'react-signals',
-    description: 'React useMachine + useSelector via @signal-fsm/react (react external)',
+    description: 'React useMachine + useSelector via @signalfsm/react (react external)',
     external: ['react'],
     code: `
-      import { createMachine, state, final, transition } from '@signal-fsm/core';
-      import { useMachine, useSelector } from '@signal-fsm/react';
+      import { createMachine, state, final, transition } from '@signalfsm/core';
+      import { useMachine, useSelector } from '@signalfsm/react';
       const m = createMachine('idle', { idle: state(transition('GO', 'done')), done: final() });
       export function App() {
         const { current, send, service } = useMachine(m);
@@ -104,13 +104,13 @@ const scenarios = [
   },
   {
     name: 'react-preact-signals',
-    description: 'React + @preact/signals-react over @signal-fsm/preact (react, @preact/signals-core, @preact/signals-react/runtime external)',
+    description: 'React + @preact/signals-react over @signalfsm/preact (react, @preact/signals-core, @preact/signals-react/runtime external)',
     external: ['react', '@preact/signals-core', '@preact/signals-react/runtime'],
     code: `
       import { useRef, useEffect } from 'react';
       import { useSignals } from '@preact/signals-react/runtime';
-      import { createMachine, state, final, transition } from '@signal-fsm/core';
-      import { interpretPreact } from '@signal-fsm/preact';
+      import { createMachine, state, final, transition } from '@signalfsm/core';
+      import { interpretPreact } from '@signalfsm/preact';
       const m = createMachine('idle', { idle: state(transition('GO', 'done')), done: final() });
       export function App() {
         useSignals();
@@ -126,8 +126,8 @@ const scenarios = [
     description: 'SolidJS native signals via solidAdapter (solid-js external)',
     external: ['solid-js', 'solid-js/store'],
     code: `
-      import { createMachine, state, final, transition } from '@signal-fsm/core';
-      import { useMachine } from '@signal-fsm/solid';
+      import { createMachine, state, final, transition } from '@signalfsm/core';
+      import { useMachine } from '@signalfsm/solid';
       const m = createMachine('idle', { idle: state(transition('GO', 'done')), done: final() });
       export function App() {
         const { current, context, send } = useMachine(m);
@@ -140,8 +140,8 @@ const scenarios = [
     description: 'SolidJS fine-grained store context (solid-js, solid-js/store external)',
     external: ['solid-js', 'solid-js/store'],
     code: `
-      import { createMachine, state, final, transition } from '@signal-fsm/core';
-      import { useStoreMachine } from '@signal-fsm/solid';
+      import { createMachine, state, final, transition } from '@signalfsm/core';
+      import { useStoreMachine } from '@signalfsm/solid';
       const m = createMachine('idle', { idle: state(transition('GO', 'done')), done: final() }, () => ({ n: 0 }));
       export function App() {
         const { current, context, send } = useStoreMachine(m);
@@ -154,8 +154,8 @@ const scenarios = [
     description: 'Preact Signals via preactAdapter (@preact/signals-core external)',
     external: ['@preact/signals-core'],
     code: `
-      import { createMachine, state, final, transition } from '@signal-fsm/core';
-      import { useMachine } from '@signal-fsm/preact';
+      import { createMachine, state, final, transition } from '@signalfsm/core';
+      import { useMachine } from '@signalfsm/preact';
       const m = createMachine('idle', { idle: state(transition('GO', 'done')), done: final() });
       export const s = useMachine(m);
     `,
@@ -166,7 +166,7 @@ const scenarios = [
     external: ['preact/hooks'],
     code: `
       import { useState, useEffect } from 'preact/hooks';
-      import { createMachine, state, final, transition, interpret } from '@signal-fsm/minimal';
+      import { createMachine, state, final, transition, interpret } from '@signalfsm/minimal';
       const m = createMachine('idle', { idle: state(transition('GO', 'done')), done: final() });
       export function useCoreMachine() {
         const [svc] = useState(() => interpret(m, { onChange: () => setTick((t) => t + 1) }));
@@ -178,23 +178,23 @@ const scenarios = [
   },
   {
     name: 'vue-reactivity',
-    description: 'Vue 3 reactivity adapter via @signal-fsm/vue (@vue/reactivity external)',
+    description: 'Vue 3 reactivity adapter via @signalfsm/vue (@vue/reactivity external)',
     external: ['@vue/reactivity'],
     code: `
-      import { createMachine, state, final, transition } from '@signal-fsm/core';
-      import { useMachine } from '@signal-fsm/vue';
+      import { createMachine, state, final, transition } from '@signalfsm/core';
+      import { useMachine } from '@signalfsm/vue';
       const m = createMachine('idle', { idle: state(transition('GO', 'done')), done: final() });
       export const s = useMachine(m);
     `,
   },
   {
     name: 'with-debug',
-    description: 'Full reactive FSM + graph validation & tracing (@signal-fsm/core/debug + @signal-fsm/signals)',
+    description: 'Full reactive FSM + graph validation & tracing (@signalfsm/core/debug + @signalfsm/signals)',
     external: [],
     code: `
-      import '@signal-fsm/core/debug';
-      import { createMachine, state, final, transition } from '@signal-fsm/core';
-      import { interpret } from '@signal-fsm/signals';
+      import '@signalfsm/core/debug';
+      import { createMachine, state, final, transition } from '@signalfsm/core';
+      import { interpret } from '@signalfsm/signals';
       const m = createMachine('idle', { idle: state(transition('GO', 'done')), done: final() });
       export const s = interpret(m);
     `,
@@ -237,7 +237,7 @@ for (const scenario of scenarios) {
 
 const report = {
   generatedAt: new Date().toISOString(),
-  package: 'signal-fsm',
+  package: 'signalfsm',
   scenarios: results,
 };
 

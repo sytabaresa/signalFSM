@@ -1,7 +1,7 @@
 {
-  "name": "@signal-fsm/minimal",
+  "name": "@signalfsm/minimal",
   "version": "0.1.0",
-  "description": "Zero-signal callback-only state machine interpreter for @signal-fsm/core",
+  "description": "Zero-signal callback-only state machine interpreter for @signalfsm/core",
   "type": "module",
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
@@ -13,14 +13,15 @@
       "require": "./dist/index.cjs"
     }
   },
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "../../node_modules/.bin/tsup",
     "typecheck": "../../node_modules/.bin/tsc --noEmit"
   },
   "dependencies": {
-    "@signal-fsm/core": "workspace:*"
+    "@signalfsm/core": "workspace:*"
   },
   "license": "MIT"
 }
-

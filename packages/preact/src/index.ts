@@ -5,12 +5,12 @@ import {
   signal,
   untracked,
 } from '@preact/signals-core';
-import { createInterpreter, type AdapterService } from '@signal-fsm/core/adapter';
+import { createInterpreter, type AdapterService } from '@signalfsm/core/adapter';
 import type {
   InterpretOptions,
   MachineDef,
   SignalAdapter,
-} from '@signal-fsm/core';
+} from '@signalfsm/core';
 
 /** {@link SignalAdapter} implementation backed by `@preact/signals-core`. */
 export const preactAdapter: SignalAdapter = {

@@ -1,4 +1,4 @@
-import type { ReadonlySignal, WritableSignal } from '@signal-fsm/core';
+import type { ReadonlySignal, WritableSignal } from '@signalfsm/core';
 
 export type { ReadonlySignal, WritableSignal };
 

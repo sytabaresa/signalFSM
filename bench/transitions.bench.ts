@@ -7,16 +7,16 @@ import {
   reduce as signalReduce,
   state as signalState,
   transition as signalTransition,
-} from '@signal-fsm/core';
-import { createMachine as createSignalMachine, invoke as signalInvoke } from '@signal-fsm/core/compat';
-import { effect as signalEffect, interpret as interpretSignal } from '@signal-fsm/signals';
+} from '@signalfsm/core';
+import { createMachine as createSignalMachine, invoke as signalInvoke } from '@signalfsm/core/compat';
+import { effect as signalEffect, interpret as interpretSignal } from '@signalfsm/signals';
 import {
   createMachine as createCoreMachine,
   final as coreFinal,
   interpret as interpretCore,
   state as coreState,
   transition as coreTransition,
-} from '@signal-fsm/minimal';
+} from '@signalfsm/minimal';
 import {
   action as robotAction,
   createMachine as createRobotMachine,
@@ -27,7 +27,7 @@ import {
   reduce as robotReduce,
   state as robotState,
   transition as robotTransition,
-// @ts-expect-error JS reference module without declaration file
+  // @ts-expect-error JS reference module without declaration file
 } from '../robot/packages/core/machine.js';
 
 describe('1. Ping-pong transition throughput (no modifiers)', () => {
@@ -41,7 +41,7 @@ describe('1. Ping-pong transition throughput (no modifiers)', () => {
     ping: robotState(robotTransition('NEXT', 'pong')),
     pong: robotState(robotTransition('NEXT', 'ping')),
   });
-  const robService = interpretRobot(robMachine, () => {});
+  const robService = interpretRobot(robMachine, () => { });
 
   const coreMachine = createCoreMachine('ping', {
     ping: coreState(coreTransition('NEXT', 'pong')),
@@ -101,7 +101,7 @@ describe('2. Multi-guard + multi-reducer pipeline', () => {
     },
     () => ({ count: 0, lastUpdated: 0, enabled: true }),
   );
-  const robService = interpretRobot(robMachine, () => {});
+  const robService = interpretRobot(robMachine, () => { });
 
   bench('signalFSM: 2 guards + 2 reducers', () => {
     sigService.send('INC');
@@ -141,7 +141,7 @@ describe('3. Object event payload dispatch', () => {
     },
     () => ({ total: 0 }),
   );
-  const robService = interpretRobot(robMachine, () => {});
+  const robService = interpretRobot(robMachine, () => { });
 
   bench('signalFSM: send("ADD", { amount: 5 })', () => {
     sigService.send('ADD', { amount: 5 });
@@ -166,7 +166,7 @@ describe('4. Action side-effect transitions', () => {
     a: robotState(robotTransition('GO', 'b', robotAction(() => robHits++))),
     b: robotState(robotTransition('GO', 'a', robotAction(() => robHits++))),
   });
-  const robService = interpretRobot(robMachine, () => {});
+  const robService = interpretRobot(robMachine, () => { });
 
   bench('signalFSM: transition with action()', () => {
     sigService.send('GO');
@@ -190,7 +190,7 @@ describe('5. Multi-hop immediate transition chain (start -> hop1 -> hop2 -> star
     hop1: robotState(robotImmediate('hop2')),
     hop2: robotState(robotImmediate('start')),
   });
-  const robService = interpretRobot(robMachine, () => {});
+  const robService = interpretRobot(robMachine, () => { });
 
   bench('signalFSM: 2-hop immediate chain', () => {
     sigService.send('RUN');
@@ -251,7 +251,7 @@ describe('7. Nested child machine invoke cycle', () => {
     idle: robotState(robotTransition('START', 'running')),
     running: robotInvoke(robChild, robotTransition('done', 'idle')),
   });
-  const robService = interpretRobot(robParent, () => {});
+  const robService = interpretRobot(robParent, () => { });
 
   bench('signalFSM: enter child + finish child -> parent', () => {
     sigService.send('START');
@@ -299,7 +299,7 @@ describe('8. Async Promise invoke cycle', () => {
     },
     () => ({ value: 0 }),
   );
-  const robService = interpretRobot(robMachine, () => {});
+  const robService = interpretRobot(robMachine, () => { });
 
   bench('signalFSM: invoke Promise -> done', async () => {
     sigService.send('FETCH');
@@ -349,7 +349,7 @@ describe('9. Service instantiation + initial transition', () => {
   });
 
   bench('robot3: interpret() + send("GO")', () => {
-    const s = interpretRobot(robMachine, () => {});
+    const s = interpretRobot(robMachine, () => { });
     s.send('GO');
   });
 });

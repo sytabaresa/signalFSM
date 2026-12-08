@@ -11,13 +11,13 @@ description: Architectural comparison between Kingly and signalFSM (transducers,
 | :--- | :--- | :--- |
 | **State Hierarchy** | Nested `states` tree with JS prototypal inheritance & `INIT_EVENT` | Flat `StatesMap` + `invokeMachine(child)` composition |
 | **History Pseudo-States** | Built-in `SHALLOW` & `DEEP` via `historyState` | Tree-shakeable `withHistory(machine)` wrapper |
-| **Execution Interface** | Stateful `createStateMachine` & pure `createPureStateMachine` | Stateful `interpret` (`@signal-fsm/signals`, `minimal`, `createInterpreter`) |
+| **Execution Interface** | Stateful `createStateMachine` & pure `createPureStateMachine` | Stateful `interpret` (`@signalfsm/signals`, `minimal`, `createInterpreter`) |
 | **Reactivity** | None (imperative `fsm(input)` or Rx `Subject` wrapper) | **Native Signals** (`current()`, `context()`, `outputs()`, `child()`, `isFinal()`) |
 | **Outputs / Side Effects** | Pure Mealy transducer (`{ updates, outputs }`) | Hybrid: `reduce()`, `action()`, `output()`, and `transduce()` |
 | **Eventless Transitions** | `event: undefined` (`AUTO_EVENT`) | `immediate(target, ...mods)` (supports guards & multi-hop chains) |
 | **Reactive Watchers** | Not included | Built-in `watch(selector, target, ...mods)` |
 | **Async & Child Invocation** | External via command outputs | Built-in `invokeFn()` / `invokeMachine()` with `AbortSignal` & `epoch` cancellation |
-| **Static Contracts** | 22 structural/semantic contracts (`fsmContracts`) | `checkContracts(machine)` in `@signal-fsm/core/debug` |
+| **Static Contracts** | 22 structural/semantic contracts (`fsmContracts`) | `checkContracts(machine)` in `@signalfsm/core/debug` |
 | **Error Handling** | Returns `KinglyError` values | Throws `Error` (or `SignalFsmError` in `debug` mode) |
 | **Platforms** | JS + Web Component (`makeWebComponentFromFsm`) + yEd/PlantUML | TS/JS, React, Solid, Preact, Vue, Svelte, **Wasm**, **C99**, **MicroPython** |
 
