@@ -16,7 +16,8 @@ export const PLAYGROUND_EXAMPLES: PlaygroundExample[] = [
     title: "Fetch with Retries",
     category: "Tutorials",
     description: "Classic fetch machine with retry counter, guards, and final success state.",
-    code: `import { createMachine, state, final, transition, reduce, guard } from '@signal-fsm/core';
+    code: `import { createMachine, state,
+  transition, reduce, guard } from '@signal-fsm/core';
 import { interpret } from '@signal-fsm/signals';
 
 interface Context {
@@ -32,7 +33,7 @@ const fetchMachine = createMachine<Context>(
       transition('RESOLVE', 'success'),
       transition('REJECT', 'failure'),
     ),
-    success: final(),
+    success: state(),
     failure: state(
       transition(
         'RETRY',

@@ -3,6 +3,7 @@
 @import "fumadocs-ui/css/preset.css";
 @import "fumapress/css/preset.css";
 @import "@xyflow/react/dist/style.css";
+@plugin "tailwind-scrollbar";
 
 @theme {
   --font-mono: "JetBrains Mono", monospace;

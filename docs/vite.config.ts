@@ -15,7 +15,7 @@ export default defineConfig({
     tailwindcss(),
   ],
   optimizeDeps: {
-    include: ["elkjs/lib/elk.bundled.js", "@xyflow/react"],
+    include: ["elkjs/lib/elk.bundled.js", "@xyflow/react", "react-simple-code-editor"],
   },
   resolve: {
     alias: {
