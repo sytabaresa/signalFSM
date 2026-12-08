@@ -53,8 +53,8 @@ export function setDebugHook(fn?: DebugHook): void {
  */
 export function isMachine(value: unknown): value is MachineDef<any, any, any> {
   return (
+    !!value &&
     typeof value === 'object' &&
-    value !== null &&
     (value as { _m?: number })._m === 1
   );
 }
@@ -264,7 +264,7 @@ export function buildState<
   }
 
   return {
-    final: items.length === 0 && invokeKind === InvokeKind.None,
+    final: !items.length && !invokeKind,
     transitions,
     immediates: immediates ?? EMPTY,
     watchers: watchers ?? EMPTY,

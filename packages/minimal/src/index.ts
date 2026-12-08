@@ -153,7 +153,7 @@ export function interpret<M extends MachineDef<any, any, any>>(
     if (!isInit) clear();
 
     let steps = 0;
-    const max = (debugHook && debugHook('max')) || 100;
+    const max = (debugHook ? (debugHook('max') as number | undefined) : undefined) ?? 100;
 
     if (isInit && debugHook) {
       debugHook('init', name, nextCtx, ev);

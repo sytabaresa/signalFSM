@@ -46,7 +46,7 @@ function getActiveLeaf(service: Service<any>): ActiveStateSnapshot {
   let cursor: Service<any> = service;
   while (true) {
     const nextChild = cursor.child.peek();
-    if (nextChild === undefined) break;
+    if (!nextChild) break;
     cursor = nextChild;
   }
   return {
@@ -64,7 +64,7 @@ function getActiveLeaf(service: Service<any>): ActiveStateSnapshot {
  */
 function trackServiceTree(service: Service<any>): void {
   let cursor: Service<any> | undefined = service;
-  while (cursor !== undefined) {
+  while (cursor) {
     cursor.current();
     cursor.context();
     cursor.isFinal();
@@ -89,10 +89,9 @@ function createSnapshot<M extends MachineDef<any, any, any>>(
     context,
     isFinal,
     child,
-    activeState:
-      child === undefined
-        ? { current, context, isFinal, service }
-        : getActiveLeaf(child),
+    activeState: child
+      ? getActiveLeaf(child)
+      : { current, context, isFinal, service },
   };
 }
 

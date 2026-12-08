@@ -131,7 +131,7 @@ export function createInterpreter(adapter: SignalAdapter) {
       let steps = 0;
 
       if (!isInit) cleanupEntry();
-      const maxSteps = (debugHook && debugHook('max')) || 100;
+      const maxSteps = (debugHook ? (debugHook('max') as number | undefined) : undefined) || 100;
 
       if (isInit && debugHook) {
         debugHook('init', name, ctx, eventArg);
@@ -313,7 +313,7 @@ export function createInterpreter(adapter: SignalAdapter) {
       const list = def.transitions[type];
       const result = list ? dispatchTransition(list, payload, active, type) : null;
 
-      if (result === null && !disposed) {
+      if (!result && !disposed) {
         if (list && debugHook) {
           debugHook('fail', type, active, payload);
         }

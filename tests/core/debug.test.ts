@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   final,
+  guard,
+  immediate,
   reduce,
   setDebugHook,
   state,
@@ -123,6 +125,54 @@ describe('signal-fsm/debug & logging', () => {
     expect(logger.log).toHaveBeenCalledWith('Enter state two');
     expect(logger.groupCollapsed).toHaveBeenCalledWith('Details:');
     expect(logger.groupEnd).toHaveBeenCalledTimes(1);
+  });
+
+  it('configureDebug respects explicit false and 0 overrides', () => {
+    const onEnterSpy = vi.fn();
+    const tracerSpy = vi.fn();
+
+    configureDebug({
+      validateMachine: true,
+      throwOnUnhandledEvent: true,
+      onEnter: onEnterSpy,
+      strictGuardReturn: true,
+      tracer: tracerSpy,
+      maxImmediateSteps: 5,
+    });
+
+    configureDebug({
+      validateMachine: false,
+      throwOnUnhandledEvent: false,
+      onEnter: false,
+      strictGuardReturn: false,
+      tracer: false,
+      maxImmediateSteps: 0,
+    });
+
+    // validateMachine: false should allow unreachable / invalid transitions without throwing
+    const m = createMachine({
+      one: state(
+        transition('go', 'two', guard(() => 1 as unknown as boolean)),
+      ),
+      two: final(),
+    });
+    const service = interpret(m);
+
+    // throwOnUnhandledEvent: false should not throw
+    expect(() => service.send('UNKNOWN' as never)).not.toThrow();
+
+    // strictGuardReturn: false should allow truthy non-boolean (1); onEnter/tracer: false should not fire
+    service.send('go');
+    expect(service.current()).toBe('two');
+    expect(onEnterSpy).not.toHaveBeenCalled();
+    expect(tracerSpy).not.toHaveBeenCalled();
+
+    // maxImmediateSteps: 0 should throw on the first immediate step
+    const immMachine = createMachine({
+      start: state(immediate('end')),
+      end: final(),
+    });
+    expect(() => interpret(immMachine)).toThrow(/Infinite immediate loop/);
   });
 });
 

@@ -260,4 +260,36 @@ describe('Micro-Signals Engine & Watch Paradigm', () => {
     expect(service.current()).toBe('b');
     expect(customBatches).toBe(2);
   });
+
+  it('unlinks subscriber at index 0 and avoids duplicate tracking at index 0', () => {
+    const count = signal(0);
+    let runsA = 0;
+    let runsB = 0;
+
+    // Effect A is registered at index 0 and reads `count()` twice per run
+    const stopA = effect(() => {
+      count();
+      count();
+      runsA++;
+    });
+    const stopB = effect(() => {
+      count();
+      runsB++;
+    });
+
+    expect(runsA).toBe(1);
+    expect(runsB).toBe(1);
+
+    count(1);
+    expect(runsA).toBe(2);
+    expect(runsB).toBe(2);
+
+    // Unlink subscriber at index 0 while index 1 remains active
+    stopA();
+    count(2);
+    expect(runsA).toBe(2);
+    expect(runsB).toBe(3);
+
+    stopB();
+  });
 });

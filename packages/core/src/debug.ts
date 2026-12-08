@@ -206,7 +206,7 @@ export const fsmContracts = {
     const stateNames = Object.keys(states);
 
     // 1. atLeastOneState
-    if (stateNames.length === 0) {
+    if (!stateNames.length) {
       violations.push({
         name: 'atLeastOneState',
         severity: 'error',
@@ -217,7 +217,7 @@ export const fsmContracts = {
 
     // 2. validStateNames
     for (const name of stateNames) {
-      if (name === '') {
+      if (!name) {
         violations.push({
           name: 'validStateNames',
           severity: 'error',
@@ -288,7 +288,7 @@ export const fsmContracts = {
         hasUnguardedImm &&
         (Object.keys(stateDef.transitions).length > 0 ||
           stateDef.watchers.length > 0 ||
-          stateDef.invokeKind !== InvokeKind.None)
+          stateDef.invokeKind)
       ) {
         violations.push({
           name: 'noCompetingWithUnguardedImmediate',
@@ -300,7 +300,7 @@ export const fsmContracts = {
 
       // 10. validInvokeContracts
       if (stateDef.invokeKind === InvokeKind.Function) {
-        if (stateDef.transitions['error'] === undefined) {
+        if (!stateDef.transitions['error']) {
           violations.push({
             name: 'validInvokeContracts',
             severity: 'warn',
@@ -309,7 +309,7 @@ export const fsmContracts = {
           });
         }
       } else if (stateDef.invokeKind === InvokeKind.Machine) {
-        if (stateDef.transitions['done'] !== undefined) {
+        if (stateDef.transitions['done']) {
           const childStates = (stateDef.invokeSource as MachineDef<any, any, any>).states;
           const hasFinal = Object.keys(childStates).some((k) => childStates[k]!.final);
           if (!hasFinal) {
@@ -462,7 +462,7 @@ export function createConsoleLogger(
     logger.log('Previous context', prevState);
     if (typeof event === 'string') {
       logger.log(`Event ${event}`);
-    } else if (typeof event === 'object' && event !== null) {
+    } else if (event && typeof event === 'object') {
       logger.log('Event', event);
     }
     logger.groupEnd();

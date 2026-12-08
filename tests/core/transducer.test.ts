@@ -190,5 +190,27 @@ describe('Transducer outputs & send() return values', () => {
     expect(adpSvc.send('INC')).toEqual(['min:3', 'tr:30']);
     expect(adpSvc.outputs()).toEqual(['min:3', 'tr:30']);
   });
+
+  it('preserves falsy transducer outputs (0, false, "", null) while skipping undefined', () => {
+    const machine = createMachine({
+      idle: state(
+        transition(
+          'EMIT',
+          'idle',
+          transduce((c) => ({ context: c, outputs: 0 })),
+          transduce((c) => ({ context: c, outputs: false })),
+          transduce((c) => ({ context: c, outputs: '' })),
+          transduce((c) => ({ context: c, outputs: null })),
+          transduce((c) => ({ context: c, outputs: undefined })),
+        ),
+      ),
+    });
+
+    const svc = interpret(machine);
+    const emitted = svc.send('EMIT');
+
+    expect(emitted).toEqual([0, false, '', null]);
+    expect(svc.outputs()).toEqual([0, false, '', null]);
+  });
 });
 

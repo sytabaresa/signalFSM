@@ -177,7 +177,7 @@ export async function loadSignalFsmWasm(
   };
 
   let instantiated: WebAssembly.WebAssemblyInstantiatedSource;
-  if (source === undefined) {
+  if (!source) {
     const bytes = decodeBase64(SIGNAL_FSM_WASM_BASE64);
     instantiated = await WebAssembly.instantiate(
       bytes.buffer as ArrayBuffer,
@@ -269,7 +269,7 @@ export function compileMachineToWasm<M extends MachineDef<any, any, any>>(
   let nextEventId = 1;
   const getEventId = (name: string): number => {
     let id = eventIndexByName[name];
-    if (id === undefined) {
+    if (!id) {
       id = nextEventId++;
       eventIndexByName[name] = id;
     }
@@ -372,7 +372,7 @@ export function compileMachineToWasm<M extends MachineDef<any, any, any>>(
     const flags =
       (def.final ? 1 : 0) |
       (def.immediates.length > 0 ? 2 : 0) |
-      (def.invokeKind !== InvokeKind.None ? 4 : 0);
+      (def.invokeKind ? 4 : 0);
 
     stateMeta.push({ edgeStart, edgeCount, flags });
   }
@@ -506,7 +506,7 @@ export function interpretWasm<M extends MachineDef<any, any, any>>(
     }
 
     // 2. Async / child machine invoke with AbortController + Wasm epoch guard
-    if (def.invokeKind !== InvokeKind.None) {
+    if (def.invokeKind) {
       let res: unknown;
       if (def.invokeKind === InvokeKind.Machine) {
         res = def.invokeSource;
@@ -595,7 +595,7 @@ export function interpretWasm<M extends MachineDef<any, any, any>>(
     if (disposed) return null;
 
     const evId = compiled.eventIndexByName[evName];
-    if (evId === undefined) {
+    if (!evId) {
       if (activeChild) {
         return activeChild.send(evName, payload);
       } else {
