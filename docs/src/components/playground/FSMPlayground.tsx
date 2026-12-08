@@ -5,6 +5,7 @@ import type { MachineDef, Service } from "@signal-fsm/core";
 import { effect } from "@signal-fsm/signals";
 import { CodeEditor } from "./CodeEditor";
 import { FSMCanvas } from "./FSMCanvas";
+import type { DiagramDirection } from "./graph-layout";
 import { evaluateMachineCode } from "./transpile";
 import { PLAYGROUND_EXAMPLES, type PlaygroundExample } from "./examples";
 import { resolveLanguageConfigs, type LanguageConfig } from "./languages";
@@ -24,6 +25,7 @@ export interface FSMPlaygroundProps {
   defaultLanguage?: string;
   languages?: Record<string, Partial<LanguageConfig>>;
   highlightActiveState?: boolean;
+  direction?: DiagramDirection;
   title?: string;
   defaultTab?: InspectorTab;
   height?: number | string;
@@ -42,6 +44,7 @@ export function FSMPlayground({
   defaultLanguage = "ts",
   languages: languageOverrides,
   highlightActiveState: initialHighlight = false,
+  direction: initialDirection = "LR",
   title: initialTitle = "signalFSM Machine",
   defaultTab = "code",
   height = 460,
@@ -92,6 +95,9 @@ export function FSMPlayground({
   const activeCode = codeByLang[activeLangId] ?? "";
 
   const [title, setTitle] = useState<string>(initialTitle);
+  const [direction, setDirection] = useState<DiagramDirection>(
+    initialDirection ?? defaultExample.direction ?? "LR",
+  );
   const [activeTab, setActiveTab] = useState<InspectorTab>(defaultTab);
   const [autoRun, setAutoRun] = useState<boolean>(true);
   const [highlightActiveState, setHighlightActiveState] = useState<boolean>(initialHighlight);
@@ -106,10 +112,12 @@ export function FSMPlayground({
   const [outputHistory, setOutputHistory] = useState<unknown[]>([]);
   const [childInfo, setChildInfo] = useState<{ current: string; context: unknown } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [errorDismissed, setErrorDismissed] = useState<boolean>(false);
   const [logs, setLogs] = useState<LogEntry[]>([]);
 
   const serviceRef = useRef<Service<any> | null>(null);
   const stopEffectRef = useRef<(() => void) | null>(null);
+  const evalDisposeRef = useRef<(() => void) | null>(null);
   const logSeq = useRef(0);
 
   const pushLog = useCallback((kind: LogEntry["kind"], message: string) => {
@@ -144,6 +152,10 @@ export function FSMPlayground({
         stopEffectRef.current();
         stopEffectRef.current = null;
       }
+      if (evalDisposeRef.current) {
+        evalDisposeRef.current();
+        evalDisposeRef.current = null;
+      }
       if (serviceRef.current) {
         try {
           serviceRef.current.dispose();
@@ -159,11 +171,14 @@ export function FSMPlayground({
 
       if (res.error || !res.service) {
         setError(res.error ?? "Failed to initialize machine");
+        setErrorDismissed(false);
         return;
       }
 
       setError(null);
+      setErrorDismissed(false);
       serviceRef.current = res.service;
+      evalDisposeRef.current = res.dispose ?? null;
       setMachine(res.machine);
       setOutputHistory([]);
       setLogs([]);
@@ -196,6 +211,9 @@ export function FSMPlayground({
     return () => {
       if (stopEffectRef.current) {
         stopEffectRef.current();
+      }
+      if (evalDisposeRef.current) {
+        evalDisposeRef.current();
       }
       if (serviceRef.current) {
         try {
@@ -267,6 +285,7 @@ export function FSMPlayground({
         const msg = err instanceof Error ? err.message : String(err);
         pushLog("error", msg);
         setError(msg);
+        setErrorDismissed(false);
       }
     },
     [payloadText, pushLog, syncSnapshot],
@@ -275,6 +294,7 @@ export function FSMPlayground({
   const handleSelectExample = (ex: PlaygroundExample) => {
     setSelectedExampleId(ex.id);
     setTitle(ex.title);
+    setDirection(ex.direction ?? "LR");
     const nextMap = buildCodeMap(ex.code, ex.codes);
     setCodeByLang(nextMap);
     const targetLang = nextMap[activeLangId] ? activeLangId : "ts";
@@ -318,9 +338,34 @@ export function FSMPlayground({
   return (
     <div
       style={{ height: containerHeight }}
-      className={`my-4 flex overflow-hidden rounded-xl border border-slate-700/70 bg-[#0f1117] text-slate-100 shadow-xl ${mode === "page" ? "my-0 rounded-none border-x-0 border-b-0" : ""
+      className={`relative my-4 flex overflow-hidden rounded-xl border border-slate-700/70 bg-[#0f1117] text-slate-100 shadow-xl ${mode === "page" ? "my-0 rounded-none border-x-0 border-b-0" : ""
         }`}
     >
+      {/* Floating Error Notification Toast */}
+      {error && !errorDismissed && (
+        <div
+          role="alert"
+          className="absolute bottom-14 left-3 z-30 flex max-w-md items-start gap-2.5 rounded-lg border border-rose-500/60 bg-rose-950/95 px-3 py-2.5 text-xs text-rose-100 shadow-2xl backdrop-blur"
+        >
+          <span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-rose-500/30 font-bold text-rose-300">
+            !
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="font-semibold text-rose-200">Code / Runtime Error</div>
+            <div className="mt-0.5 break-words font-mono text-[11px] text-rose-100/90">
+              {error}
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setErrorDismissed(true)}
+            aria-label="Dismiss error notification"
+            className="shrink-0 rounded px-1.5 py-0.5 text-rose-300 hover:bg-rose-800/60 hover:text-white"
+          >
+            ✕
+          </button>
+        </div>
+      )}
       {/* Page Mode: Left Examples Menu */}
       {mode === "page" && (
         <aside className="hidden w-64 shrink-0 flex-col border-r border-slate-800 bg-[#14171f] md:flex">
@@ -390,6 +435,7 @@ export function FSMPlayground({
             childCurrentState={childInfo?.current ?? null}
             isFinal={isFinal}
             title={title}
+            direction={direction}
             onSendEvent={handleSendEvent}
             onReset={() => {
               const runner = activeLang.executable ? activeLang : langConfigs.ts!;

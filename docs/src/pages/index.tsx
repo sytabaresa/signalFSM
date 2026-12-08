@@ -1,7 +1,6 @@
 import { HomeLayout } from "fumadocs-ui/layouts/home";
 import Link from "fumadocs-core/link";
-import { FSMPlayground } from "../components/playground/FSMPlayground";
-import { PLAYGROUND_EXAMPLES } from "../components/playground/examples";
+import { HomePlaygroundSection } from "../components/playground/HomePlaygroundSection";
 
 export async function getConfig() {
   return {
@@ -15,8 +14,6 @@ export async function getConfig() {
 }
 
 export default function HomePage() {
-  const fetchExample = PLAYGROUND_EXAMPLES[0]!;
-
   return (
     <HomeLayout
       githubUrl="https://github.com/sytabaresa/signalFSM"
@@ -90,30 +87,7 @@ export default function HomePage() {
         </section>
 
         {/* Interactive Hero Playground */}
-        <section className="space-y-3">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-lg font-semibold">Try it live in your browser</h2>
-              <p className="text-sm text-fd-muted-foreground">
-                Click event pills on the diagram or edit the TypeScript code in real time.
-              </p>
-            </div>
-            <Link
-              href="/playground"
-              className="text-sm font-medium text-indigo-500 hover:underline"
-            >
-              Full-page Playground →
-            </Link>
-          </div>
-          <FSMPlayground
-            code={fetchExample.code}
-            codes={fetchExample.codes}
-            highlightActiveState={true}
-            title="fetch"
-            defaultTab="code"
-            height={460}
-          />
-        </section>
+        <HomePlaygroundSection />
 
         {/* Feature Grid */}
         <section className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">

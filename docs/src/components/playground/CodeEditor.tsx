@@ -131,6 +131,14 @@ export function CodeEditor({
     };
   }, [code, syntaxLanguage, colorized]);
 
+  // Compute contiguous [startLine, lineCount] for the smooth sliding highlight band
+  const activeBand = useMemo(() => {
+    if (activeLines.size === 0) return null;
+    const min = Math.min(...activeLines);
+    const max = Math.max(...activeLines);
+    return { start: min, count: max - min + 1 };
+  }, [activeLines]);
+
   // Smoothly scroll highlighted line into view when currentState changes
   useEffect(() => {
     if (!highlightActiveState || activeLines.size === 0) return;
@@ -138,10 +146,10 @@ export function CodeEditor({
     const lineHeight = 19.2; // 12px * 1.6
     const targetTop = Math.max(0, firstLine * lineHeight - 60);
     if (textareaRef.current) {
-      textareaRef.current.scrollTop = targetTop;
+      textareaRef.current.scrollTo({ top: targetTop, behavior: "smooth" });
     }
     if (preRef.current) {
-      preRef.current.scrollTop = targetTop;
+      preRef.current.scrollTo({ top: targetTop, behavior: "smooth" });
     }
   }, [currentState, highlightActiveState, activeLines]);
 
@@ -160,23 +168,29 @@ export function CodeEditor({
       <pre
         ref={preRef}
         aria-hidden={editable}
-        className={`m-0 h-full w-full overflow-auto py-3 ${
-          editable ? "pointer-events-none select-none" : "select-text"
-        }`}
+        className={`relative m-0 h-full w-full overflow-auto py-3 ${editable ? "pointer-events-none select-none" : "select-text"
+          }`}
         style={{ tabSize: 2 }}
       >
-        <code className="block min-w-full">
+        {/* Smoothly sliding active-state highlight band */}
+        <div
+          aria-hidden="true"
+          style={{
+            transform: activeBand
+              ? `translateY(${activeBand.start * 19.2}px)`
+              : "translateY(0px)",
+            height: activeBand ? `${activeBand.count * 19.2}px` : "0px",
+            opacity: activeBand ? 1 : 0,
+          }}
+          className="pointer-events-none absolute left-0 right-0 top-3 z-0 bg-blue-500/18 shadow-[inset_2px_0_0_#60a5fa] transition-[transform,height,opacity] duration-300 ease-out"
+        />
+        <code className="relative z-10 block min-w-full">
           {(tokenLines ?? rawLines.map((l) => [{ content: l, color: "#e6edf3" } as ThemedToken])).map(
             (lineTokens, lineIdx) => {
-              const isHighlighted = activeLines.has(lineIdx);
               return (
                 <div
                   key={lineIdx}
-                  className={`flex min-h-[19.2px] px-3 ${
-                    isHighlighted
-                      ? "bg-blue-500/20 shadow-[inset_2px_0_0_#60a5fa]"
-                      : ""
-                  }`}
+                  className="flex min-h-[19.2px] px-3"
                 >
                   <span className="mr-3 inline-block w-7 shrink-0 select-none text-right text-[11px] text-slate-600">
                     {lineIdx + 1}

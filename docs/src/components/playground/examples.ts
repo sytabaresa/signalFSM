@@ -1,8 +1,11 @@
+import type { DiagramDirection } from "./graph-layout";
+
 export interface PlaygroundExample {
   id: string;
   title: string;
   category: "Concepts" | "Tutorials" | "Cookbook";
   description: string;
+  direction?: DiagramDirection;
   code: string;
   codes?: Partial<Record<string, string>>;
 }
@@ -254,6 +257,7 @@ const service = interpret(passwordMachine);`,
     title: "Child Machine & History",
     category: "Concepts",
     description: "Composing an independent child machine with invokeMachine and withHistory().",
+    direction: "TB",
     code: `import { createMachine, state, final, transition, invokeMachine, withHistory, reduce } from '@signal-fsm/core';
 import { interpret } from '@signal-fsm/signals';
 
@@ -282,12 +286,43 @@ const orderMachine = createMachine(
 const service = interpret(orderMachine);`,
   },
   {
-    id: "traffic-light",
-    title: "Traffic Light",
+    id: "pacman-ghost",
+    title: "Pacman Ghost AI",
     category: "Cookbook",
-    description: "Cyclic state transitions with pedestrian crossing guard.",
-    code: `import { createMachine, state, transition, reduce, output } from '@signal-fsm/core';
+    description: "Classic Pacman ghost statechart: scatter, chase, frightened, and eaten.",
+    code: `import { createMachine, state, transition, guard, reduce, output } from '@signal-fsm/core';
 import { interpret } from '@signal-fsm/signals';
+
+const ghostMachine = createMachine(
+  {
+    scatter: state(
+      transition('MODE_TIMER', 'chase', output(() => 'TARGET_PACMAN')),
+      transition('POWER_PELLET', 'frightened', reduce((ctx) => ({ ...ctx, vulnerable: true })), output(() => 'TURN_BLUE')),
+    ),
+    chase: state(
+      transition('MODE_TIMER', 'scatter', output(() => 'RETURN_CORNER')),
+      transition('POWER_PELLET', 'frightened', reduce((ctx) => ({ ...ctx, vulnerable: true })), output(() => 'TURN_BLUE')),
+    ),
+    frightened: state(
+      transition('EATEN', 'eaten', reduce((ctx) => ({ ...ctx, vulnerable: false, score: ctx.score + 200 })), output(() => 'SHOW_EYES')),
+      transition('CALM_DOWN', 'chase', reduce((ctx) => ({ ...ctx, vulnerable: false })), output(() => 'RESTORE_COLOR')),
+    ),
+    eaten: state(
+      transition('REACH_HOME', 'scatter', guard((ctx) => !ctx.vulnerable), output(() => 'RESPAWN')),
+    ),
+  },
+  { vulnerable: false, score: 0 },
+);
+
+const service = interpret(ghostMachine);`,
+  },
+  {
+    id: "traffic-light",
+    title: "Traffic Semaphore",
+    category: "Cookbook",
+    description: "Cyclic state transitions with automatic setTimeout TIMER and pedestrian crossing.",
+    code: `import { createMachine, state, transition, reduce, output } from '@signal-fsm/core';
+import { interpret, effect } from '@signal-fsm/signals';
 
 const trafficMachine = createMachine(
   {
@@ -305,7 +340,15 @@ const trafficMachine = createMachine(
   { waiting: false },
 );
 
-const service = interpret(trafficMachine);`,
+const service = interpret(trafficMachine);
+
+// Automatically dispatch TIMER on each state entry (cleans up on transition or dispose)
+effect(() => {
+  const current = service.current();
+  const delay = current === 'yellow' ? 3000 : 6000;
+  const timer = setTimeout(() => service.send('TIMER'), delay);
+  return () => clearTimeout(timer);
+});`,
   },
   {
     id: "auth-flow",

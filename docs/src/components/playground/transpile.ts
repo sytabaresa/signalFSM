@@ -11,6 +11,7 @@ export interface EvalResult {
   machine: MachineDef | null;
   logs: string[];
   error: string | null;
+  dispose?: () => void;
 }
 
 function formatLogArg(arg: unknown): string {
@@ -48,6 +49,13 @@ export function evaluateMachineCode(
     return s;
   };
 
+  const userDisposables: Array<() => void> = [];
+  const trackedEffect: typeof signals.effect = (fn) => {
+    const stop = signals.effect(fn);
+    userDisposables.push(stop);
+    return stop;
+  };
+
   const modules: Record<string, Record<string, unknown>> = {
     "@signal-fsm/core": {
       ...core,
@@ -63,6 +71,7 @@ export function evaluateMachineCode(
     "@signal-fsm/signals": {
       ...signals,
       interpret: trackedInterpret,
+      effect: trackedEffect,
     },
     "@signal-fsm/minimal": {
       ...minimal,
@@ -128,6 +137,15 @@ export function evaluateMachineCode(
       machine: lastService.machine ?? lastMachine,
       logs,
       error: null,
+      dispose: () => {
+        for (const stop of userDisposables) {
+          try {
+            stop();
+          } catch {
+            // ignore
+          }
+        }
+      },
     };
   } catch (err) {
     return {

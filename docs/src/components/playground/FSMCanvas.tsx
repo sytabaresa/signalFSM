@@ -1,41 +1,60 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo } from "react";
 import {
   Background,
   BackgroundVariant,
   BaseEdge,
   Controls,
   EdgeLabelRenderer,
-  getBezierPath,
+  getSmoothStepPath,
   Handle,
   MarkerType,
   Position,
   ReactFlow,
   ReactFlowProvider,
+  useNodesInitialized,
+  useReactFlow,
   type EdgeProps,
   type NodeProps,
 } from "@xyflow/react";
 import { InvokeKind, type MachineDef } from "@signal-fsm/core";
 import {
   buildReactFlowGraph,
+  type DiagramDirection,
   type GroupNodeData,
   type HistoryNodeData,
   type StateNodeData,
   type TransitionEdgeData,
 } from "./graph-layout";
 
+const HIDDEN_HANDLE = "!h-2 !w-2 !border-0 !bg-transparent !pointer-events-none";
+
+function FourSidedHandles() {
+  return (
+    <>
+      <Handle id="left-tgt" type="target" position={Position.Left} className={HIDDEN_HANDLE} />
+      <Handle id="left-src" type="source" position={Position.Left} className={HIDDEN_HANDLE} />
+      <Handle id="right-tgt" type="target" position={Position.Right} className={HIDDEN_HANDLE} />
+      <Handle id="right-src" type="source" position={Position.Right} className={HIDDEN_HANDLE} />
+      <Handle id="top-tgt" type="target" position={Position.Top} className={HIDDEN_HANDLE} />
+      <Handle id="top-src" type="source" position={Position.Top} className={HIDDEN_HANDLE} />
+      <Handle id="bottom-tgt" type="target" position={Position.Bottom} className={HIDDEN_HANDLE} />
+      <Handle id="bottom-src" type="source" position={Position.Bottom} className={HIDDEN_HANDLE} />
+    </>
+  );
+}
+
 function StateNode({ data }: NodeProps) {
   const d = data as StateNodeData;
   return (
     <div
-      className={`relative flex h-12 min-w-[140px] items-center justify-center gap-2 rounded-lg border-2 px-3.5 font-mono text-xs font-semibold transition-all ${
-        d.isCurrent
+      className={`relative flex h-12 min-w-[140px] items-center justify-center gap-2 rounded-lg border-2 px-3.5 font-mono text-xs font-semibold transition-all ${d.isCurrent
           ? "border-blue-400 bg-[#1e293b] text-white shadow-[0_0_20px_rgba(59,130,246,0.45)]"
           : "border-slate-600/80 bg-[#232834] text-slate-300"
-      }`}
+        }`}
     >
-      <Handle type="target" position={Position.Left} className="!h-2 !w-2 !border-0 !bg-transparent" />
+      <FourSidedHandles />
       {d.isFinal && (
         <span
           title="Final state"
@@ -50,7 +69,6 @@ function StateNode({ data }: NodeProps) {
           async
         </span>
       )}
-      <Handle type="source" position={Position.Right} className="!h-2 !w-2 !border-0 !bg-transparent" />
     </div>
   );
 }
@@ -59,13 +77,12 @@ function GroupNode({ data }: NodeProps) {
   const d = data as GroupNodeData;
   return (
     <div
-      className={`h-full w-full rounded-xl border-2 transition-all ${
-        d.isCurrent
+      className={`h-full w-full rounded-xl border-2 transition-all ${d.isCurrent
           ? "border-blue-400/90 bg-[#182032]/75 shadow-[0_0_22px_rgba(59,130,246,0.3)]"
           : "border-slate-600/70 bg-[#181c26]/70"
-      }`}
+        }`}
     >
-      <Handle type="target" position={Position.Left} className="!h-2 !w-2 !border-0 !bg-transparent" />
+      <FourSidedHandles />
       <div className="flex items-center justify-between border-b border-slate-700/60 bg-[#1e2330]/90 px-3 py-1.5 rounded-t-[10px]">
         <span className="font-mono text-[11px] font-semibold text-slate-200">{d.label}</span>
         <div className="flex items-center gap-1.5">
@@ -79,16 +96,23 @@ function GroupNode({ data }: NodeProps) {
           </span>
         </div>
       </div>
-      <Handle type="source" position={Position.Right} className="!h-2 !w-2 !border-0 !bg-transparent" />
     </div>
   );
 }
 
 function InitialNode() {
   return (
-    <div className="flex h-4 w-4 items-center justify-center rounded-full bg-slate-200 shadow">
-      <Handle type="source" position={Position.Right} className="!h-1 !w-1 !border-0 !bg-transparent" />
-    </div>
+    <svg width="24" height="24" viewBox="0 0 24 24" className="overflow-visible pointer-events-none">
+      <circle cx="5" cy="5" r="3.5" fill="#e2e8f0" />
+      <path
+        d="M 5 8.5 Q 5 16 17 16"
+        fill="none"
+        stroke="#e2e8f0"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+      />
+      <path d="M 15 12.5 L 22 16 L 15 19.5 Z" fill="#e2e8f0" />
+    </svg>
   );
 }
 
@@ -122,23 +146,74 @@ function TransitionEdge({
   let labelY = 0;
 
   if (d.isSelfLoop) {
-    const loopW = 46;
-    const loopH = 54;
-    edgePath = `M ${sourceX - 24} ${sourceY - 24} C ${sourceX - 24} ${sourceY - 24 - loopH}, ${sourceX + loopW} ${sourceY - 24 - loopH}, ${sourceX + 18} ${sourceY - 24}`;
-    labelX = sourceX + 6;
-    labelY = sourceY - 24 - loopH * 0.72;
+    const w = 22;
+    const h = 38;
+    const r = 8;
+    edgePath = [
+      `M ${sourceX - w} ${sourceY}`,
+      `L ${sourceX - w} ${sourceY - h + r}`,
+      `Q ${sourceX - w} ${sourceY - h} ${sourceX - w + r} ${sourceY - h}`,
+      `L ${sourceX + w - r} ${sourceY - h}`,
+      `Q ${sourceX + w} ${sourceY - h} ${sourceX + w} ${sourceY - h + r}`,
+      `L ${sourceX + w} ${sourceY}`,
+    ].join(" ");
+    labelX = sourceX;
+    labelY = sourceY - h;
+  } else if (d.isBackward) {
+    const slot = d.slotIndex ?? 0;
+    const useAlt = slot % 2 === 1;
+    const dir = useAlt ? 1 : -1;
+    const span = 46 + Math.floor(slot / 2) * 38;
+    const r = 10;
+
+    if (d.direction === "TB") {
+      // Orthogonal loop to the right (or left) of vertically-arranged nodes
+      const railX = (dir > 0 ? Math.min(sourceX, targetX) - span : Math.max(sourceX, targetX) + span);
+      const sxDir = railX > sourceX ? 1 : -1;
+      const syDir = targetY > sourceY ? 1 : -1;
+      edgePath = [
+        `M ${sourceX} ${sourceY}`,
+        `L ${railX - sxDir * r} ${sourceY}`,
+        `Q ${railX} ${sourceY} ${railX} ${sourceY + syDir * r}`,
+        `L ${railX} ${targetY - syDir * r}`,
+        `Q ${railX} ${targetY} ${railX - sxDir * r} ${targetY}`,
+        `L ${targetX} ${targetY}`,
+      ].join(" ");
+      labelX = railX;
+      labelY = (sourceY + targetY) / 2;
+    } else {
+      // Orthogonal loop above (or below) horizontally-arranged nodes
+      const railY = (dir < 0 ? Math.min(sourceY, targetY) - span : Math.max(sourceY, targetY) + span);
+      const syDir = railY > sourceY ? 1 : -1;
+      const sxDir = targetX > sourceX ? 1 : -1;
+      edgePath = [
+        `M ${sourceX} ${sourceY}`,
+        `L ${sourceX} ${railY - syDir * r}`,
+        `Q ${sourceX} ${railY} ${sourceX + sxDir * r} ${railY}`,
+        `L ${targetX - sxDir * r} ${railY}`,
+        `Q ${targetX} ${railY} ${targetX} ${railY - syDir * r}`,
+        `L ${targetX} ${targetY}`,
+      ].join(" ");
+      labelX = (sourceX + targetX) / 2;
+      labelY = railY;
+    }
   } else {
-    const [path, lx, ly] = getBezierPath({
+    const slot = d.slotIndex ?? 0;
+    const total = d.pairTotal ?? 1;
+    const offset = total > 1 ? (slot - (total - 1) / 2) * 28 : 0;
+    const [path, lx, ly] = getSmoothStepPath({
       sourceX,
       sourceY,
       sourcePosition,
       targetX,
       targetY,
       targetPosition,
+      borderRadius: 10,
+      offset: 20 + Math.abs(offset),
     });
     edgePath = path;
     labelX = lx;
-    labelY = ly;
+    labelY = ly + (d.direction === "TB" ? 0 : offset * 0.5);
   }
 
   const stroke =
@@ -179,13 +254,12 @@ function TransitionEdge({
               type="button"
               disabled={!d.isEnabled || d.kind !== "transition"}
               onClick={() => d.isEnabled && d.kind === "transition" && d.onSendEvent?.(d.label)}
-              className={`rounded-full px-2.5 py-0.5 font-mono text-[11px] font-semibold tracking-tight shadow transition-all ${
-                d.isEnabled && d.kind === "transition"
+              className={`rounded-full px-2.5 py-0.5 font-mono text-[11px] font-semibold tracking-tight shadow transition-all ${d.isEnabled && d.kind === "transition"
                   ? "cursor-pointer bg-[#3b82f6] text-white hover:bg-[#2563eb] hover:scale-105 ring-2 ring-blue-400/30"
                   : d.isHighlighted
                     ? "cursor-default border border-slate-500 bg-slate-700 text-slate-200"
                     : "cursor-not-allowed border border-slate-700/80 bg-[#2a303d] text-slate-400 opacity-85"
-              }`}
+                }`}
             >
               {d.label}
             </button>
@@ -218,8 +292,38 @@ interface FSMCanvasProps {
   childCurrentState?: string | null;
   isFinal: boolean;
   title?: string;
+  direction?: DiagramDirection;
   onSendEvent: (event: string) => void;
   onReset: () => void;
+}
+
+function AutoFitView({
+  machine,
+  nodeCount,
+  direction,
+}: {
+  machine: MachineDef;
+  nodeCount: number;
+  direction: DiagramDirection;
+}) {
+  const { fitView } = useReactFlow();
+  const nodesInitialized = useNodesInitialized();
+
+  useEffect(() => {
+    if (!nodesInitialized) return;
+    const raf = requestAnimationFrame(() => {
+      void fitView({ padding: 0.24, duration: 120, maxZoom: 0.9 });
+    });
+    const timer = setTimeout(() => {
+      void fitView({ padding: 0.24, duration: 120, maxZoom: 0.9 });
+    }, 60);
+    return () => {
+      cancelAnimationFrame(raf);
+      clearTimeout(timer);
+    };
+  }, [machine, nodeCount, direction, nodesInitialized, fitView]);
+
+  return null;
 }
 
 export function FSMCanvas({
@@ -228,13 +332,14 @@ export function FSMCanvas({
   childCurrentState,
   isFinal,
   title = "machine",
+  direction = "LR",
   onSendEvent,
   onReset,
 }: FSMCanvasProps) {
   const { nodes, edges } = useMemo(() => {
     if (!machine) return { nodes: [], edges: [] };
-    return buildReactFlowGraph(machine, currentState, childCurrentState, onSendEvent);
-  }, [machine, currentState, childCurrentState, onSendEvent]);
+    return buildReactFlowGraph(machine, currentState, childCurrentState, onSendEvent, direction);
+  }, [machine, currentState, childCurrentState, onSendEvent, direction]);
 
   if (!machine) {
     return (
@@ -251,11 +356,10 @@ export function FSMCanvas({
         <div className="pointer-events-auto flex items-center gap-2 rounded-md border border-slate-700/80 bg-[#1e2330]/95 px-2.5 py-1 shadow">
           <span className="font-mono text-xs font-semibold text-slate-200">{title}</span>
           <span
-            className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-medium ${
-              isFinal
+            className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-medium ${isFinal
                 ? "border border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
                 : "border border-blue-500/40 bg-blue-500/15 text-blue-300"
-            }`}
+              }`}
           >
             {currentState}
             {isFinal ? " (final)" : ""}
@@ -278,15 +382,15 @@ export function FSMCanvas({
           nodeTypes={nodeTypes}
           edgeTypes={edgeTypes}
           fitView
-          fitViewOptions={{ padding: 0.28 }}
-          minZoom={0.35}
+          fitViewOptions={{ padding: 0.24, maxZoom: 0.9 }}
+          minZoom={0.2}
           maxZoom={1.8}
           nodesDraggable={false}
           nodesConnectable={false}
           elementsSelectable={false}
           proOptions={{ hideAttribution: true }}
-          colorMode="dark"
         >
+          <AutoFitView machine={machine} nodeCount={nodes.length} direction={direction} />
           <Background variant={BackgroundVariant.Dots} gap={20} size={1} color="#334155" />
           <Controls showInteractive={false} position="bottom-left" />
         </ReactFlow>
@@ -299,14 +403,15 @@ export function FSMCanvas({
           nodeTypes={nodeTypes}
           edgeTypes={edgeTypes}
           fitView
-          fitViewOptions={{ padding: 0.28 }}
-          minZoom={0.35}
+          fitViewOptions={{ padding: 0.24, maxZoom: 0.9 }}
+          minZoom={0.2}
           maxZoom={1.8}
           nodesDraggable={false}
           nodesConnectable={false}
           elementsSelectable={false}
           proOptions={{ hideAttribution: true }}
         >
+          <AutoFitView machine={machine} nodeCount={nodes.length} direction={direction} />
           <Background variant={BackgroundVariant.Dots} gap={20} size={1} color="#334155" />
           <Controls showInteractive={false} position="bottom-left" />
         </ReactFlow>
