@@ -2,6 +2,10 @@ import { HomeLayout } from "fumadocs-ui/layouts/home";
 import Link from "fumadocs-core/link";
 import { BrandTitle } from "../components/BrandTitle";
 import { HomePlaygroundSection } from "../components/playground/HomePlaygroundSection";
+import { formatKB, getScenario } from "../lib/sizes";
+
+const minimalSize = formatKB(getScenario("vanilla-core-callback").minifiedBytes);
+const minimalGzip = formatKB(getScenario("vanilla-core-callback").gzipBytes);
 
 export async function getConfig() {
   return {
@@ -9,7 +13,7 @@ export async function getConfig() {
     data: {
       title: "signalFSM — Signals-Native Finite State Machines & Statecharts",
       description:
-        "A tiny (~2kB), functional, TypeScript-first finite state machine and state transducer library powered by push-pull Signals, spanning UI frameworks to Wasm, C99, and MicroPython.",
+        `A tiny (${minimalGzip} gzip), functional, TypeScript-first finite state machine and state transducer library powered by push-pull Signals, spanning UI frameworks to Wasm, C99, and MicroPython.`,
     },
   };
 }
@@ -37,7 +41,7 @@ export default function HomePage() {
           <div className="inline-flex items-center gap-2 rounded-full border border-indigo-500/30 bg-indigo-500/10 px-3 py-1 text-xs font-medium text-indigo-600 dark:text-indigo-300">
             <span>v0.1.0</span>
             <span>·</span>
-            <span>~2.7 kB minimal · 3.9 kB Wasm · C99 · MicroPython</span>
+            <span>~{minimalSize} minimal · 3.9 kB Wasm · C99 · MicroPython</span>
           </div>
 
           <h1 className="mx-auto max-w-3xl text-4xl font-bold tracking-tight sm:text-6xl">

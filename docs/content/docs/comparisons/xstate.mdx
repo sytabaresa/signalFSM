@@ -9,7 +9,7 @@ XState is the most feature-complete SCXML-aligned actor & statechart library for
 
 | Dimension | XState (v5) | `signalFSM` |
 | :--- | :--- | :--- |
-| **Core Bundle Size** | ~15–25 kB+ min (depending on features) | **2.7 kB** (`minimal`) / **5.1 kB** (`signals`) |
+| **Core Bundle Size** | ~15–25 kB+ min (depending on features) | **<SizeValue scenario="vanilla-core-callback" format="kb" />** (`minimal`) / **<SizeValue scenario="vanilla-signals" format="kb" />** (`signals`) |
 | **Reactivity Model** | Subscription snapshots (`actor.subscribe`) | **Push-pull Signals** (`current()`, `context()`, `outputs()`, `computed()`, `effect()`) |
 | **Machine Definition** | Nested config object (`{ id, initial, states, on }`) | Functional DSL (`createMachine`, `state`, `transition`, `guard`, `reduce`, `output`) |
 | **Hierarchy** | Compound & parallel states (`type: 'parallel'`, history pseudo-states) | Flat `StatesMap` + `invokeMachine(child)` + `withHistory(machine)` |

@@ -3,7 +3,7 @@ title: Minimal / Vanilla JS
 description: Zero-signal callback-only interpreter (~1.3 kB gzip) via @signalfsm/minimal.
 ---
 
-`@signalfsm/minimal` provides a callback-only `interpret()` with zero imports from `@signalfsm/signals`, ideal for workers, Node services, or ultra-small bundles (`2,689 B` min / `1,298 B` gzip).
+`@signalfsm/minimal` provides a callback-only `interpret()` with zero imports from `@signalfsm/signals`, ideal for workers, Node services, or ultra-small bundles (`<SizeValue scenario="vanilla-core-callback" />` min / `<SizeValue scenario="vanilla-core-callback" metric="gzipBytes" />` gzip).
 
 ```ts
 import { createMachine, state, transition, reduce, interpret } from '@signalfsm/minimal';

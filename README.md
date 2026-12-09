@@ -92,14 +92,14 @@ No runtime dependencies in `@signalfsm/core`. Measured with `esbuild` minificati
 
 | Target / Scenario                      |    Minified |        Gzip |  Brotli | Notes                                  |
 | -------------------------------------- | ----------: | ----------: | ------: | -------------------------------------- |
-| `vanilla-core-callback` (`minimal`)    | **2,689 B** | **1,298 B** | 1,196 B | Zero-signal callback-only core         |
+| `vanilla-core-callback` (`minimal`)    | **3,001 B** | **1,500 B** | 1,375 B | Zero-signal callback-only core         |
 | `signalfsm.wasm` (raw C99 → Wasm)      | **3,981 B** |           — |       — | Clang `wasm32 -Oz -nostdlib` binary    |
-| `vue-reactivity` (`@signalfsm/vue`)    | **3,943 B** | **1,796 B** | 1,664 B | Adapter + minimal DSL                  |
-| `preact-signals` (`@signalfsm/preact`) | **4,200 B** | **1,914 B** | 1,779 B | Adapter + minimal DSL                  |
-| `solid` (`@signalfsm/solid`)           | **4,463 B** | **2,043 B** | 1,907 B | Native `createSignal` / `createMemo`   |
-| `vanilla-signals` (`signalfsm`)        | **5,187 B** | **2,324 B** | 2,149 B | Built-in micro-signals + `compat` DSL  |
-| `svelte-store` (`@signalfsm/svelte`)   | **5,131 B** | **2,299 B** | 2,120 B | `toSvelteStore(service)` wrapper       |
-| `react-signals` (`@signalfsm/react`)   | **7,728 B** | **3,158 B** | 2,905 B | `useSyncExternalStore` + `useSelector` |
+| `vue-reactivity` (`@signalfsm/vue`)    | **4,447 B** | **2,110 B** | 1,944 B | Adapter + minimal DSL                  |
+| `preact-signals` (`@signalfsm/preact`) | **4,131 B** | **1,964 B** | 1,818 B | Adapter + minimal DSL                  |
+| `solid` (`@signalfsm/solid`)           | **4,387 B** | **2,094 B** | 1,937 B | Native `createSignal` / `createMemo`   |
+| `vanilla-signals` (`signalfsm`)        | **5,106 B** | **2,370 B** | 2,211 B | Built-in micro-signals + `compat` DSL  |
+| `svelte-store` (`@signalfsm/svelte`)   | **5,217 B** | **2,409 B** | 2,244 B | `toSvelteStore(service)` wrapper       |
+| `react-signals` (`@signalfsm/react`)   | **7,463 B** | **3,140 B** | 2,917 B | `useSyncExternalStore` + `useSelector` |
 
 ---
 

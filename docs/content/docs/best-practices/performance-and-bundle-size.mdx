@@ -11,14 +11,5 @@ description: Monomorphic core design, zero-allocation hot paths, and measured bu
 
 ## Measured Bundle Sizes (`sizes.json`)
 
-| Target / Scenario | Minified | Gzip | Brotli | Notes |
-| :--- | ---: | ---: | ---: | :--- |
-| `vanilla-core-callback` (`minimal`) | **2,689 B** | **1,298 B** | 1,196 B | Zero-signal callback-only core |
-| `signalfsm.wasm` (raw C99 → Wasm) | **3,981 B** | — | — | Clang `wasm32 -Oz -nostdlib` binary |
-| `vue-reactivity` (`@signalfsm/vue`) | **3,943 B** | **1,796 B** | 1,664 B | Adapter + minimal DSL |
-| `preact-signals` (`@signalfsm/preact`) | **4,200 B** | **1,914 B** | 1,779 B | Adapter + minimal DSL |
-| `solid` (`@signalfsm/solid`) | **4,463 B** | **2,043 B** | 1,907 B | Native `createSignal` / `createMemo` |
-| `vanilla-signals` (`signalfsm`) | **5,187 B** | **2,324 B** | 2,149 B | Built-in micro-signals + `compat` DSL |
-| `svelte-store` (`@signalfsm/svelte`) | **5,131 B** | **2,299 B** | 2,120 B | `toSvelteStore(service)` wrapper |
-| `react-signals` (`@signalfsm/react`) | **7,728 B** | **3,158 B** | 2,905 B | `useSyncExternalStore` + `useSelector` |
+<SizesTable />
 
