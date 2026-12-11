@@ -131,7 +131,7 @@ export function createInterpreter(adapter: SignalAdapter) {
       let steps = 0;
 
       if (!isInit) cleanupEntry();
-      const maxSteps = (debugHook ? (debugHook('max') as number | undefined) : undefined) || 100;
+      const maxSteps = (debugHook ? (debugHook('max') as number | undefined) : undefined) ?? 100;
 
       if (isInit && debugHook) {
         debugHook('init', name, ctx, eventArg);
