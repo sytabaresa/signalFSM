@@ -63,7 +63,7 @@
     "README.md"
   ],
   "scripts": {
-    "build": "pnpm --filter \"./packages/*\" build",
+    "build": "pnpm --filter @signalfsm/core build && pnpm --filter @signalfsm/signals build && pnpm --filter \"./packages/*\" --filter \"!@signalfsm/core\" --filter \"!@signalfsm/signals\" build",
     "typecheck": "pnpm --filter \"./packages/*\" typecheck && tsc --noEmit",
     "test": "vitest run",
     "test:c": "make -C tests/c test",

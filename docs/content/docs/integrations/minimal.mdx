@@ -20,3 +20,112 @@ const service = interpret(counter, {
 service.send('INC');
 ```
 
+## Usage in Workers & Node.js
+
+The minimal interpreter is perfect for environments where you prefer explicit message-passing over reactivity or DOM bindings. The following patterns apply to both web workers and server-side Node.js workers.
+
+### Web Worker Example
+
+In a web worker, you can use the interpreter to handle state changes for an isolated computation or to manage a long-lived background task.
+
+**`worker.ts`**
+
+```ts
+import { createMachine, state, transition, reduce, interpret } from '@signalfsm/minimal';
+
+// Define your machine
+const counter = createMachine(
+  { active: state(transition('INC', 'active', reduce((ctx) => ({ count: ctx.count + 1 })))) },
+  { count: 0 },
+);
+
+// Create an interpreter with a callback
+const service = interpret(counter, {
+  onChange: ({ current, context, event }) => {
+    // Post the current state back to the main thread
+    postMessage({ type: 'STATE_UPDATE', current, context, lastEvent: event });
+  },
+});
+
+// Listen for messages from the main thread
+onmessage = (e) => {
+  if (e.data.type === 'SEND_EVENT') {
+    service.send(e.data.event);
+  }
+};
+
+// Initialize
+service.start();
+```
+
+**`main.ts`**
+
+```ts
+const worker = new Worker('./worker.js');
+
+worker.onmessage = (e) => {
+  console.log('Worker state:', e.data.current, e.data.context);
+};
+
+// Send events to the worker
+worker.postMessage({ type: 'SEND_EVENT', event: 'INC' });
+```
+
+### Node.js Example
+
+In Node.js, you can integrate the interpreter into long-running server processes or background jobs.
+
+```ts
+import { createMachine, state, transition, reduce, interpret } from '@signalfsm/minimal';
+
+const counter = createMachine(
+  { active: state(transition('INC', 'active', reduce((ctx) => ({ count: ctx.count + 1 })))) },
+  { count: 0 },
+);
+
+let currentState = 'idle';
+
+const service = interpret(counter, {
+  onChange: ({ current, context, event }) => {
+    console.log(`[${current}]`, { count: context.count });
+    currentState = current;
+  },
+});
+
+service.start();
+
+// Example: Send an event after a delay
+setTimeout(() => {
+  service.send('INC');
+}, 1000);
+
+// Example: Expose a function to control the machine
+export function incrementCounter() {
+  service.send('INC');
+}
+
+export function getCurrentState() {
+  return currentState;
+}
+```
+
+### Why Use the Minimal Package?
+
+ - **Smaller Bundle**: If you're already using a bundler (like esbuild or Webpack) and you don't need the reactivity system from `@signalfsm/signals`, the minimal package avoids adding unnecessary dependencies.
+ - **Clear Boundaries**: Using the `onChange` callback makes the flow of data explicit, which can be beneficial in server-side applications where state changes might trigger side effects like database writes or API calls.
+ - **Testability**: The callback-based nature makes it very easy to unit test the machine logic by simply providing a mock callback that records the state transitions.
+
+## Package Size Comparison
+
+The following table compares the gzipped bundle sizes of `@signalfsm/core` (with optional signal integrations) and `@signalfsm/minimal`. As you can see, the minimal package is significantly smaller, making it an excellent choice for bundle-size-sensitive applications.
+
+<SizeTable
+  scenario="vanilla-core-callback"
+  baseline="vanilla-core-callback"
+/>
+
+<ComparisonChart
+  chartId="fsm-package-size"
+  scenario="vanilla-core-callback"
+  baseline="vanilla-core-callback"
+/>
