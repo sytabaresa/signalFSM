@@ -1,6 +1,6 @@
 # signalFSM (`signalfsm` / `@signalfsm/core`)
 
-A small (~2kB), functional, and immutable Finite State Machine (FSM) / Statecharts library powered by **push-pull Signals**. Using state machines for your components brings a declarative programming approach to application state—spanning React, Solid, Preact, and Vue in the browser down to C99 microcontrollers, WebAssembly, and MicroPython in the hardware.
+A small (~2kB), functional, and immutable Finite State Machine (FSM) / Statecharts library powered by **push-pull Signals**. Using state machines for your components brings a declarative programming approach to application state—spanning React, Solid, Preact, and Vue in the browser down to C99 microcontrollers, WebAssembly, and Python / MicroPython in the hardware.
 
 > **Looking for package-by-package API docs and framework snippets?** See [docs/PACKAGES.md](./docs/PACKAGES.md).
 
