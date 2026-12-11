@@ -1,4 +1,4 @@
-# signalFSM Docs
+# signalFSM Documentation
 
 Documentation site for **signalFSM**, built with [Fumapress](https://fumapress.dev), [Fumadocs](https://fumadocs.dev), Tailwind CSS, and Vite.
 
