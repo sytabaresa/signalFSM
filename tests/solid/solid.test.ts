@@ -1,4 +1,4 @@
-import { createComputed, createEffect, createMemo, createRoot, createSignal } from 'solid-js';
+import { createEffect, createMemo, createRoot, createSignal, flush } from 'solid-js';
 import { describe, expect, it } from 'vitest';
 import {
   action,
@@ -37,9 +37,13 @@ describe('signalfsm/solid', () => {
       const svc = useMachine(machine);
       const label = createMemo(() => `${svc.current()}:${svc.context().count}`);
 
-      createComputed(() => {
-        observed.push(label());
-      });
+      createEffect<string>(
+        () => label(),
+        (val) => {
+          observed.push(val);
+        },
+      );
+      flush();
 
       expect(observed).toEqual(['idle:0']);
 
@@ -61,7 +65,9 @@ describe('signalfsm/solid', () => {
   });
 
   it('Integrates Solid signals inside guard, reduce, action, and watch', () => {
-    createRoot((dispose) => {
+    let dispose!: () => void;
+    const { svc, writes, setIsOnline } = createRoot((d) => {
+      dispose = d;
       const [isOnline, setIsOnline] = createSignal(true);
       const [writes, setWrites] = createSignal(0);
 
@@ -85,6 +91,10 @@ describe('signalfsm/solid', () => {
       );
 
       const svc = useMachine(syncMachine);
+      return { svc, writes, setIsOnline };
+    });
+
+    try {
       expect(svc.current()).toBe('online');
 
       svc.send('SYNC');
@@ -92,6 +102,7 @@ describe('signalfsm/solid', () => {
       expect(writes()).toBe(1);
 
       setIsOnline(false);
+      flush();
       expect(svc.current()).toBe('offline');
 
       // Guard blocks while offline
@@ -99,10 +110,11 @@ describe('signalfsm/solid', () => {
       expect(svc.context().synced).toBe(1);
 
       setIsOnline(true);
+      flush();
       expect(svc.current()).toBe('online');
-
+    } finally {
       dispose();
-    });
+    }
   });
 
   it('useStoreMachine provides fine-grained solid-js/store context', () => {
@@ -130,15 +142,19 @@ describe('signalfsm/solid', () => {
       let userIdEffectRuns = 0;
       let userNameEffectRuns = 0;
 
-      createEffect(() => {
-        void context.userId;
-        userIdEffectRuns++;
-      });
+      createEffect(
+        () => context.userId,
+        () => {
+          userIdEffectRuns++;
+        },
+      );
 
-      createEffect(() => {
-        void context.user?.name;
-        userNameEffectRuns++;
-      });
+      createEffect(
+        () => context.user?.name,
+        () => {
+          userNameEffectRuns++;
+        },
+      );
 
       return new Promise<void>((resolve) => {
         queueMicrotask(async () => {

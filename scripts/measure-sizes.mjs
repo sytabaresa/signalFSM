@@ -124,7 +124,7 @@ const scenarios = [
   {
     name: 'solid',
     description: 'SolidJS native signals via solidAdapter (solid-js external)',
-    external: ['solid-js', 'solid-js/store'],
+    external: ['solid-js'],
     code: `
       import { createMachine, state, final, transition } from '@signalfsm/core';
       import { useMachine } from '@signalfsm/solid';
@@ -137,8 +137,8 @@ const scenarios = [
   },
   {
     name: 'solid-store',
-    description: 'SolidJS fine-grained store context (solid-js, solid-js/store external)',
-    external: ['solid-js', 'solid-js/store'],
+    description: 'SolidJS fine-grained store context (solid-js external)',
+    external: ['solid-js'],
     code: `
       import { createMachine, state, final, transition } from '@signalfsm/core';
       import { useStoreMachine } from '@signalfsm/solid';

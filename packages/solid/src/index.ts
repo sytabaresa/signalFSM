@@ -1,14 +1,17 @@
 import {
-  batch,
-  createComputed,
   createMemo,
+  createReaction,
+  createRenderEffect,
   createRoot,
   createSignal,
+  createStore,
+  flush,
   getOwner,
   onCleanup,
+  reconcile,
   untrack,
+  type Store,
 } from 'solid-js';
-import { createStore, reconcile, type Store } from 'solid-js/store';
 import { createInterpreter, type AdapterService } from '@signalfsm/core/adapter';
 import type {
   ContextOf,
@@ -21,10 +24,13 @@ import type {
   StateOf,
 } from '@signalfsm/core';
 
-/** {@link SignalAdapter} implementation backed by SolidJS primitives (`createSignal`, `createMemo`, `createComputed`, `batch`, `untrack`). */
+/** {@link SignalAdapter} implementation backed by SolidJS primitives (`createSignal`, `createMemo`, `createReaction`, `flush`, `untrack`). */
 export const solidAdapter: SignalAdapter = {
   signal<T>(initial: T) {
-    const [read, write] = createSignal<T>(initial, { equals: Object.is });
+    const [read, write] = createSignal<T>(initial as Exclude<T, Function>, {
+      equals: Object.is,
+      ownedWrite: true,
+    });
     return {
       get: read,
       peek: () => untrack(read),
@@ -34,7 +40,7 @@ export const solidAdapter: SignalAdapter = {
     };
   },
   computed<T>(fn: () => T) {
-    const memo = createMemo(fn);
+    const memo = createMemo<T>(fn);
     return {
       get: memo,
       peek: () => untrack(memo),
@@ -42,16 +48,31 @@ export const solidAdapter: SignalAdapter = {
   },
   effect(fn: () => void | (() => void)) {
     return createRoot((dispose) => {
-      createComputed(() => {
-        const ret = fn();
-        if (typeof ret === 'function') {
-          onCleanup(ret);
+      let cleanup: void | (() => void);
+      let disposed = false;
+      const run = () => {
+        if (disposed) return;
+        if (typeof cleanup === 'function') {
+          cleanup();
+          cleanup = undefined;
+        }
+        track(() => {
+          cleanup = fn();
+        });
+      };
+      const track = createReaction(run);
+      run();
+      onCleanup(() => {
+        disposed = true;
+        if (typeof cleanup === 'function') {
+          cleanup();
+          cleanup = undefined;
         }
       });
       return dispose;
     });
   },
-  batch,
+  batch: flush,
   untrack,
 };
 
@@ -88,7 +109,7 @@ export function useMachine<M extends MachineDef<any, any, any>>(
   return interpretSolid(machine, options);
 }
 
-/** SolidJS service interface exposing `context` as a fine-grained reactive `solid-js/store` {@link Store}. */
+/** SolidJS service interface exposing `context` as a fine-grained reactive `solid-js` {@link Store}. */
 export interface StoreMachineService<M extends MachineDef<any, any, any>> {
   readonly machine: M;
   readonly current: ReadonlySignal<StateOf<M>>;
@@ -102,7 +123,7 @@ export interface StoreMachineService<M extends MachineDef<any, any, any>> {
 }
 
 /**
- * SolidJS primitive that reconciles machine context updates into a fine-grained `solid-js/store` `Store`,
+ * SolidJS primitive that reconciles machine context updates into a fine-grained `solid-js` `Store`,
  * enabling nested property tracking (`service.context.foo.bar`) without full-object re-renders.
  * @param machine - Compiled state machine definition.
  * @param options - Optional `{ onChange, initialContext, event }` configuration.
@@ -120,17 +141,15 @@ export function useStoreMachine<M extends MachineDef<any, any, any>>(
       : initialCtx;
 
   const [store, setStore] = createStore<any>(cloned);
-  let initialized = false;
 
   const stopSync = createRoot((dispose) => {
-    createComputed(() => {
-      const next = service.context();
-      if (!initialized) {
-        initialized = true;
-        return;
-      }
-      setStore(reconcile(next));
-    });
+    createRenderEffect(
+      () => service.context(),
+      (next) => {
+        setStore(reconcile(next));
+      },
+      { defer: true },
+    );
     return dispose;
   });
 

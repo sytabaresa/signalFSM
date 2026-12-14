@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-08T04:25:39.922Z",
+  "generatedAt": "2026-12-14T02:42:17.501Z",
   "package": "signalfsm",
   "scenarios": [
     {
@@ -15,8 +15,8 @@
       "description": "Full reactive FSM with built-in micro-signals (@signalfsm/core + @signalfsm/signals)",
       "external": [],
       "minifiedBytes": 5106,
-      "gzipBytes": 2370,
-      "brotliBytes": 2211
+      "gzipBytes": 2371,
+      "brotliBytes": 2209
     },
     {
       "name": "svelte-store",
@@ -24,7 +24,7 @@
       "external": [],
       "minifiedBytes": 5217,
       "gzipBytes": 2409,
-      "brotliBytes": 2244
+      "brotliBytes": 2243
     },
     {
       "name": "react-raw",
@@ -56,29 +56,27 @@
       ],
       "minifiedBytes": 4342,
       "gzipBytes": 2042,
-      "brotliBytes": 1892
+      "brotliBytes": 1891
     },
     {
       "name": "solid",
       "description": "SolidJS native signals via solidAdapter (solid-js external)",
       "external": [
-        "solid-js",
-        "solid-js/store"
+        "solid-js"
       ],
-      "minifiedBytes": 4387,
-      "gzipBytes": 2094,
-      "brotliBytes": 1937
+      "minifiedBytes": 4497,
+      "gzipBytes": 2144,
+      "brotliBytes": 1984
     },
     {
       "name": "solid-store",
-      "description": "SolidJS fine-grained store context (solid-js, solid-js/store external)",
+      "description": "SolidJS fine-grained store context (solid-js external)",
       "external": [
-        "solid-js",
-        "solid-js/store"
+        "solid-js"
       ],
-      "minifiedBytes": 4794,
-      "gzipBytes": 2241,
-      "brotliBytes": 2075
+      "minifiedBytes": 4888,
+      "gzipBytes": 2279,
+      "brotliBytes": 2127
     },
     {
       "name": "preact-signals",
@@ -87,7 +85,7 @@
         "@preact/signals-core"
       ],
       "minifiedBytes": 4131,
-      "gzipBytes": 1964,
+      "gzipBytes": 1965,
       "brotliBytes": 1818
     },
     {
@@ -115,8 +113,8 @@
       "description": "Full reactive FSM + graph validation & tracing (@signalfsm/core/debug + @signalfsm/signals)",
       "external": [],
       "minifiedBytes": 13129,
-      "gzipBytes": 5226,
-      "brotliBytes": 4753
+      "gzipBytes": 5227,
+      "brotliBytes": 4752
     }
   ]
 }

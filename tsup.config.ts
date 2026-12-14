@@ -22,7 +22,6 @@ export default defineConfig({
   external: [
     'react',
     'solid-js',
-    'solid-js/store',
     '@preact/signals-core',
     '@vue/reactivity',
     '@signalfsm/core',

@@ -15,7 +15,7 @@ A small (~2kB), functional, and immutable Finite State Machine (FSM) / Statechar
 - 📤 **Transducer & Mealy outputs**: `output()` and `transduce()` emit declarative outputs accumulated across `send()`, `immediate()`, and child `done` hops (preserving falsy values like `0`, `false`, `""`, and `null`).
 - 🛑 **Safe async cancellation**: Lazy `AbortController` (`meta.signal`) and `meta.onCleanup` in JS/Wasm, backed by an `epoch` counter that discards stale completions in 2 instructions across every target (JS, C99, Wasm, MicroPython).
 - 🧱 **Monomorphic core + optional layers**: Core builders avoid polymorphic `Object.keys()` heuristics and `Symbol.for` / `Set` allocations; `@signalfsm/core/compat` adds `robot3`-style shorthand and `@signalfsm/core/debug` adds static contracts, tracer, and `configureDebug()`.
-- 🔌 **First-class framework adapters**: `@signalfsm/react`, `@signalfsm/solid` (including `solid-js/store` reconciliation), `@signalfsm/preact`, `@signalfsm/vue`, `@signalfsm/svelte`, `@signalfsm/minimal`, or bring your own `SignalAdapter` via `createInterpreter`.
+- 🔌 **First-class framework adapters**: `@signalfsm/react`, `@signalfsm/solid` (including `solid-js` Store reconciliation), `@signalfsm/preact`, `@signalfsm/vue`, `@signalfsm/svelte`, `@signalfsm/minimal`, or bring your own `SignalAdapter` via `createInterpreter`.
 - 📦 **ES2015 ESM + CJS**: Published with dual `.js` / `.cjs` bundles and full `.d.ts` / `.d.cts` type inference.
 
 ---
