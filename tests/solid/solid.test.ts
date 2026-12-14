@@ -10,7 +10,7 @@ import {
   watch,
 } from '@signalfsm/core';
 import { createMachine, invoke } from '@signalfsm/core/compat';
-import { useMachine, useStoreMachine } from '@signalfsm/solid';
+import { interpretSolid, useMachine, useStoreMachine } from '@signalfsm/solid';
 
 describe('signalfsm/solid', () => {
   it('Drives native SolidJS createMemo and createEffect reactively and disposes on root cleanup', () => {
@@ -176,6 +176,53 @@ describe('signalfsm/solid', () => {
         });
       });
     });
+  });
+
+  it('interpretSolid transitions standalone machines and sees synchronous peek() in invoke child onChange', () => {
+    const child = createMachine(
+      {
+        step1: state(transition('NEXT', 'done', reduce((ctx) => ({ count: ctx.count + 10 })))),
+        done: final(),
+      },
+      { count: 1 },
+    );
+
+    const parent = createMachine(
+      {
+        idle: state(transition('START', 'running')),
+        running: invoke(
+          child,
+          transition(
+            'done',
+            'completed',
+            reduce((_ctx, ev: { data: { count: number } }) => ({ result: ev.data.count })),
+          ),
+        ),
+        completed: final(),
+      },
+      { result: 0 },
+    );
+
+    const seen: string[] = [];
+    const svc = interpretSolid(parent, {
+      onChange: (changed) => {
+        seen.push(`${changed.current.peek()}:${changed.isFinal.peek()}`);
+      },
+    });
+
+    expect(svc.current()).toBe('idle');
+    svc.send('START');
+    expect(svc.current()).toBe('running');
+
+    // Child transitions to final(); parent's invoke onChange must observe child isFinal.peek() === true
+    svc.send('NEXT');
+    expect(svc.current()).toBe('completed');
+    expect(svc.isFinal()).toBe(true);
+    expect(svc.context().result).toBe(11);
+    expect(seen).toContain('done:true');
+    expect(seen).toContain('completed:true');
+
+    svc.dispose();
   });
 });
 

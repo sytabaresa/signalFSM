@@ -24,17 +24,28 @@ import type {
   StateOf,
 } from '@signalfsm/core';
 
-/** {@link SignalAdapter} implementation backed by SolidJS primitives (`createSignal`, `createMemo`, `createReaction`, `flush`, `untrack`). */
+let peeking = false;
+
+/**
+ * {@link SignalAdapter} implementation backed by SolidJS 2.0 primitives (`createSignal`, `createMemo`, `createReaction`, `flush`, `untrack`).
+ *
+ * In Solid 2.0, signal writes inside `flush(...)` are deferred until `flush` exits,
+ * so `untrack(signal)` and `untrack(memo)` return pre-flush values during `onChange`
+ * callbacks. Tracking `latest` synchronously ensures `peek()` and `isFinal.peek()`
+ * always see the current state and context inside `invoke` child `onChange` handlers.
+ */
 export const solidAdapter: SignalAdapter = {
   signal<T>(initial: T) {
+    let latest = initial;
     const [read, write] = createSignal<T>(initial as Exclude<T, Function>, {
       equals: Object.is,
       ownedWrite: true,
     });
     return {
-      get: read,
-      peek: () => untrack(read),
+      get: () => (peeking ? latest : read()),
+      peek: () => latest,
       set: (next: T) => {
+        latest = next;
         write(() => next);
       },
     };
@@ -43,7 +54,15 @@ export const solidAdapter: SignalAdapter = {
     const memo = createMemo<T>(fn);
     return {
       get: memo,
-      peek: () => untrack(memo),
+      peek: () => {
+        const prev = peeking;
+        peeking = true;
+        try {
+          return untrack(fn);
+        } finally {
+          peeking = prev;
+        }
+      },
     };
   },
   effect(fn: () => void | (() => void)) {
